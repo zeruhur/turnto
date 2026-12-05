@@ -40,6 +40,8 @@ export type GameEvent =
   | { type: "duel-won"; enemy: string }
   | { type: "flee"; cost: number }
   | { type: "inventory-full"; item: string }
+  /** An effect tried to take a stat or counter below its minimum and was stopped there. */
+  | { type: "underflow"; effect: Effect; before: number; wanted: number }
   | { type: "drop"; item: string; kept: string | null }
   | { type: "end"; kind: EndKind };
 
@@ -255,7 +257,9 @@ export class Game {
       return true;
     }
     const before = st.numbers[e.id] ?? 0;
-    const after = this.clamp(e.id, before + (e.op === "+" ? 1 : -1) * (e.amount ?? 0));
+    const wanted = before + (e.op === "+" ? 1 : -1) * (e.amount ?? 0);
+    if (wanted < d.min) this.events.push({ type: "underflow", effect: e, before, wanted });
+    const after = this.clamp(e.id, wanted);
     if (after === before) return false;
     st.numbers[e.id] = after;
     this.events.push({ type: "effect", effect: e, before, after });

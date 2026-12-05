@@ -58,8 +58,8 @@ The MVP compiles a Turnto source into a printable PDF and a playable HTML file, 
 | Feature | In the MVP | After the MVP |
 | --- | --- | --- |
 | Parser, IR, complete grammar | Yes | |
-| Static analysis | Yes: all errors (E), plus W101, W102, W107, W109 to W113 | |
-| State analysis | Estimated with simulations: W103 to W106, W108, W114, W115 reported as "probable" | Full exploration, with certain warnings |
+| Static analysis | Yes: all errors (E), plus W101, W102, W105, W106, W107, W109 to W114 | |
+| State analysis | Estimated with simulations: W103, W104, W108, W115 reported as "probable" | Full exploration, with certain warnings |
 | Combat | Duel in the core, built on the plugin contract | External plugins |
 | Numbering | Jukebox shuffle, `@fixed`, number lock file | Layout loop (I202 to I205) |
 | Full-page plates | On the first free page after the section | `facing`, guaranteed `near`, filler images |
@@ -487,13 +487,26 @@ The validator works at three levels. An error stops generation. A warning appear
 | I204 | Info | Plate farther than `near` from its section, or `facing` not met |
 | I205 | Info | Blank page left without a filler image |
 
-**Static analysis** (all E codes, W101, W102, W107, W109 to W113). It needs only the section graph and the declarations, not the state. It is fast and runs on every save.
+**Static analysis** (all E codes, W101, W102, W105, W106, W107, W109 to W114). W105 and W106 look at every `+` effect, the `choose` list and every condition in the book. W114 follows the section graph, including `return` from generic sections. It needs only the section graph and the declarations, not the state. It is fast and runs on every save.
 
-**State exploration** (W103 to W106, W108, W114, W115; after the MVP). The validator visits pairs of (section, state) starting from `@start`. Dice become branches with a probability. To avoid a state explosion, `stat` and `counter` values become abstract intervals (for example STAMINA "0", "1 to 4", "5 or more"), defined by the thresholds that the book actually checks. Above a configurable number of states, the validator falls back to simulations and says so in the report.
+**State exploration** (W103, W104, W108, W115; after the MVP). The validator visits pairs of (section, state) starting from `@start`. Dice become branches with a probability. To avoid a state explosion, `stat` and `counter` values become abstract intervals (for example STAMINA "0", "1 to 4", "5 or more"), defined by the thresholds that the book actually checks. Above a configurable number of states, the validator falls back to simulations and says so in the report.
 
 **How the image checks measure.** W111 and W112 use the page size and bleed from the metadata (default A5 with 3 mm bleed) and the margins of the `classic` template (15 mm on each side). Known page sizes: `a4`, `a5`, `a6`, `b5`, `letter`, `digest` (5.5 x 8.5 in), `6x9in`. Spot art prints at its `width`, as a percentage of the text column or as a length; an image without `width` takes the whole column. A plate with `bleed` covers the page plus bleed, so its resolution is measured on the side that needs more pixels. A plate without `bleed` fits inside the margins. W112 fires when the aspect ratio of a bleed plate differs from the page with bleed by more than 2%.
 
-**Simulations.** The validator plays N games with different choice policies: random, cautious, greedy. The report gives the probability of winning, the average length of a game, the most and least visited sections, and the most frequent endings. In the MVP, simulations also estimate the state warnings, which the report marks as "probable".
+**Simulations.** The validator plays N games through the shared evaluator, a third with each choice policy:
+
+- **random:** picks any available choice, sometimes flees, keeps or leaves a new item at random;
+- **cautious:** prefers choices that lead to fewer losses and avoids endings other than victory, flees when health falls to a third, leaves new items when the inventory is full;
+- **greedy:** prefers choices that lead to more gains.
+
+The cautious and greedy policies pick at random one time in five, so they do not loop forever. A game that takes more than 1000 section entries counts as stuck. The report gives, for each policy, the share of victories, deaths, other endings and stuck games, and the average length of the games that ended; then the most frequent endings, the most and least visited sections, and the exact duel odds. In the MVP, simulations also estimate the state warnings, marked as "probable":
+
+- **W103** when a conditional choice was never available in at least 20 visits;
+- **W104** when games got stuck in a loop that no available choice leaves, or in a section with no available exit; it is reported at the section where the reader entered the loop;
+- **W108** when a game obtained again an item it had lost with `lost`;
+- **W115** when an effect tried to go below the minimum.
+
+`turnto check` runs `validate.check_runs` games (default 1500), so it stays fast. `turnto sim` runs `validate.sim_runs` games (default 10000), or the number given with `--runs`. Both use `build.seed`, so the same book gives the same report.
 
 ## 11. Pipeline and stack
 
@@ -573,6 +586,7 @@ seed = 42
 template = "classic"
 
 [validate]
+check_runs = 1500
 sim_runs = 10000
 generic_copies = 5
 min_dpi = 300
@@ -737,19 +751,23 @@ You are across.
 The Varno closes over you.
 ```
 
-**What the validator would report**
+**What the validator reports**
 
 ```
 $ turnto check varno.turn
-W103  broken_bridge: the condition "lantern" is never true (probable)
-W106  lantern: checked in broken_bridge, never obtainable (probable)
-W105  WET: set in ford, never checked (probable)
-OK    9 of 10 sections reachable (cave depends on W103)
-      endings: 1 victory, 1 death, 1 other
-SIM   10000 games, random policy: victory 78%, average length 4.1
+W106  varno.turn:13:1  item 'lantern' is checked, but nothing in the book gives it
+W105  varno.turn:14:1  codeword 'WET' can be obtained, but no condition ever checks it
+W103  varno.turn:36:1 [broken_bridge]  the condition of this choice was never true in 1500 visits (probable)
+SIM   500 games, random policy: victory 100.0%, death 0.0%, other 0.0%, stuck 0.0%, average length 4.7
+SIM   500 games, cautious policy: victory 100.0%, death 0.0%, other 0.0%, stuck 0.0%, average length 5.0
+SIM   500 games, greedy policy: victory 99.4%, death 0.6%, other 0.0%, stuck 0.0%, average length 5.3
+ENDS  far_bank 1497, drowned 3
+MOST  road 1500, broken_bridge 1500, far_bank 1497, take_rope 1156, ford 865
+LEAST cave 0, drowned 3, current 170, ferry 269, climb 533
+10 sections, 0 errors, 3 warnings
 ```
 
-The lantern cannot be found anywhere, so the cave cannot be reached. The codeword WET serves no purpose. A graph alone cannot see the first defect: the choice exists, but the state never makes it available. The simulation figures are illustrative, because the validator does not exist yet.
+The lantern cannot be found anywhere, so the cave cannot be reached: the static analysis proves it (W106), and the simulations confirm that the choice never opens (W103). The codeword WET serves no purpose (W105). The book is otherwise easy: almost every game ends in victory, and the cave is never visited.
 
 ## 16. Decisions and open questions
 
@@ -782,7 +800,7 @@ The lantern cannot be found anywhere, so the cave cannot be reached. The codewor
 - [ ] HTML player
 - [ ] `classic` Typst template and PDF output, with the number lock file
 - [x] Exact duel calculation
-- [ ] Simulations
+- [x] Simulations
 - [ ] Check the acceptance criteria
 
 ## Appendix: grammar

@@ -3,24 +3,82 @@
   "description": "turnto check must report exactly these diagnostics: no errors, and every warning below, with no extra warnings. Info diagnostics (I2xx) depend on the layout and are not checked.",
   "errors": [],
   "warnings": [
-    { "code": "W101", "section": "old_well" },
-    { "code": "W102", "section": "collapsed_tunnel" },
-    { "code": "W103", "section": "witch_hut", "detail": "condition 'mirror'", "probable": true },
-    { "code": "W104", "section": "flooded_cellar", "detail": "states without 'rope'", "probable": true },
-    { "code": "W105", "element": "BELL", "probable": true },
-    { "code": "W106", "element": "mirror", "probable": true },
-    { "code": "W107", "section": "salt_lore" },
-    { "code": "W108", "element": "lantern", "detail": "lost in marsh, obtainable in hill_fort", "probable": true },
-    { "code": "W109", "section": "locked_gate" },
-    { "code": "W110", "section": "shrine", "detail": "3 copies, threshold 2" },
-    { "code": "W111", "section": "tower", "file": "art/tower-lowres.png" },
-    { "code": "W112", "section": "chapel_door", "file": "art/chapel.png" },
-    { "code": "W113", "section": "witch_hut", "file": "art/crow.png" },
-    { "code": "W114", "section": "dice_game", "element": "gold", "probable": true },
-    { "code": "W115", "section": "toll_bridge", "element": "gold", "probable": true }
+    {
+      "code": "W101",
+      "section": "old_well"
+    },
+    {
+      "code": "W102",
+      "section": "collapsed_tunnel"
+    },
+    {
+      "code": "W103",
+      "section": "witch_hut",
+      "detail": "condition 'mirror'",
+      "probable": true
+    },
+    {
+      "code": "W104",
+      "section": "flooded_cellar",
+      "detail": "states without 'rope'",
+      "probable": true
+    },
+    {
+      "code": "W105",
+      "element": "BELL"
+    },
+    {
+      "code": "W106",
+      "element": "mirror"
+    },
+    {
+      "code": "W107",
+      "section": "salt_lore"
+    },
+    {
+      "code": "W108",
+      "element": "lantern",
+      "detail": "lost in marsh, obtainable in hill_fort",
+      "probable": true
+    },
+    {
+      "code": "W109",
+      "section": "locked_gate"
+    },
+    {
+      "code": "W110",
+      "section": "shrine",
+      "detail": "3 copies, threshold 2"
+    },
+    {
+      "code": "W111",
+      "section": "tower",
+      "file": "art/tower-lowres.png"
+    },
+    {
+      "code": "W112",
+      "section": "chapel_door",
+      "file": "art/chapel.png"
+    },
+    {
+      "code": "W113",
+      "section": "witch_hut",
+      "file": "art/crow.png"
+    },
+    {
+      "code": "W114",
+      "section": "dice_game",
+      "element": "gold"
+    },
+    {
+      "code": "W115",
+      "section": "toll_bridge",
+      "element": "gold",
+      "probable": true
+    }
   ],
   "notes": [
-    "'probable': true marks the warnings that the MVP estimates with simulations.",
+    "'probable': true marks the warnings that the simulations estimate. The others come from the static analysis and are certain.",
     "W104 must not be reported for collapsed_tunnel, which already has W102.",
     "W115 must not be reported for STAMINA, which has a global rule at its minimum.",
     "W114 must not be reported for days, which has a global rule.",
