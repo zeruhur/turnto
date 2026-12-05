@@ -18,7 +18,7 @@ else -> ford "Otherwise"
 
 ## Status
 
-Work in progress towards the MVP. The parser, the IR, the static analysis, the shared evaluator, the simulations, the numbering and the web player are done. The PDF output comes next.
+Work in progress towards the MVP. Every part of the MVP is in place: parser and IR, static analysis, shared evaluator, simulations, numbering, web player and PDF output. What is left is the final check against the acceptance criteria.
 
 - [Specification v0.1](docs/spec.md)
 - [IR JSON Schema](schema/ir-0.1.schema.json)
@@ -27,7 +27,7 @@ Work in progress towards the MVP. The parser, the IR, the static analysis, the s
 
 ## Development
 
-Requires Node.js 20 or later.
+Requires Node.js 20 or later, and [Typst](https://typst.app) 0.13 or later for the PDF output.
 
 ```
 npm install
@@ -37,6 +37,7 @@ npm run turnto -- parse examples/varno.turn  # print the IR as JSON
 npm run turnto -- play tests/books/salt-road # play a book in the terminal
 npm run turnto -- sim tests/books/salt-road  # simulate 10,000 games
 npm run turnto -- build html tests/books/salt-road  # playable HTML in build/
+npm run turnto -- build pdf tests/books/salt-road   # printable PDF in build/ (needs Typst)
 ```
 
 ## Licences

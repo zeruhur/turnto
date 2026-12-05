@@ -12,3 +12,4 @@ export { numberSections, forOutput, numberOf, copyKey, exitTargets, type Numberi
 export { Messages, CATALOGS, type Lang, type Catalog } from "./messages.js";
 export { buildHtml, playerScript, type HtmlConfig } from "./build/html.js";
 export { readLock, writeLock, renameInLock } from "./lock.js";
+export { buildTypst, compilePdf, templatePath, typographic, type PdfSource } from "./build/pdf.js";

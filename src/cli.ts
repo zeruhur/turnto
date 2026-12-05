@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { relative } from "node:path";
 import { formatReport } from "./analysis/simulate.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { buildHtml } from "./build/html.js";
+import { buildTypst, compilePdf } from "./build/pdf.js";
 import { checkBook, loadConfig, lockPath } from "./check.js";
 import { readLock, renameInLock, writeLock } from "./lock.js";
 import { numberSections } from "./numbering.js";
@@ -19,6 +20,7 @@ const USAGE = `Usage:
   turnto parse [file]          print the IR as JSON
   turnto sim [file] [--runs N]    simulate games and print the statistics
   turnto build html [file]        build the playable HTML file in build/
+  turnto build pdf [file]         build the printable PDF in build/ (needs Typst)
   turnto lock [file]              lock the current section numbers before printing
   turnto lock rename OLD NEW      rename a section id in the lock file
   turnto play [file] [--seed N]   play the book in the terminal
@@ -78,8 +80,8 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (cmd === "build") {
-    if (sub !== "html") {
-      console.error(sub === "pdf" ? "PDF output is not implemented yet." : `Unknown build target '${sub ?? ""}': use 'html'.`);
+    if (sub !== "html" && sub !== "pdf") {
+      console.error(`Unknown build target '${sub ?? ""}': use 'html' or 'pdf'.`);
       return 1;
     }
     const cfg = loadConfig(dirname(entry));
@@ -87,6 +89,22 @@ async function main(argv: string[]): Promise<number> {
     printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
     if (diagnostics.hasErrors) return 1;
     const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(lockPath(entry)) });
+    if (sub === "pdf") {
+      const root = dirname(resolve(entry));
+      const out = join(root, cfg.build?.out ?? "build");
+      const name = basename(entry).replace(/\.turn$/, "");
+      try {
+        const { pdf, split } = compilePdf(buildTypst(book, numbering, { root }), out, name, root);
+        if (split.length) console.log(`I202  ${split.length} sections are split across two pages: ${split.map((k) => numbering.numbers[k]).sort((a, b) => (a ?? 0) - (b ?? 0)).join(", ")}`);
+        writeFileSync(join(out, `${name}.numbers.json`), JSON.stringify(numbering.numbers, null, 2) + "\n");
+        console.log(`Wrote ${relative(process.cwd(), pdf)} (${numbering.printed} numbered sections)`);
+      } catch (e) {
+        console.error((e as Error).message);
+        return 1;
+      }
+      if (numbering.adjacent.length) console.log(`I201  ${numbering.adjacent.length} references between adjacent numbers could not be avoided`);
+      return 0;
+    }
     const player = (cfg.player ?? {}) as { unavailable_choices?: "hidden" | "disabled"; dice?: "auto" | "manual"; undo?: "debug" | "always" };
     const html = buildHtml(book, numbering, { unavailableChoices: player.unavailable_choices, dice: player.dice, undo: player.undo });
     const out = join(dirname(entry), cfg.build?.out ?? "build");

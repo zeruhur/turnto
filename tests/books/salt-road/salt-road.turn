@@ -210,7 +210,7 @@ The fog is so thick you cannot see your own feet.
 
 # lost_in_fog | Lost
 + days 2
-? not rations - STAMINA 2
+? not rations - STAMINA 2 "If you have no rations"
 You wander in circles until the fog lifts a little. If you have rations, they keep your strength up.
 
 ! roll 2d6 <= LUCK

@@ -1,7 +1,7 @@
 // Message catalogues (section 7 of the specification). The print template and the web player
 // build every generated sentence from these, so the book and the player say the same thing.
 
-import type { Book, Dice, Effect, StateDecl } from "./ir.js";
+import type { Book, Dice, Effect, Rule, StateDecl } from "./ir.js";
 
 export type Lang = "en" | "it";
 export type Catalog = Record<string, string>;
@@ -40,6 +40,32 @@ const EN: Catalog = {
   "duel.round": "In each round, roll two dice and add your {ATTACK}; then roll two dice for your opponent and add its {ATTACK}. The higher total wins the round, and the loser loses {damage} {HEALTH} points. On a tie, nobody loses points.",
   "duel.win": "If you win, turn to {n}.",
   "duel.flee": "After {rounds} rounds you can flee: lose {cost} {HEALTH} points and turn to {n}.",
+  "cond.effect": "{text}, {effect}",
+  "rule.text": "{text}, turn to {n} at once.",
+  "rule.cmp.<": "If your {STAT} falls below {v}, turn to {n} at once.",
+  "rule.cmp.<=": "If your {STAT} drops to {v} or less, turn to {n} at once.",
+  "rule.cmp.=": "If your {STAT} is exactly {v}, turn to {n} at once.",
+  "rule.cmp.>=": "If your {STAT} reaches {v} or more, turn to {n} at once.",
+  "rule.cmp.>": "If your {STAT} goes above {v}, turn to {n} at once.",
+  "rule.counter.<": "If you have fewer than {v} {unit}, turn to {n} at once.",
+  "rule.counter.<=": "If you have {v} {unit} or fewer, turn to {n} at once.",
+  "rule.counter.=": "If you have exactly {v} {unit}, turn to {n} at once.",
+  "rule.counter.>=": "If you reach {v} {unit} or more, turn to {n} at once.",
+  "rule.counter.>": "If you have more than {v} {unit}, turn to {n} at once.",
+  "rules.title": "Rules",
+  "rules.stat.dice": "{STAT}: roll {dice}.",
+  "rules.stat.fixed": "{STAT}: {n}.",
+  "rules.stat.max": "A score can never go above its initial value.",
+  "rules.counter": "You start with {n} {unit}.",
+  "rules.inventory": "You can carry at most {n} items. To take another, you must drop one.",
+  "rules.start": "Begin at section {n}.",
+  "duel.title": "Combat",
+  "sheet.title": "Character sheet",
+  "sheet.initial": "Initial",
+  "sheet.current": "Current",
+  "sheet.inventory": "Inventory",
+  "sheet.codewords": "Codewords",
+  "sheet.notes": "Notes",
   "ui.begin": "Begin",
   "ui.newGame": "New game",
   "ui.continue": "Continue",
@@ -111,6 +137,32 @@ const IT: Catalog = {
   "duel.round": "In ogni round tira due dadi e aggiungi il tuo punteggio di {ATTACK}; poi tira due dadi per l'avversario e aggiungi il suo punteggio di {ATTACK}. Il totale più alto vince il round, e chi perde perde {damage} punti di {HEALTH}. In caso di parità nessuno perde punti.",
   "duel.win": "Se vinci, vai al {n}.",
   "duel.flee": "Dopo {rounds} round puoi fuggire: perdi {cost} punti di {HEALTH} e vai al {n}.",
+  "cond.effect": "{text}, {effect}",
+  "rule.text": "{text}, vai subito al {n}.",
+  "rule.cmp.<": "Se {STAT} scende sotto {v}, vai subito al {n}.",
+  "rule.cmp.<=": "Se {STAT} scende a {v} o meno, vai subito al {n}.",
+  "rule.cmp.=": "Se {STAT} è esattamente {v}, vai subito al {n}.",
+  "rule.cmp.>=": "Se {STAT} arriva a {v} o più, vai subito al {n}.",
+  "rule.cmp.>": "Se {STAT} supera {v}, vai subito al {n}.",
+  "rule.counter.<": "Se hai meno di {v} {unit}, vai subito al {n}.",
+  "rule.counter.<=": "Se hai {v} {unit} o meno, vai subito al {n}.",
+  "rule.counter.=": "Se hai esattamente {v} {unit}, vai subito al {n}.",
+  "rule.counter.>=": "Se arrivi a {v} {unit} o più, vai subito al {n}.",
+  "rule.counter.>": "Se hai più di {v} {unit}, vai subito al {n}.",
+  "rules.title": "Regole",
+  "rules.stat.dice": "{STAT}: tira {dice}.",
+  "rules.stat.fixed": "{STAT}: {n}.",
+  "rules.stat.max": "Un punteggio non può mai superare il suo valore iniziale.",
+  "rules.counter": "Inizi con {n} {unit}.",
+  "rules.inventory": "Puoi portare al massimo {n} oggetti. Per prenderne un altro, devi lasciarne uno.",
+  "rules.start": "Inizia dalla sezione {n}.",
+  "duel.title": "Combattimento",
+  "sheet.title": "Scheda del personaggio",
+  "sheet.initial": "Iniziale",
+  "sheet.current": "Attuale",
+  "sheet.inventory": "Inventario",
+  "sheet.codewords": "Parole chiave",
+  "sheet.notes": "Note",
   "ui.begin": "Inizia",
   "ui.newGame": "Nuova partita",
   "ui.continue": "Continua",
@@ -152,9 +204,11 @@ export const CATALOGS: Record<Lang, Catalog> = { en: EN, it: IT };
 
 export class Messages {
   readonly catalog: Catalog;
+  readonly lang: Lang;
   private readonly decls: Map<string, StateDecl>;
 
   constructor(book: Book) {
+    this.lang = book.meta.lang;
     this.catalog = { ...CATALOGS[book.meta.lang], ...(book.meta.messages ?? {}) };
     this.decls = new Map(book.state.map((d) => [d.id, d]));
   }
@@ -183,8 +237,26 @@ export class Messages {
     return d.id;
   }
 
-  /** The printed sentence of an effect. */
+  /** The printed sentence of an effect, with its condition when it has one. */
   effect(e: Effect): string {
+    const plain = this.plainEffect(e);
+    if (!e.cond || !e.text) return plain;
+    return this.t("cond.effect", { text: e.text, effect: plain.charAt(0).toLocaleLowerCase(this.lang) + plain.slice(1) });
+  }
+
+  /** The printed sentence of a global rule; `n` is the number of its target. */
+  rule(r: Rule, n: number | string): string {
+    if (r.text) return this.t("rule.text", { text: r.text, n });
+    if (r.cond.op === "cmp" && r.cond.value.type === "int") {
+      const d = this.decls.get(r.cond.id);
+      const v = r.cond.value.value;
+      if (d?.type === "counter") return this.t(`rule.counter.${r.cond.cmp}`, { v, unit: v === 1 ? d.singular : d.plural, n });
+      return this.t(`rule.cmp.${r.cond.cmp}`, { STAT: this.label(r.cond.id), v, n });
+    }
+    return this.t("goto", { n });
+  }
+
+  private plainEffect(e: Effect): string {
     const d = this.decls.get(e.id);
     if (!d) return "";
     const gain = e.op === "+";

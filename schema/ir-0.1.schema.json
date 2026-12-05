@@ -4,158 +4,410 @@
   "title": "Turnto IR, format 0.1",
   "description": "Intermediate representation of a Turnto book, produced by the parser and read by the validator and the backends.",
   "type": "object",
-  "required": ["turnto", "meta", "state", "choose", "inventoryMax", "rules", "sections"],
+  "required": [
+    "turnto",
+    "meta",
+    "state",
+    "choose",
+    "inventoryMax",
+    "rules",
+    "sections"
+  ],
   "additionalProperties": false,
   "properties": {
-    "turnto": { "const": "0.1" },
-    "meta": { "$ref": "#/$defs/meta" },
-    "state": { "type": "array", "items": { "$ref": "#/$defs/stateDecl" } },
+    "turnto": {
+      "const": "0.1"
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    },
+    "state": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stateDecl"
+      }
+    },
     "choose": {
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
-          "required": ["count", "items", "src"],
+          "required": [
+            "count",
+            "items",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "count": { "type": "integer", "minimum": 1 },
-            "items": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1 },
-            "src": { "$ref": "#/$defs/src" }
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         }
       ]
     },
-    "inventoryMax": { "type": ["integer", "null"], "minimum": 0 },
+    "inventoryMax": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
     "rules": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["cond", "target", "src"],
+        "required": [
+          "cond",
+          "target",
+          "text",
+          "src"
+        ],
         "additionalProperties": false,
         "properties": {
-          "cond": { "$ref": "#/$defs/cond" },
-          "target": { "$ref": "#/$defs/id" },
-          "src": { "$ref": "#/$defs/src" }
+          "cond": {
+            "$ref": "#/$defs/cond"
+          },
+          "target": {
+            "$ref": "#/$defs/id"
+          },
+          "src": {
+            "$ref": "#/$defs/src"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     },
-    "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } }
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    }
   },
   "$defs": {
-    "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+    },
     "src": {
       "type": "object",
-      "required": ["file", "line", "col"],
+      "required": [
+        "file",
+        "line",
+        "col"
+      ],
       "additionalProperties": false,
       "properties": {
-        "file": { "type": "string" },
-        "line": { "type": "integer", "minimum": 1 },
-        "col": { "type": "integer", "minimum": 1 }
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "dice": {
       "type": "object",
-      "required": ["count", "sides", "modifier"],
+      "required": [
+        "count",
+        "sides",
+        "modifier"
+      ],
       "additionalProperties": false,
       "properties": {
-        "count": { "type": "integer", "minimum": 1 },
-        "sides": { "type": "integer", "minimum": 2 },
-        "modifier": { "type": "integer" }
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sides": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "modifier": {
+          "type": "integer"
+        }
       }
     },
     "meta": {
       "type": "object",
-      "required": ["turnto", "title", "lang", "shuffle", "plates", "fillers", "plugins"],
+      "required": [
+        "turnto",
+        "title",
+        "lang",
+        "shuffle",
+        "plates",
+        "fillers",
+        "plugins"
+      ],
       "additionalProperties": false,
       "properties": {
-        "turnto": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
-        "title": { "type": "string" },
-        "author": { "type": "string" },
-        "lang": { "enum": ["en", "it"] },
-        "shuffle": { "enum": ["jukebox", "random", "none"] },
+        "turnto": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "lang": {
+          "enum": [
+            "en",
+            "it"
+          ]
+        },
+        "shuffle": {
+          "enum": [
+            "jukebox",
+            "random",
+            "none"
+          ]
+        },
         "page": {
           "type": "object",
           "additionalProperties": false,
-          "properties": { "size": { "type": "string" }, "bleed": { "type": "string" } }
+          "properties": {
+            "size": {
+              "type": "string"
+            },
+            "bleed": {
+              "type": "string"
+            }
+          }
         },
         "plates": {
           "type": "object",
-          "required": ["near"],
-          "additionalProperties": false,
-          "properties": { "near": { "type": "integer", "minimum": 0 } }
-        },
-        "fillers": { "type": "array", "items": { "type": "string" } },
-        "duel": {
-          "type": "object",
-          "required": ["attack", "health", "damage", "flee_cost"],
+          "required": [
+            "near"
+          ],
           "additionalProperties": false,
           "properties": {
-            "attack": { "$ref": "#/$defs/id" },
-            "health": { "$ref": "#/$defs/id" },
-            "damage": { "type": "integer", "minimum": 0 },
-            "flee_cost": { "type": "integer", "minimum": 0 }
+            "near": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
-        "messages": { "type": "object", "additionalProperties": { "type": "string" } },
+        "fillers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "duel": {
+          "type": "object",
+          "required": [
+            "attack",
+            "health",
+            "damage",
+            "flee_cost"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "attack": {
+              "$ref": "#/$defs/id"
+            },
+            "health": {
+              "$ref": "#/$defs/id"
+            },
+            "damage": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "flee_cost": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "messages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
         "demo": {
           "type": "object",
-          "required": ["ending"],
+          "required": [
+            "ending"
+          ],
           "additionalProperties": false,
-          "properties": { "ending": { "type": "string" } }
+          "properties": {
+            "ending": {
+              "type": "string"
+            }
+          }
         },
-        "plugins": { "type": "array", "items": { "type": "string" } }
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "stateDecl": {
       "oneOf": [
         {
           "type": "object",
-          "required": ["type", "id", "label", "initial", "min", "max", "src"],
+          "required": [
+            "type",
+            "id",
+            "label",
+            "initial",
+            "min",
+            "max",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "stat" },
-            "id": { "$ref": "#/$defs/id" },
-            "label": { "type": "string" },
-            "initial": { "oneOf": [{ "type": "integer" }, { "$ref": "#/$defs/dice" }] },
-            "min": { "type": "integer" },
-            "max": { "oneOf": [{ "type": "integer" }, { "const": "initial" }, { "type": "null" }] },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "const": "stat"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "label": {
+              "type": "string"
+            },
+            "initial": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/dice"
+                }
+              ]
+            },
+            "min": {
+              "type": "integer"
+            },
+            "max": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "const": "initial"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "id", "singular", "plural", "min", "max", "start", "src"],
+          "required": [
+            "type",
+            "id",
+            "singular",
+            "plural",
+            "min",
+            "max",
+            "start",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "counter" },
-            "id": { "$ref": "#/$defs/id" },
-            "singular": { "type": "string" },
-            "plural": { "type": "string" },
-            "min": { "type": "integer" },
-            "max": { "type": "integer" },
-            "start": { "type": "integer" },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "const": "counter"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "singular": {
+              "type": "string"
+            },
+            "plural": {
+              "type": "string"
+            },
+            "min": {
+              "type": "integer"
+            },
+            "max": {
+              "type": "integer"
+            },
+            "start": {
+              "type": "integer"
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "id", "label", "src"],
+          "required": [
+            "type",
+            "id",
+            "label",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "item" },
-            "id": { "$ref": "#/$defs/id" },
-            "label": { "type": "string" },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "const": "item"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "label": {
+              "type": "string"
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "id", "src"],
+          "required": [
+            "type",
+            "id",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "codeword" },
-            "id": { "$ref": "#/$defs/id" },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "const": "codeword"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         }
       ]
@@ -164,15 +416,35 @@
       "oneOf": [
         {
           "type": "object",
-          "required": ["type", "value"],
+          "required": [
+            "type",
+            "value"
+          ],
           "additionalProperties": false,
-          "properties": { "type": { "const": "int" }, "value": { "type": "integer" } }
+          "properties": {
+            "type": {
+              "const": "int"
+            },
+            "value": {
+              "type": "integer"
+            }
+          }
         },
         {
           "type": "object",
-          "required": ["type", "id"],
+          "required": [
+            "type",
+            "id"
+          ],
           "additionalProperties": false,
-          "properties": { "type": { "const": "id" }, "id": { "$ref": "#/$defs/id" } }
+          "properties": {
+            "type": {
+              "const": "id"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            }
+          }
         }
       ]
     },
@@ -180,80 +452,246 @@
       "oneOf": [
         {
           "type": "object",
-          "required": ["op", "args"],
+          "required": [
+            "op",
+            "args"
+          ],
           "additionalProperties": false,
           "properties": {
-            "op": { "enum": ["and", "or"] },
-            "args": { "type": "array", "items": { "$ref": "#/$defs/cond" }, "minItems": 2 }
+            "op": {
+              "enum": [
+                "and",
+                "or"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cond"
+              },
+              "minItems": 2
+            }
           }
         },
         {
           "type": "object",
-          "required": ["op", "arg"],
-          "additionalProperties": false,
-          "properties": { "op": { "const": "not" }, "arg": { "$ref": "#/$defs/cond" } }
-        },
-        {
-          "type": "object",
-          "required": ["op", "id"],
-          "additionalProperties": false,
-          "properties": { "op": { "const": "has" }, "id": { "$ref": "#/$defs/id" } }
-        },
-        {
-          "type": "object",
-          "required": ["op", "id", "cmp", "value"],
+          "required": [
+            "op",
+            "arg"
+          ],
           "additionalProperties": false,
           "properties": {
-            "op": { "const": "cmp" },
-            "id": { "$ref": "#/$defs/id" },
-            "cmp": { "enum": ["<", "<=", "=", ">=", ">"] },
-            "value": { "$ref": "#/$defs/operand" }
+            "op": {
+              "const": "not"
+            },
+            "arg": {
+              "$ref": "#/$defs/cond"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "has"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "id",
+            "cmp",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "cmp"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "cmp": {
+              "enum": [
+                "<",
+                "<=",
+                "=",
+                ">=",
+                ">"
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/operand"
+            }
           }
         }
       ]
     },
-    "condOrNull": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/cond" }] },
+    "condOrNull": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/cond"
+        }
+      ]
+    },
     "section": {
       "type": "object",
-      "required": ["id", "title", "directives", "effects", "body", "exit", "src"],
+      "required": [
+        "id",
+        "title",
+        "directives",
+        "effects",
+        "body",
+        "exit",
+        "src"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "title": { "type": ["string", "null"] },
-        "directives": { "$ref": "#/$defs/directives" },
-        "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } },
-        "body": { "type": "array", "items": { "$ref": "#/$defs/block" } },
-        "exit": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/exit" }] },
-        "src": { "$ref": "#/$defs/src" }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "directives": {
+          "$ref": "#/$defs/directives"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          }
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "exit": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/exit"
+            }
+          ]
+        },
+        "src": {
+          "$ref": "#/$defs/src"
+        }
       }
     },
     "directives": {
       "type": "object",
-      "required": ["start", "end", "generic", "front", "decoy", "keepTogether", "fixed", "only", "tags", "plate"],
+      "required": [
+        "start",
+        "end",
+        "generic",
+        "front",
+        "decoy",
+        "keepTogether",
+        "fixed",
+        "only",
+        "tags",
+        "plate"
+      ],
       "additionalProperties": false,
       "properties": {
-        "start": { "type": "boolean" },
-        "end": { "enum": ["victory", "death", "other", null] },
-        "generic": { "type": "boolean" },
-        "front": { "type": "boolean" },
-        "decoy": { "type": "boolean" },
-        "keepTogether": { "type": "boolean" },
-        "fixed": { "type": ["integer", "null"], "minimum": 1 },
-        "only": { "enum": ["pdf", "html", null] },
-        "tags": { "type": "array", "items": { "type": "string" } },
+        "start": {
+          "type": "boolean"
+        },
+        "end": {
+          "enum": [
+            "victory",
+            "death",
+            "other",
+            null
+          ]
+        },
+        "generic": {
+          "type": "boolean"
+        },
+        "front": {
+          "type": "boolean"
+        },
+        "decoy": {
+          "type": "boolean"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "fixed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "only": {
+          "enum": [
+            "pdf",
+            "html",
+            null
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "plate": {
           "oneOf": [
-            { "type": "null" },
+            {
+              "type": "null"
+            },
             {
               "type": "object",
-              "required": ["path", "caption", "bleed", "placement", "src"],
+              "required": [
+                "path",
+                "caption",
+                "bleed",
+                "placement",
+                "src"
+              ],
               "additionalProperties": false,
               "properties": {
-                "path": { "type": "string" },
-                "caption": { "type": "string" },
-                "bleed": { "type": "boolean" },
-                "placement": { "enum": ["near", "facing"] },
-                "src": { "$ref": "#/$defs/src" }
+                "path": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": "string"
+                },
+                "bleed": {
+                  "type": "boolean"
+                },
+                "placement": {
+                  "enum": [
+                    "near",
+                    "facing"
+                  ]
+                },
+                "src": {
+                  "$ref": "#/$defs/src"
+                }
               }
             }
           ]
@@ -262,42 +700,113 @@
     },
     "effect": {
       "type": "object",
-      "required": ["op", "id", "amount", "lost", "cond", "src"],
+      "required": [
+        "op",
+        "id",
+        "amount",
+        "lost",
+        "cond",
+        "text",
+        "pos",
+        "src"
+      ],
       "additionalProperties": false,
       "properties": {
-        "op": { "enum": ["+", "-"] },
-        "id": { "$ref": "#/$defs/id" },
-        "amount": { "type": ["integer", "null"], "minimum": 0 },
-        "lost": { "type": "boolean" },
-        "cond": { "$ref": "#/$defs/condOrNull" },
-        "src": { "$ref": "#/$defs/src" }
+        "op": {
+          "enum": [
+            "+",
+            "-"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "amount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "lost": {
+          "type": "boolean"
+        },
+        "cond": {
+          "$ref": "#/$defs/condOrNull"
+        },
+        "src": {
+          "$ref": "#/$defs/src"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pos": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "inline": {
       "oneOf": [
         {
           "type": "object",
-          "required": ["type", "value"],
-          "additionalProperties": false,
-          "properties": { "type": { "const": "text" }, "value": { "type": "string" } }
-        },
-        {
-          "type": "object",
-          "required": ["type", "children"],
+          "required": [
+            "type",
+            "value"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "enum": ["em", "strong"] },
-            "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+            "type": {
+              "const": "text"
+            },
+            "value": {
+              "type": "string"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "target", "src"],
+          "required": [
+            "type",
+            "children"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "ref" },
-            "target": { "$ref": "#/$defs/id" },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "enum": [
+                "em",
+                "strong"
+              ]
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/inline"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "target",
+            "src"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ref"
+            },
+            "target": {
+              "$ref": "#/$defs/id"
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         }
       ]
@@ -306,79 +815,193 @@
       "oneOf": [
         {
           "type": "object",
-          "required": ["type", "inlines", "src"],
+          "required": [
+            "type",
+            "inlines",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "paragraph" },
-            "inlines": { "type": "array", "items": { "$ref": "#/$defs/inline" } },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "const": "paragraph"
+            },
+            "inlines": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/inline"
+              }
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "items", "src"],
+          "required": [
+            "type",
+            "items",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "list" },
-            "items": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/inline" } } },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "const": "list"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/inline"
+                }
+              }
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "path", "alt", "align", "width", "src"],
+          "required": [
+            "type",
+            "path",
+            "alt",
+            "align",
+            "width",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "image" },
-            "path": { "type": "string" },
-            "alt": { "type": "string" },
-            "align": { "enum": ["left", "right", "center", null] },
-            "width": { "type": ["string", "null"] },
-            "src": { "$ref": "#/$defs/src" }
+            "type": {
+              "const": "image"
+            },
+            "path": {
+              "type": "string"
+            },
+            "alt": {
+              "type": "string"
+            },
+            "align": {
+              "enum": [
+                "left",
+                "right",
+                "center",
+                null
+              ]
+            },
+            "width": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         }
       ]
     },
     "choice": {
       "type": "object",
-      "required": ["target", "text", "cond", "src"],
+      "required": [
+        "target",
+        "text",
+        "cond",
+        "src"
+      ],
       "additionalProperties": false,
       "properties": {
-        "target": { "$ref": "#/$defs/id" },
-        "text": { "type": ["string", "null"] },
-        "cond": { "$ref": "#/$defs/condOrNull" },
-        "src": { "$ref": "#/$defs/src" }
+        "target": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cond": {
+          "$ref": "#/$defs/condOrNull"
+        },
+        "src": {
+          "$ref": "#/$defs/src"
+        }
       }
     },
     "exit": {
       "oneOf": [
         {
           "type": "object",
-          "required": ["type", "choices", "else"],
+          "required": [
+            "type",
+            "choices",
+            "else"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "choices" },
-            "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } },
-            "else": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/choice" }] }
+            "type": {
+              "const": "choices"
+            },
+            "choices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/choice"
+              }
+            },
+            "else": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/choice"
+                }
+              ]
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "dice", "test", "branches", "src"],
+          "required": [
+            "type",
+            "dice",
+            "test",
+            "branches",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "roll" },
-            "dice": { "$ref": "#/$defs/dice" },
+            "type": {
+              "const": "roll"
+            },
+            "dice": {
+              "$ref": "#/$defs/dice"
+            },
             "test": {
               "oneOf": [
-                { "type": "null" },
+                {
+                  "type": "null"
+                },
                 {
                   "type": "object",
-                  "required": ["cmp", "target"],
+                  "required": [
+                    "cmp",
+                    "target"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "cmp": { "enum": ["<=", ">="] },
-                    "target": { "$ref": "#/$defs/operand" }
+                    "cmp": {
+                      "enum": [
+                        "<=",
+                        ">="
+                      ]
+                    },
+                    "target": {
+                      "$ref": "#/$defs/operand"
+                    }
                   }
                 }
               ]
@@ -390,77 +1013,154 @@
                 "oneOf": [
                   {
                     "type": "object",
-                    "required": ["when", "target", "src"],
+                    "required": [
+                      "when",
+                      "target",
+                      "src"
+                    ],
                     "additionalProperties": false,
                     "properties": {
-                      "when": { "enum": ["pass", "fail"] },
-                      "target": { "$ref": "#/$defs/id" },
-                      "src": { "$ref": "#/$defs/src" }
+                      "when": {
+                        "enum": [
+                          "pass",
+                          "fail"
+                        ]
+                      },
+                      "target": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "src": {
+                        "$ref": "#/$defs/src"
+                      }
                     }
                   },
                   {
                     "type": "object",
-                    "required": ["when", "from", "to", "target", "src"],
+                    "required": [
+                      "when",
+                      "from",
+                      "to",
+                      "target",
+                      "src"
+                    ],
                     "additionalProperties": false,
                     "properties": {
-                      "when": { "const": "range" },
-                      "from": { "type": "integer" },
-                      "to": { "type": "integer" },
-                      "target": { "$ref": "#/$defs/id" },
-                      "src": { "$ref": "#/$defs/src" }
+                      "when": {
+                        "const": "range"
+                      },
+                      "from": {
+                        "type": "integer"
+                      },
+                      "to": {
+                        "type": "integer"
+                      },
+                      "target": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "src": {
+                        "$ref": "#/$defs/src"
+                      }
                     }
                   }
                 ]
               }
             },
-            "src": { "$ref": "#/$defs/src" }
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "enemies", "win", "flee", "src"],
+          "required": [
+            "type",
+            "enemies",
+            "win",
+            "flee",
+            "src"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "duel" },
+            "type": {
+              "const": "duel"
+            },
             "enemies": {
               "type": "array",
               "minItems": 1,
               "items": {
                 "type": "object",
-                "required": ["name", "stats", "src"],
+                "required": [
+                  "name",
+                  "stats",
+                  "src"
+                ],
                 "additionalProperties": false,
                 "properties": {
-                  "name": { "type": "string" },
-                  "stats": { "type": "object", "additionalProperties": { "type": "integer" } },
-                  "src": { "$ref": "#/$defs/src" }
+                  "name": {
+                    "type": "string"
+                  },
+                  "stats": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  },
+                  "src": {
+                    "$ref": "#/$defs/src"
+                  }
                 }
               }
             },
-            "win": { "$ref": "#/$defs/id" },
+            "win": {
+              "$ref": "#/$defs/id"
+            },
             "flee": {
               "oneOf": [
-                { "type": "null" },
+                {
+                  "type": "null"
+                },
                 {
                   "type": "object",
-                  "required": ["after", "target"],
+                  "required": [
+                    "after",
+                    "target"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "after": { "type": "integer", "minimum": 1 },
-                    "target": { "$ref": "#/$defs/id" }
+                    "after": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "target": {
+                      "$ref": "#/$defs/id"
+                    }
                   }
                 }
               ]
             },
-            "src": { "$ref": "#/$defs/src" }
+            "src": {
+              "$ref": "#/$defs/src"
+            }
           }
         },
         {
           "type": "object",
-          "required": ["type", "kind"],
+          "required": [
+            "type",
+            "kind"
+          ],
           "additionalProperties": false,
           "properties": {
-            "type": { "const": "end" },
-            "kind": { "enum": ["victory", "death", "other"] }
+            "type": {
+              "const": "end"
+            },
+            "kind": {
+              "enum": [
+                "victory",
+                "death",
+                "other"
+              ]
+            }
           }
         }
       ]
