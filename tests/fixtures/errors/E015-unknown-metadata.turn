@@ -1,0 +1,14 @@
+% expect: E015
+% Typo in a metadata key.
+---
+turnto: 0.1
+titel: Fixture
+---
+
+# start
+@start
+-> the_end
+
+# the_end
+@end victory
+The end.

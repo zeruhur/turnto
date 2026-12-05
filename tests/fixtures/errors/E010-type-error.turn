@@ -1,0 +1,19 @@
+% expect: E010
+% A counter used as a condition without a comparison.
+---
+turnto: 0.1
+title: Fixture
+---
+
+::: state
+counter gold "gold piece" "gold pieces" 0..10
+:::
+
+# start
+@start
+? gold -> the_end "If you have gold"
+else -> the_end "Otherwise"
+
+# the_end
+@end victory
+The end.

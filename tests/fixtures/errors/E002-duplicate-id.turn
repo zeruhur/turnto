@@ -1,0 +1,17 @@
+% expect: E002
+% Two sections with the same id.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+-> the_end
+
+# start
+-> the_end
+
+# the_end
+@end victory
+The end.

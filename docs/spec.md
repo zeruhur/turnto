@@ -289,7 +289,7 @@ The reader on paper, the web player, the validator and the simulations all follo
 
 ### Repeated visits
 
-Effects apply on every visit, as they do on paper. For an effect that must apply only once, the author uses a codeword as a guard (`? not ROPE_TAKEN + rope`). The validator warns about loops that increase a resource without limit (W114).
+Effects apply on every visit, as they do on paper. For an effect that must apply only once, the author uses a codeword as a guard (`? not ROPE_TAKEN + rope`). The validator warns about loops that let the reader farm a counter (W114).
 
 ### Limits
 
@@ -449,6 +449,7 @@ The validator works at three levels. An error stops generation. A warning appear
 
 | Code | Level | What it detects |
 | --- | --- | --- |
+| E000 | Error | Syntax error: a line or block that does not match the grammar |
 | E001 | Error | Reference to an id that does not exist |
 | E002 | Error | Duplicate id (sections, or state elements) |
 | E003 | Error | Undeclared state element |
@@ -463,11 +464,11 @@ The validator works at three levels. An error stops generation. A warning appear
 | E012 | Error | Format version (`turnto:`) newer than the compiler |
 | E013 | Error | Misuse of generic sections: `return` outside a generic section, a generic section leading to another, a generic section with `@start`, `@fixed` or `@front`, or as the target of `[[id]]` |
 | E014 | Error | Numbering conflict: `@fixed` number out of range or used twice, or in conflict with the number lock file |
-| E015 | Error | Unknown metadata key, or text before the first section |
+| E015 | Error | Unknown or missing required metadata key, or text before the first section |
 | W101 | Warning | Section not reachable from the start (`@decoy` sections excluded) |
 | W102 | Warning | Section with no exits and no `@end` |
 | W103 | Warning | Impossible condition: no path reaches this point with the required state |
-| W104 | Warning | Dead-end state: no ending can be reached from here |
+| W104 | Warning | Dead-end state: no ending can be reached from here (not reported for sections that already have W102) |
 | W105 | Warning | Item or codeword that is set but never checked |
 | W106 | Warning | Item or codeword that is checked but can never be obtained |
 | W107 | Warning | Section reachable only through a `[[id]]` in the prose |
@@ -477,8 +478,8 @@ The validator works at three levels. An error stops generation. A warning appear
 | W111 | Warning | Image below 300 dpi at its printed size |
 | W112 | Warning | `bleed` plate with an aspect ratio different from the page with bleed: it will be cropped |
 | W113 | Warning | Spot art without alternative text (except `center` ornaments with empty text) |
-| W114 | Warning | Loop that increases a resource without limit |
-| W115 | Warning | Effect that takes a `counter` or `stat` below its minimum in a reachable state |
+| W114 | Warning | Farmable resource: a loop that increases a counter on every pass, with no decrease and no codeword guard in the loop (counters with a global rule are excluded, because the rule bounds them) |
+| W115 | Warning | Effect that takes a `counter` or `stat` below its minimum in a reachable state (elements with a global rule that triggers at or below the minimum are excluded) |
 | I201 | Info | Reference to a section with an adjacent number |
 | I202 | Info | Section split across two pages |
 | I203 | Info | A choice and its target are visible on the same spread |
@@ -531,7 +532,7 @@ The validator blocks the backends if it finds errors. Only the print backend has
 
 **Build map and lock file.** Every build writes the map from ids to numbers it used, in `build/book.numbers.json`. This file is only a record: the next build is free to renumber. When the book is ready for its first printing, `turnto lock` copies the map to `book.numbers.lock` next to the source. From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
 
-**Numbers shared between outputs.** The PDF and the HTML version use the same numbers. Sections with `@only html` get numbers after the highest printed number, so the printed book has no gaps. Sections with `@only pdf` are numbered as usual and are simply missing from the HTML version.
+**Numbers shared between outputs.** The PDF and the HTML version use the same numbers. Sections with `@only html` get numbers after the highest printed number, so the printed book has no gaps. Sections with `@only pdf` are numbered as usual and are simply missing from the HTML version. In each output, a choice whose target does not exist in that output is removed. If this leaves a section with no exits and no `@end`, the build fails with E009.
 
 **Filtered builds.** `--only` and `--exclude` make partial builds by tag. `--demo` uses the sections tagged `demo` and turns every choice that leaves the demo into an ending, with the text set in `demo.ending` (for example an invitation to buy the full book). A demo build keeps the numbers of the full book, with gaps, so a reader who later buys the book finds the same numbers. The validator checks the demo build as a book of its own.
 
@@ -643,8 +644,9 @@ The player is a single HTML file, with no external dependencies, that works offl
 
 ## 14. MVP acceptance criteria
 
-- [ ] The 30-section test book compiles to PDF and HTML with no errors.
-- [ ] The report finds every defect planted in the test book, with the correct code.
+- [ ] The test book ([`tests/books/salt-road`](../tests/books/salt-road)) compiles to PDF and HTML with no errors.
+- [ ] The report on the test book matches [`expected.json`](../tests/books/salt-road/expected.json): every planted warning, with the correct code, and no others.
+- [ ] Each file in [`tests/fixtures/errors`](../tests/fixtures/errors) produces exactly the error named in its `% expect:` line.
 - [ ] The same source and the same seed give the same numbers and the same printed text.
 - [ ] With a lock file, adding sections does not change the locked numbers.
 - [ ] Simulations and the exact calculation give the same probability of winning a duel, within statistical tolerance.
@@ -768,7 +770,7 @@ The lantern cannot be found anywhere, so the cave cannot be reached. The codewor
 ### Next steps
 
 - [ ] Review and freeze the v0.1 specification, grammar included
-- [ ] Write the 30-section test book by hand, with duels and planted defects
+- [x] Write the test book by hand, with duels and planted defects
 - [ ] Rewrite the gamebookformat examples in Turnto, as a test corpus
 - [ ] Publish the JSON Schema of the IR
 - [ ] Parser, IR and static analysis
@@ -852,6 +854,6 @@ NL          = line ending ;
 - A backslash at the start of a line (`\`) forces prose. Use it for a sentence that starts with a reserved character.
 - `%` is a comment only at the start of a line. Inside prose it is an ordinary character ("35%").
 - A line that starts with `+` or `-` is an effect only if it matches `effect` exactly. Otherwise it is prose (see "Effects and prose" in [section 5](#5-instructions)). Bulleted lists in prose use `*`.
-- Comment lines are allowed anywhere, including inside the state block and inside blocks.
+- Comment lines are allowed anywhere, including before the metadata, inside the state block and inside blocks.
 - Sections and state elements have separate namespaces. All state elements share one namespace.
 - Type checking (E010) runs after parsing: an `atom` without a comparison must be an `item` or a `codeword`; an `atom` with a comparison must be a `stat` or a `counter`.

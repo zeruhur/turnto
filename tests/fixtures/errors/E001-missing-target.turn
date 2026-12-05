@@ -1,0 +1,14 @@
+% expect: E001
+% Choice to a section that does not exist.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+-> nowhere
+
+# the_end
+@end victory
+The end.

@@ -1,0 +1,16 @@
+% expect: E009
+% An ending with a choice.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+-> the_end
+
+# the_end
+@end victory
+The end.
+
+-> start

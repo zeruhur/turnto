@@ -1,0 +1,14 @@
+% expect: E007
+% The lock file names a section that no longer exists.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+-> the_end
+
+# the_end
+@end victory
+The end.

@@ -1,0 +1,16 @@
+% expect: E005
+% Dice table with a gap: 3 is not covered.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+! roll 1d6
+  1-2 -> the_end
+  4-6 -> the_end
+
+# the_end
+@end victory
+The end.
