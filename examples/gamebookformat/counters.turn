@@ -1,0 +1,61 @@
+% Rewritten in Turnto from counters.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: counters with ranges and starting values, gains and losses, comparisons, a global rule for death.
+% The original "init" and "set" markup has no equivalent: a Turnto counter starts once, at its 'start' value.
+---
+turnto: 0.1
+title: Counters Example
+---
+
+::: state
+counter life "Life Point" "Life Points"  0..20   start 10
+counter gold "Gold"       "Gold"         0..100  start 12
+rule    life < 1 -> death
+:::
+
+# introduction | Introduction
+@front
+This example gamebook shows how to use counters. You start with 10 Life Points and 12 Gold. You can never have less than 0 Gold.
+
+# start
+@start
+@fixed 1
+This is where the gamebook starts.
+
+-> getgold "If you want to get more Gold"
+-> dangerous "If you want to lose some Life Points"
+
+# getgold
++ gold 2
+Congratulations, you found some Gold.
+
+? gold > 16 -> rich "If you have more than 16 Gold"
+? gold >= 16 -> hurrah "If you have at least 16 Gold"
+-> dangerous "If you want to lose some life"
+-> losegold "If you want to drop some gold"
+
+# dangerous
+- life 1
+You lose a Life Point.
+
+-> getgold "If you want to get some Gold"
+
+# losegold
+- gold 5
+You drop some Gold. It is not possible to go below 0.
+
+-> getgold "If you want to get gold"
+-> dangerous "If you want to lose life"
+
+# rich
+You have more than 16 Gold. How nice.
+
+-> getgold "Go back to get some more"
+
+# hurrah
+You have at least 16 Gold.
+
+-> getgold "Go back to get some more"
+
+# death
+@end death
+Less than 1 Life Point means the adventure ends now.

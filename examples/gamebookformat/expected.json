@@ -1,0 +1,34 @@
+{
+  "bgg.turn": [],
+  "codewords.turn": [
+    "W103 autotest",
+    "W103 autotest",
+    "W103 choice",
+    "W103 noautotest",
+    "W106 FUN",
+    "W109 autotest",
+    "W109 noautotest"
+  ],
+  "counters.turn": [
+    "W114 getgold",
+    "W115 losegold"
+  ],
+  "format.turn": [],
+  "items.turn": [
+    "W105 book",
+    "W105 shield",
+    "W105 valuable",
+    "W109 autotest"
+  ],
+  "references.turn": [],
+  "trade.turn": [
+    "W103 other_web",
+    "W103 start",
+    "W105 crown",
+    "W105 sword"
+  ],
+  "unreachable.turn": [
+    "W101 nothere"
+  ],
+  "withdemo.turn": []
+}

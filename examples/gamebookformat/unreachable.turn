@@ -1,0 +1,32 @@
+% Rewritten in Turnto from unreachable.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: an unreachable section (W101) and decoy sections, which the validator does not report.
+% "dummy" sections (left out of the output) have no equivalent: delete them, or comment them out.
+---
+turnto: 0.1
+title: Unreachable
+---
+
+# start
+@start
+@fixed 1
+It starts here.
+
+-> here
+
+# here
+@end victory
+You can get here. Congratulations!
+
+# nothere
+@end other
+You cannot get here. The validator warns you about that.
+
+# nothereeither
+@decoy
+@end other
+You cannot get here either, but because this is a decoy there is no warning.
+
+# secondfake
+@decoy
+@end other
+Another decoy section that is also ignored.

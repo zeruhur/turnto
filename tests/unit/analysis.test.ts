@@ -175,3 +175,22 @@ describe("W116: conditions the printed book cannot state", () => {
     expect(codesFor('rule WET and STAMINA <= 2 -> s "If you are wet and weak"')).toEqual([]);
   });
 });
+
+describe("W117: references across outputs", () => {
+  it("warns when a shared section refers to a section of one output only", () => {
+    expect(run(START + "See [[web]].\n-> dead\n-> web\n# web\n@only html\n-> dead\n")).toEqual(["W117 s"]);
+    expect(run(START + "-> dead\n-> web\n# web\n@only html\nSee [[web]].\n-> dead\n")).toEqual([]);
+  });
+});
+
+describe("W114 with generic sections called from several places", () => {
+  it("follows return only back to the caller that entered the copy", () => {
+    const keep = (body: string) => run(body, {}, HEAD, {}, ["W114"]);
+    // c rests at g and comes back to c; later b rests at g and comes back to b. The gold in a sits between them:
+    // only a "return" to any caller would make a loop c -> a -> b -> g -> c, and that cannot happen.
+    const book = START + "-> c\n# c\n-> g\n-> a\n# a\n+ gold 1\n-> b\n# b\n-> g\n-> dead\n# g\n@generic\n-> return\n";
+    expect(keep(book)).toEqual([]);
+    // A section that calls the generic section itself can come back to it, so its gold is farmable.
+    expect(keep(START + "-> a\n# a\n+ gold 1\n-> g\n-> dead\n# g\n@generic\n-> return\n")).toEqual(["W114 a"]);
+  });
+});

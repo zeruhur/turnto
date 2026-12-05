@@ -21,7 +21,7 @@ export const DEFAULT_OPTIONS: Omit<AnalysisOptions, "readBinary"> = { genericCop
 /**
  * Static analysis: every check that needs the whole book but not the game state.
  * Errors: E001, E003 (conditions), E007, E008, E010, E011, E013, E014, E015 (page), E016.
- * Warnings: W101, W102, W105, W106, W107, W109, W110, W111, W112, W113, W114, W116.
+ * Warnings: W101, W102, W105, W106, W107, W109, W110, W111, W112, W113, W114, W116, W117.
  */
 export function analyze(book: Book, diags: Diagnostics, options: AnalysisOptions): void {
   new Analyzer(book, diags, options).run();
@@ -134,7 +134,11 @@ class Analyzer {
         if (target !== "return" && !this.sections.has(target)) this.add("E001", `section '${target}' does not exist`, at, s.id);
       }
       for (const { target, at } of this.refs(s)) {
-        if (!this.sections.has(target)) this.add("E001", `section '${target}' does not exist`, at, s.id);
+        const t = this.sections.get(target);
+        if (!t) this.add("E001", `section '${target}' does not exist`, at, s.id);
+        else if (t.directives.only && s.directives.only !== t.directives.only) {
+          this.add("W117", `[[${target}]] points to a section that exists only in the ${t.directives.only.toUpperCase()} output: the other output prints a number with no section`, at, s.id);
+        }
       }
     }
     for (const r of this.book.rules) {
@@ -467,30 +471,42 @@ class Analyzer {
 
   private checkFarming(): void {
     const ruled = new Set(this.book.rules.flatMap((r) => condIds(r.cond).map((c) => c.id)));
-    // Edges of the section graph, with "return" leading back to every caller of a generic section.
-    const callers = this.genericCallers();
-    const next = (s: Section): string[] => {
-      const out = this.targets(s).map((t) => t.target).filter((t) => t !== "return");
-      if (s.directives.generic && this.targets(s).some((t) => t.target === "return")) out.push(...(callers.get(s.id) ?? []));
+    // Nodes are sections, plus one node per copy of a generic section ("g@caller"): `return` leads back
+    // only to the caller that entered the copy, as in the printed book.
+    const isGeneric = (id: string) => this.sections.get(id)?.directives.generic === true;
+    const sectionOf = (node: string) => this.sections.get(node.split("@")[0]!);
+    const next = (node: string): string[] => {
+      const [id, caller] = node.split("@") as [string, string | undefined];
+      const s = this.sections.get(id);
+      if (!s) return [];
+      const out: string[] = [];
+      for (const { target } of this.targets(s)) {
+        if (target === "return") {
+          if (caller) out.push(caller);
+        } else out.push(isGeneric(target) ? `${target}@${id}` : target);
+      }
       return out;
     };
+    const nodes: string[] = this.book.sections.filter((s) => !s.directives.generic).map((s) => s.id);
+    for (const [g, callers] of this.genericCallers()) for (const c of callers) nodes.push(`${g}@${c}`);
     const reported = new Set<string>();
-    for (const s of this.book.sections) {
+    for (const node of nodes) {
+      const s = sectionOf(node)!;
       for (const e of s.effects) {
         const d = this.state.get(e.id);
         if (e.op !== "+" || e.cond || d?.type !== "counter" || ruled.has(e.id) || reported.has(`${s.id}:${e.id}`)) continue;
-        // Can the reader come back to this section without passing through a section that lowers the counter?
+        // Can the reader come back here without passing through a section that lowers the counter?
         const lowers = (x: Section) => x.effects.some((f) => f.id === e.id && f.op === "-");
         const seen = new Set<string>();
-        const stack = next(s);
+        const stack = next(node);
         let loop = false;
         while (stack.length && !loop) {
-          const id = stack.pop()!;
-          if (id === s.id) loop = true;
-          if (seen.has(id)) continue;
-          seen.add(id);
-          const x = this.sections.get(id);
-          if (x && !lowers(x)) stack.push(...next(x));
+          const n = stack.pop()!;
+          if (n === node) loop = true;
+          if (seen.has(n)) continue;
+          seen.add(n);
+          const x = sectionOf(n);
+          if (x && !lowers(x)) stack.push(...next(n));
         }
         if (loop) {
           reported.add(`${s.id}:${e.id}`);
@@ -499,6 +515,7 @@ class Analyzer {
       }
     }
   }
+
 }
 
 /** A rule condition that the message catalogue can print on its own: `ID op NUMBER`. */

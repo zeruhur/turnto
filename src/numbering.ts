@@ -105,6 +105,10 @@ export function numberSections(book: Book, options: NumberingOptions): Numbering
   }
   const start = printedUnits.find((u) => u.section.directives.start);
   if (start && numbers[start.key] === undefined && !taken.has(1)) assign(start.key, 1);
+  // As in classic gamebooks, the true ending is the last section: the only victory ending takes the last number.
+  const victories = printedUnits.filter((u) => u.section.directives.end === "victory" && !u.section.directives.generic);
+  const victory = victories.length === 1 ? victories[0]! : null;
+  if (victory && numbers[victory.key] === undefined && !taken.has(total)) assign(victory.key, total);
 
   // 2. Free units take the free numbers.
   const free = printedUnits.filter((u) => numbers[u.key] === undefined);

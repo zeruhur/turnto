@@ -1,0 +1,40 @@
+% Rewritten in Turnto from references.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: references from a front section, and a random choice of destination.
+% "max = 400" (empty numbers up to 400) has no equivalent in Turnto.
+---
+turnto: 0.1
+title: References
+---
+
+# introduction | Introduction
+@front
+This gamebook demonstrates simple references between sections. An introduction like this one can refer to sections, like the start at [[start]] or the next section at [[next]].
+
+# start
+@start
+@fixed 1
+This is where the adventure begins.
+
+-> next "If you want to go on to the next section"
+-> random "If you want to try the random selection"
+
+# next
+This is the next section.
+
+-> end
+
+# random
+Pick a destination at random.
+
+! roll 1d6
+  1-2 -> next
+  3-4 -> end
+  5-6 -> altend
+
+# altend
+@end other
+Alternative ending.
+
+# end
+@end victory
+The end.
