@@ -464,7 +464,7 @@ The validator works at three levels. An error stops generation. A warning appear
 | E012 | Error | Format version (`turnto:`) newer than the compiler |
 | E013 | Error | Misuse of generic sections: `return` outside a generic section, a generic section leading to another, a generic section with `@start`, `@fixed` or `@front`, or as the target of `[[id]]` |
 | E014 | Error | Numbering conflict: `@fixed` number out of range or used twice, or in conflict with the number lock file |
-| E015 | Error | Unknown or missing required metadata key, or text before the first section |
+| E015 | Error | Metadata error (unknown key, missing required key, invalid value), or text before the first section |
 | W101 | Warning | Section not reachable from the start (`@decoy` sections excluded) |
 | W102 | Warning | Section with no exits and no `@end` |
 | W103 | Warning | Impossible condition: no path reaches this point with the required state |
@@ -772,8 +772,9 @@ The lantern cannot be found anywhere, so the cave cannot be reached. The codewor
 - [ ] Review and freeze the v0.1 specification, grammar included
 - [x] Write the test book by hand, with duels and planted defects
 - [ ] Rewrite the gamebookformat examples in Turnto, as a test corpus
-- [ ] Publish the JSON Schema of the IR
-- [ ] Parser, IR and static analysis
+- [x] Publish the JSON Schema of the IR ([`schema/ir-0.1.schema.json`](../schema/ir-0.1.schema.json))
+- [x] Parser and IR
+- [ ] Static analysis
 - [ ] Shared evaluator (effects, conditions, dice, duel)
 - [ ] HTML player
 - [ ] `classic` Typst template and PDF output, with the number lock file
