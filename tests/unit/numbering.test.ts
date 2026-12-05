@@ -68,3 +68,22 @@ describe("numbering", () => {
     expect(["shrine@market", "shrine@crossroads", "shrine@hill_fort"].every((k) => n.numbers[k] !== undefined)).toBe(true);
   });
 });
+
+describe("the victory ending", () => {
+  it("takes the last number when it is the only one", () => {
+    const n = numberSections(book(chain(30)), { seed: 1 });
+    expect(n.numbers.s29).toBe(30);
+  });
+  it("keeps its @fixed number, and is not moved when there are several victories", () => {
+    expect(numberSections(book(chain(10).replace("# s9\n", "# s9\n@fixed 5\n")), { seed: 1 }).numbers.s9).toBe(5);
+    const two = book("# s\n@start\n-> a\n-> b\n# a\n@end victory\n# b\n@end victory\n# c\n-> s\n# d\n-> s\n");
+    for (let seed = 1; seed < 5; seed++) {
+      const n = numberSections(two, { seed });
+      expect([n.numbers.a, n.numbers.b]).not.toContain(undefined);
+    }
+  });
+  it("is the last section of The Salt Road", () => {
+    const { book: salt } = parseFile("tests/books/salt-road/salt-road.turn");
+    expect(numberSections(salt, { seed: 1 }).numbers.victory).toBe(36);
+  });
+});

@@ -1,0 +1,49 @@
+% Rewritten in Turnto from format.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: tricky characters that the outputs must quote, an image, references in prose,
+% and sections that exist only in one output (@only). Footnotes have no equivalent.
+---
+turnto: 0.1
+title: Format
+---
+
+# introduction | Introduction
+@front
+Adding an introduction to the gamebook here. This creates a section, but it is not shuffled nor numbered with the gamebook sections below.
+
+# another_heading | Another Heading
+@front
+This starts another non-shuffled section.
+
+# start
+@start
+@fixed 1
+This example tests gamebook formatting, not game mechanics. This section contains some tricky characters to quote, like } and { and " and ' and \ and # and $ and * and _ and [ and ] and // and <div> and &boom; and 100%.
+
+This book also includes a format-specific section: one for the web version, one for the printed book.
+
+![A test image](testimage.png){spot center width=30%}
+
+-> bad "If something broke"
+-> good "Otherwise"
+-> formatspecific_web "If you want the web-only section"
+-> formatspecific_print "If you want the print-only section"
+
+# formatspecific_web
+@only html
+This is the format-specific web section. Now you win.
+
+-> good
+
+# formatspecific_print
+@only pdf
+This is the format-specific print section. Now you win.
+
+-> good
+
+# good
+@end victory
+Good!
+
+# bad
+@end death
+Bad.

@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to Turnto are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the tool follows [Semantic Versioning](https://semver.org/). See [Versioning](docs/manual.md#versioning) for how the tool version and the format version relate.
+
+## [0.1.0] - 2026-12-05
+
+The MVP: one Turnto source gives a printable PDF and a playable HTML file, with validation and simulations. Format version 0.1.
+
+### Added
+
+- **Markup** (format 0.1): metadata, typed state (stats, counters, items, codewords, inventory limit, initial choice, global rules), sections with directives (`@start`, `@end`, `@fixed`, `@generic`, `@front`, `@decoy`, `@only`, `@tag`, `@keep-together`, `@plate`), choices, conditions, `else`, effects with optional condition text, `lost`, rolls with tests and dice tables, duels with flee, spot art, `[[id]]` references, `@include`.
+- **Parser and IR**, with a JSON Schema of the IR (`schema/ir-0.1.schema.json`).
+- **Static analysis**: 17 errors (E000 to E016) and 13 certain warnings, including unreachable sections, impossible references, type errors, generic section misuse, number conflicts, image resolution and cropping, items set but never checked or checked but never given, farmable counters, conditions the printed book cannot state, references across outputs.
+- **Shared evaluator** with seeded and recorded dice, used by the player, the simulations and the terminal player.
+- **Simulations** with three policies, statistics per policy, exact duel odds (Markov chain), and probable warnings: impossible conditions, dead-end traps, lost items obtained again, unchecked costs.
+- **Numbering**: lock file, `@fixed`, start at 1, the only victory ending at the last number, seeded jukebox shuffle, one printed copy of a generic section per caller, web-only sections after the printed ones.
+- **Web player** (`turnto build html`): one offline HTML file with autosave, export and import, undo, debug mode, manual or automatic dice, duels, full inventory, light and dark themes.
+- **PDF output** (`turnto build pdf`) with Typst and the `classic` template: rules generated from the declarations, character sheet, codeword grid, duels with health boxes, plates, split section report.
+- **Filtered builds**: `--demo`, `--only`, `--exclude`, keeping the numbers of the full book.
+- **Message catalogue** in English and Italian, shared by the PDF and the player.
+- **Commands**: `check`, `sim`, `play`, `parse`, `build html`, `build pdf`, `lock`, `lock rename`, `--version`.
+- **Test material**: *The Salt Road* (36 sections, 15 planted warnings), *The Long Road* (400 sections, generated), the gamebookformat examples rewritten in Turnto, one fixture per error code.
+
+[0.1.0]: https://github.com/zeruhur/turnto/releases/tag/v0.1.0

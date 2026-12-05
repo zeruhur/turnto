@@ -13,3 +13,5 @@ export { Messages, CATALOGS, type Lang, type Catalog } from "./messages.js";
 export { buildHtml, playerScript, type HtmlConfig } from "./build/html.js";
 export { readLock, writeLock, renameInLock } from "./lock.js";
 export { buildTypst, compilePdf, templatePath, typographic, type PdfSource } from "./build/pdf.js";
+export { filterBook, isFiltered, FILTER_END, type FilterOptions } from "./filter.js";
+export { toolVersion, versionLine } from "./version.js";

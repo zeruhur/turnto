@@ -1,0 +1,118 @@
+% Rewritten in Turnto from items.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: an inventory, items found and taken by choice, items checked, dropped and lost for good.
+% "found" items become choices that lead to a short section where the reader takes the item.
+---
+turnto: 0.1
+title: Items
+author: Pelle Nilsson
+---
+
+::: state
+item sword    "the sword"
+item shield   "the shield"
+item key      "the key"
+item stick    "the stick"
+item bracelet "the cursed bracelet"
+item valuable "something valuable"
+item book     "the book"
+codeword STICK_DROPPED
+:::
+
+# start
+@start
+@fixed 1
++ sword
++ shield
+Demonstrating how to manage the player's inventory. You start the book carrying a sword and a shield.
+
+-> tjunction "If you want to go to the t-junction"
+-> autotest "If you want the automatic test"
+
+# tjunction
+You have reached a t-junction. Here you find a key and a stick.
+
+? not key -> take_key "If you want to take the key"
+? not stick and not STICK_DROPPED -> take_stick "If you want to take the stick"
+-> door "If you want to go west"
+-> curse "If you want to go east"
+
+# take_key
++ key
+-> tjunction
+
+# take_stick
++ stick
+-> tjunction
+
+# door
+There is a locked door here.
+
+? key -> inside "If you have the key, you can use it to open the door"
+? sword -> break_door "If you have the sword, you can try to break the door"
+-> tjunction "If you want to go back"
+
+# break_door
+- sword lost
+The door is broken, but so is the sword.
+
+-> inside
+
+# curse
+There is a cursed bracelet here.
+
+? not bracelet -> take_bracelet "If you want to take the bracelet"
+? stick -> drop_stick "If you want to drop the stick for no particular reason"
+-> portal "If you want to go on"
+-> tjunction "If you want to go back"
+
+# take_bracelet
++ bracelet
+-> curse
+
+# drop_stick
+- stick lost
++ STICK_DROPPED
+Stick dropped. Books work that way: the stick cannot be picked up again, even if the text says it is there.
+
+-> tjunction
+
+# portal
+A magic portal ahead will only allow you to pass if you did not pick up the cursed bracelet.
+
+? not bracelet -> treasure "If you do not have the bracelet"
+-> tjunction "If you want to head back"
+
+# treasure
++ valuable
+You found something valuable, but there is no way forward.
+
+-> tjunction
+
+# inside
+There is a rope here that can be cut with a sword.
+
+? sword -> cut_rope "If you have the sword and want to cut the rope"
+-> autotest "If you want to run to the automatic test"
+-> won "Otherwise"
+
+# cut_rope
+That was fun.
+
+-> won
+
+# won
+@end victory
+Congratulations, you won.
+
+# autotest
+% "auto" in gamebookformat: an item forces the next section.
+? stick -> tjunction "If you have the stick, you must go back at once"
+? not stick and sword -> inside "If you have the sword, you must go inside at once"
+? not stick and not sword -> autotest_rest "Otherwise"
+
+# autotest_rest
++ book
+- valuable
+You find a book here, and you drop the valuable thing if you have it.
+
+-> portal

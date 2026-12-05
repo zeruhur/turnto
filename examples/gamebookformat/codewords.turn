@@ -1,0 +1,62 @@
+% Rewritten in Turnto from codewords.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: codewords, conditional choices, automatic moves ("auto"), and "else" (the original "xor").
+% FUN is never given on purpose: the validator reports it (W106) and the cheater choice (W103).
+---
+turnto: 0.1
+title: Codewords
+---
+
+::: state
+codeword WARRIOR
+codeword FUN
+:::
+
+# start
+@start
+@fixed 1
+Demonstrating how codewords (also known as sightings) can be used.
+
+-> second
+
+# second
++ WARRIOR
+Simple enough to set a codeword.
+
+-> choice
+
+# choice
+? WARRIOR -> the_end "If you have the codeword WARRIOR"
+? not FUN -> notsofun "If you do not have the codeword FUN"
+? FUN -> cheater "If you have the codeword FUN"
+else -> xortest "Otherwise"
+
+# notsofun
+This is just to demonstrate choices allowed when not having a codeword.
+
+-> autotest "If you want the automatic test"
+-> xortest "If you want the either-or test"
+
+# autotest
+% "auto" in gamebookformat: with the codeword, the reader must go on; without it, two choices.
+? WARRIOR -> noautotest "If you have the codeword WARRIOR"
+? not WARRIOR -> the_end "If you do not, you can go to the end"
+? not WARRIOR -> start "or back to the start"
+
+# noautotest
+? FUN -> cheater "If you have the codeword FUN"
+? not FUN -> the_end "If you do not, you can go to the end"
+? not FUN -> xortest "or to the either-or test"
+
+# cheater
+@end other
+Cheater! There is no way you can have the codeword FUN.
+
+# xortest
+If you have the codeword WARRIOR, you may go on to the end; otherwise you go back. Although we both know you have that codeword.
+
+? WARRIOR -> the_end "If you have the codeword WARRIOR"
+else -> second "Otherwise"
+
+# the_end
+@end victory
+That was easy.

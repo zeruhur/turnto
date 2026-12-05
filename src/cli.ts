@@ -9,18 +9,25 @@ import { buildTypst, compilePdf } from "./build/pdf.js";
 import { checkBook, loadConfig, lockPath } from "./check.js";
 import { readLock, renameInLock, writeLock } from "./lock.js";
 import { numberSections } from "./numbering.js";
+import { analyze } from "./analysis/static.js";
+import { Diagnostics } from "./diagnostics.js";
+import { FILTER_END, filterBook, isFiltered } from "./filter.js";
+import { Messages } from "./messages.js";
 import { type Diagnostic, formatDiagnostic } from "./diagnostics.js";
 import { parseBook } from "./parser/parser.js";
 import { seededDice } from "./engine/dice.js";
 import { play, streamIO } from "./play.js";
 import { parse as parseToml } from "./toml.js";
+import { versionLine } from "./version.js";
 
 const USAGE = `Usage:
+  turnto --version
   turnto check [file] [--format json] [--strict]
   turnto parse [file]          print the IR as JSON
   turnto sim [file] [--runs N]    simulate games and print the statistics
   turnto build html [file]        build the playable HTML file in build/
   turnto build pdf [file]         build the printable PDF in build/ (needs Typst)
+      build options: --demo, --only TAG[,TAG], --exclude TAG[,TAG]
   turnto lock [file]              lock the current section numbers before printing
   turnto lock rename OLD NEW      rename a section id in the lock file
   turnto play [file] [--seed N]   play the book in the terminal
@@ -28,7 +35,7 @@ const USAGE = `Usage:
 [file] can be a .turn file or a folder with a turnto.toml. If it is missing, the\nentry of turnto.toml in the current folder is used.`;
 
 function entryFrom(args: string[]): string | null {
-  const file = args.find((a, i) => !a.startsWith("--") && !["--seed", "--format", "--runs"].includes(args[i - 1] ?? ""));
+  const file = args.find((a, i) => !a.startsWith("--") && !["--seed", "--format", "--runs", "--only", "--exclude"].includes(args[i - 1] ?? ""));
   // A folder, or no argument at all, means: the entry of the turnto.toml in that folder.
   const dir = file === undefined ? process.cwd() : existsSync(file) && statSync(file).isDirectory() ? file : null;
   if (dir === null) return file ?? null;
@@ -44,6 +51,10 @@ async function main(argv: string[]): Promise<number> {
   // "build html" and "lock rename" take a subcommand before the file.
   const sub = (cmd === "build" || cmd === "lock") && args[0] && !args[0].includes(".") && !args[0].includes("/") ? args[0] : null;
   const rest = sub ? args.slice(sub === "rename" ? 3 : 1) : args;
+  if (cmd === "--version" || cmd === "-v" || cmd === "version") {
+    console.log(versionLine());
+    return 0;
+  }
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(USAGE);
     return cmd ? 0 : 1;
@@ -85,34 +96,51 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     const cfg = loadConfig(dirname(entry));
-    const { book, diagnostics } = checkBook(entry, cfg, 0);
+    const { book: full, diagnostics } = checkBook(entry, cfg, 0);
     printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
     if (diagnostics.hasErrors) return 1;
-    const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(lockPath(entry)) });
+    const listArg = (flag: string) => {
+      const i = rest.indexOf(flag);
+      return i >= 0 && rest[i + 1] ? rest[i + 1]!.split(",") : [];
+    };
+    const filters = { only: [...listArg("--only"), ...(rest.includes("--demo") ? ["demo"] : [])], exclude: listArg("--exclude") };
+    // Numbers come from the full book, so a demo or partial build keeps the numbers of the full one.
+    const numbering = numberSections(full, { seed: cfg.build?.seed ?? 1, lock: readLock(lockPath(entry)) });
+    let book = full;
+    if (isFiltered(filters)) {
+      book = filterBook(full, filters, full.meta.demo?.ending ?? new Messages(full).t("demo.ending"));
+      if (book.sections.some((s) => s.id === FILTER_END)) numbering.numbers[FILTER_END] = Math.max(...Object.values(numbering.numbers)) + 1;
+      // The filtered build is checked as a book of its own.
+      const d = new Diagnostics();
+      analyze(book, d, { genericCopies: cfg.validate?.generic_copies ?? 5, minDpi: cfg.validate?.min_dpi ?? 300, lock: null, readBinary: (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null) });
+      const errors = d.items.filter((x) => x.level === "error");
+      printText(errors, process.stderr);
+      if (errors.length) {
+        console.error("The filtered build has errors.");
+        return 1;
+      }
+    }
+    const root = dirname(resolve(entry));
+    const out = join(root, cfg.build?.out ?? "build");
+    mkdirSync(out, { recursive: true });
+    const suffix = rest.includes("--demo") ? "-demo" : isFiltered(filters) ? "-partial" : "";
+    const name = basename(entry).replace(/\.turn$/, "") + suffix;
     if (sub === "pdf") {
-      const root = dirname(resolve(entry));
-      const out = join(root, cfg.build?.out ?? "build");
-      const name = basename(entry).replace(/\.turn$/, "");
       try {
         const { pdf, split } = compilePdf(buildTypst(book, numbering, { root }), out, name, root);
         if (split.length) console.log(`I202  ${split.length} sections are split across two pages: ${split.map((k) => numbering.numbers[k]).sort((a, b) => (a ?? 0) - (b ?? 0)).join(", ")}`);
-        writeFileSync(join(out, `${name}.numbers.json`), JSON.stringify(numbering.numbers, null, 2) + "\n");
         console.log(`Wrote ${relative(process.cwd(), pdf)} (${numbering.printed} numbered sections)`);
       } catch (e) {
         console.error((e as Error).message);
         return 1;
       }
-      if (numbering.adjacent.length) console.log(`I201  ${numbering.adjacent.length} references between adjacent numbers could not be avoided`);
-      return 0;
+    } else {
+      const player = (cfg.player ?? {}) as { unavailable_choices?: "hidden" | "disabled"; dice?: "auto" | "manual"; undo?: "debug" | "always" };
+      const html = buildHtml(book, numbering, { unavailableChoices: player.unavailable_choices, dice: player.dice, undo: player.undo });
+      writeFileSync(join(out, `${name}.html`), html);
+      console.log(`Wrote ${relative(process.cwd(), join(out, name + ".html"))} (${Math.round(html.length / 1024)} KB, ${numbering.printed} numbered sections)`);
     }
-    const player = (cfg.player ?? {}) as { unavailable_choices?: "hidden" | "disabled"; dice?: "auto" | "manual"; undo?: "debug" | "always" };
-    const html = buildHtml(book, numbering, { unavailableChoices: player.unavailable_choices, dice: player.dice, undo: player.undo });
-    const out = join(dirname(entry), cfg.build?.out ?? "build");
-    mkdirSync(out, { recursive: true });
-    const name = basename(entry).replace(/\.turn$/, "");
-    writeFileSync(join(out, `${name}.html`), html);
     writeFileSync(join(out, `${name}.numbers.json`), JSON.stringify(numbering.numbers, null, 2) + "\n");
-    console.log(`Wrote ${relative(process.cwd(), join(out, name + ".html"))} (${Math.round(html.length / 1024)} KB, ${numbering.printed} numbered sections)`);
     if (numbering.adjacent.length) console.log(`I201  ${numbering.adjacent.length} references between adjacent numbers could not be avoided`);
     return 0;
   }

@@ -1,0 +1,59 @@
+% Rewritten in Turnto from withdemo.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: demo builds. Build the demo with:  turnto build html withdemo.turn --demo --exclude notthisone
+% Choices that leave the demo lead to a generated ending with the text of demo.ending.
+---
+turnto: 0.1
+title: With Demo
+demo: { ending: "This is where references to sections outside the demo lead you. Buy the full book!" }
+---
+
+# start
+@start
+@fixed 1
+@tag demo
+This gamebook contains a few sections tagged as demo, which are included when building the demo. Sections without the demo tag are left out.
+
+-> demo1 "If you want the first demo section"
+-> demo2 "If you want the second demo section"
+-> notindemo1 "If you want a section that is not in the demo"
+
+# notindemo1
+This section is not in the demo.
+
+-> notindemo2
+
+# actuallynotindemoeither
+@tag demo
+@tag notthisone
+@decoy
+@end other
+Tagged as demo, but left out anyway because the build excludes the tag notthisone.
+
+# demo1
+@tag demo
+This is the first demo section (not counting the start section).
+
+-> theend
+
+# notindemo2
+This section is not in the demo.
+
+-> demo2 "If you want the second demo section"
+-> theend "If you want the end"
+-> altend "If you want the alternative end"
+
+# demo2
+@tag demo
+This is the second demo section.
+
+-> theend "If you want the end"
+-> altend "If you want the alternative end, which is not in the demo"
+
+# theend
+@tag demo
+@end victory
+This is the end. It is also included in the demo.
+
+# altend
+@end other
+Alternative end. Not included in the demo.

@@ -1,0 +1,40 @@
+% Rewritten in Turnto from bgg.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: front sections, a fixed start, plain choices, an image.
+---
+turnto: 0.1
+title: Title of Game
+author: Your Name
+---
+
+# introduction | Introduction
+@front
+For information that goes before the actual numbered sections, if needed.
+
+# more_introduction | More Introduction
+@front
+Any number of these optional pre-game sections are possible really.
+
+# start
+@start
+@fixed 1
+This is the first section (or paragraph, if you prefer). From here you can go to the second or the third section.
+
+-> second "If you want the second section"
+-> third "If you want the third section"
+
+# second
+This is the second section. It may or may not end up with number 2 in the generated gamebook.
+
+-> end "If you want to skip to the end"
+-> third "If you want the third section"
+
+# third
+Third section. Again, its number is not known. This section has an image to show the syntax for doing that.
+
+![A test image](testimage.png){spot center width=40%}
+
+-> end
+
+# end
+@end victory
+This is the end. There is nothing more in this gamebook.

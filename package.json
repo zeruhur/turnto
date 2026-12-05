@@ -21,7 +21,8 @@
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "turnto": "tsx src/cli.ts"
+    "turnto": "tsx src/cli.ts",
+    "prepare": "npm run build"
   },
   "repository": {
     "type": "git",
@@ -40,5 +41,13 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "keywords": [
+    "gamebook",
+    "interactive-fiction",
+    "typst",
+    "markup",
+    "cyoa"
+  ],
+  "homepage": "https://github.com/zeruhur/turnto"
 }

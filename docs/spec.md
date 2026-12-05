@@ -1,6 +1,6 @@
 # Turnto specification, v0.1
 
-Status: draft for the MVP. Author: Roberto Bisceglie.
+Format version 0.1, implemented by Turnto 0.1.0 (the MVP). Author: Roberto Bisceglie. For a guide to writing books, see the [manual](manual.md).
 
 This document is licensed under [CC BY-SA 4.0](LICENSE.md). Code examples in this document and in the `examples/` folder are dedicated to the public domain under [CC0 1.0](../examples/LICENSE.md).
 
@@ -64,7 +64,7 @@ The MVP compiles a Turnto source into a printable PDF and a playable HTML file, 
 | Numbering | Jukebox shuffle, `@fixed`, number lock file; `turnto build pdf` reports split sections (I202) | Layout loop (I202 to I205) |
 | Full-page plates | Float to the next page with room after the section; with `bleed` the image covers the page | `facing`, guaranteed `near`, filler images |
 | Spot art | `center` and block images | Text that wraps around the image |
-| `@generic`, `else`, `lost`, `choose`, `@decoy`, `@only`, `@front`, `--demo` | Yes | |
+| `@generic`, `else`, `lost`, `choose`, `@decoy`, `@only`, `@front`, `--demo`, `--only`, `--exclude` | Yes | |
 | `@keep-together` | Yes, as an unbreakable block in Typst | Weighed by the layout loop |
 | HTML player | Yes (see [section 13](#13-web-player)) | Gallery of unlocked plates |
 | Print template | One: `classic`, in English and Italian | More templates |
@@ -486,6 +486,7 @@ The validator works at three levels. An error stops generation. A warning appear
 | W114 | Warning | Farmable resource: a loop that increases a counter on every pass, with no decrease and no codeword guard in the loop (counters with a global rule are excluded, because the rule bounds them) |
 | W115 | Warning | Effect that takes a `counter` or `stat` below its minimum in a reachable state (elements with a global rule that triggers at or below the minimum are excluded) |
 | W116 | Warning | Condition the printed book cannot state: a conditional effect without text, or a global rule without text whose condition is not a single comparison with a number |
+| W117 | Warning | `[[id]]` reference to a section that exists only in one output, from a section that is in both |
 | I201 | Info | Reference to a section with an adjacent number |
 | I202 | Info | Section split across two pages |
 | I203 | Info | A choice and its target are visible on the same spread |
@@ -551,13 +552,13 @@ The validator blocks the backends if it finds errors. Only the print backend has
 
 **Section count.** The total number of sections includes every generic copy, every `@decoy` section and every ending. `@front` sections have no number.
 
-**Order of assignment.** Locked numbers come first, then `@fixed` numbers. The `@start` section takes number 1 if it has no other number and 1 is still free. The remaining sections take the free numbers, shuffled with `build.seed`; with `jukebox`, a local search then swaps them to avoid references between adjacent numbers, and `turnto build` reports the pairs it could not separate (I201).
+**Order of assignment.** Locked numbers come first, then `@fixed` numbers. The `@start` section takes number 1 if it has no other number and 1 is still free. If the book has exactly one `@end victory` section, it takes the last printed number, as in classic gamebooks, unless it has another number; with several victory endings, the author places them with `@fixed`. The remaining sections take the free numbers, shuffled with `build.seed`; with `jukebox`, a local search then swaps them to avoid references between adjacent numbers, and `turnto build` reports the pairs it could not separate (I201).
 
 **Build map and lock file.** Every build writes the map from ids to numbers it used, in `build/book.numbers.json`. This file is only a record: the next build is free to renumber. A copy of a generic section appears as `generic@caller`, for example `shrine@market`. When the book is ready for its first printing, `turnto lock` copies the map to a lock file next to the entry file, with the same name and the extension `.numbers.lock` (`book.turn` gives `book.numbers.lock`). From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
 
 **Numbers shared between outputs.** The PDF and the HTML version use the same numbers. Sections with `@only html` get numbers after the highest printed number, so the printed book has no gaps. Sections with `@only pdf` are numbered as usual and are simply missing from the HTML version. In each output, a choice whose target does not exist in that output is removed. If this leaves a section with no exits and no `@end`, the build fails with E009.
 
-**Filtered builds.** `--only` and `--exclude` make partial builds by tag. `--demo` uses the sections tagged `demo` and turns every choice that leaves the demo into an ending, with the text set in `demo.ending` (for example an invitation to buy the full book). A demo build keeps the numbers of the full book, with gaps, so a reader who later buys the book finds the same numbers. The validator checks the demo build as a book of its own.
+**Filtered builds.** `--only` and `--exclude` make partial builds by tag. `--demo` uses the sections tagged `demo`. Every exit or rule that leaves a filtered build leads to one generated ending, with the text set in `demo.ending` (for example an invitation to buy the full book), numbered after the last section. `@front` sections are always kept. A demo build keeps the numbers of the full book, with gaps, so a reader who later buys the book finds the same numbers. The validator checks the demo build as a book of its own.
 
 **Keeping sections together in the MVP.** Without the layout loop, the `classic` template prints every `@keep-together` section, and every section shorter than a configurable number of lines, as an unbreakable Typst block. This avoids most split sections at the cost of some white space at the bottom of pages.
 
@@ -675,15 +676,17 @@ The player is a single HTML file, with no external dependencies, that works offl
 
 ## 14. MVP acceptance criteria
 
-- [ ] The test book ([`tests/books/salt-road`](../tests/books/salt-road)) compiles to PDF and HTML with no errors.
-- [ ] The report on the test book matches [`expected.json`](../tests/books/salt-road/expected.json): every planted warning, with the correct code, and no others.
-- [ ] Each file in [`tests/fixtures/errors`](../tests/fixtures/errors) produces exactly the error named in its `% expect:` line.
-- [ ] The same source and the same seed give the same numbers and the same printed text.
-- [ ] With a lock file, adding sections does not change the locked numbers.
-- [ ] Simulations and the exact calculation give the same probability of winning a duel, within statistical tolerance.
-- [ ] The player and the validator give the same result for the same dice sequences (tests with recorded sequences).
-- [ ] The gamebookformat examples, rewritten by hand in Turnto, compile.
-- [ ] For a 400-section book, `turnto check` takes less than 1 second and `turnto build pdf` less than 10 seconds.
+All criteria were met by Turnto 0.1.0. Times measured with the built CLI on a cloud Linux machine, with Node 22 and Typst 0.15.1.
+
+- [x] The test book ([`tests/books/salt-road`](../tests/books/salt-road)) compiles to PDF and HTML with no errors.
+- [x] The report on the test book matches [`expected.json`](../tests/books/salt-road/expected.json): every planted warning, with the correct code, and no others.
+- [x] Each file in [`tests/fixtures/errors`](../tests/fixtures/errors) produces exactly the error named in its `% expect:` line.
+- [x] The same source and the same seed give the same numbers and the same printed text.
+- [x] With a lock file, adding sections does not change the locked numbers.
+- [x] Simulations and the exact calculation give the same probability of winning a duel, within statistical tolerance (20,000 games).
+- [x] The player and the validator give the same result for the same dice sequences (tests with recorded sequences).
+- [x] The gamebookformat examples, rewritten by hand in Turnto ([`examples/gamebookformat`](../examples/gamebookformat)), compile.
+- [x] For a 400-section book ([`tests/books/large`](../tests/books/large)), `turnto check` takes 0.5 seconds (with 1,500 simulated games), `turnto build html` 0.2 seconds and `turnto build pdf` 1.1 seconds.
 
 ## 15. Complete example
 
@@ -805,9 +808,9 @@ The lantern cannot be found anywhere, so the cave cannot be reached: the static 
 
 ### Next steps
 
-- [ ] Review and freeze the v0.1 specification, grammar included
+- [x] Review and freeze the v0.1 specification, grammar included
 - [x] Write the test book by hand, with duels and planted defects
-- [ ] Rewrite the gamebookformat examples in Turnto, as a test corpus
+- [x] Rewrite the gamebookformat examples in Turnto, as a test corpus
 - [x] Publish the JSON Schema of the IR ([`schema/ir-0.1.schema.json`](../schema/ir-0.1.schema.json))
 - [x] Parser and IR
 - [x] Static analysis
@@ -816,7 +819,7 @@ The lantern cannot be found anywhere, so the cave cannot be reached: the static 
 - [x] `classic` Typst template and PDF output
 - [x] Exact duel calculation
 - [x] Simulations
-- [ ] Check the acceptance criteria
+- [x] Check the acceptance criteria
 
 ## Appendix: grammar
 

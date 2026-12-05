@@ -19,3 +19,13 @@ An error stops compilation, so errors cannot be planted in the test book. Each f
 ```
 
 `E007-stale-lock` is a folder, because the error needs a lock file next to the book. E006 (plugin without a contract) has no fixture, because external plugins come after the MVP.
+
+## Large book: `books/large`
+
+*The Long Road* is a generated book of exactly 400 numbered sections, for the performance criteria of the MVP. `generate.ts` writes `large.turn` deterministically:
+
+```
+npx tsx tests/books/large/generate.ts
+```
+
+The book has eight chapters closed by gate sections, which give the items and codewords that later sections check, so every condition can come true. It has duels, rolls, a generic camp section, six early endings, a death and a victory. It must check with no errors and no warnings.

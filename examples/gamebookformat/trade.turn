@@ -1,0 +1,98 @@
+% Rewritten in Turnto from trade.gamebook of gamebookformat (CC0, Pelle Nilsson).
+% Shows: buying with a counter, paying to pass, trading an item, and a section that differs
+% between the web version and the printed book (@only).
+---
+turnto: 0.1
+title: Trade
+---
+
+::: state
+counter gold "Gold" "Gold"  0..500  start 100
+item sword     "the sword"
+item shield    "the shield"
+item ring      "the gold ring"
+item chainmail "the chain mail"
+item spiderweb "some spiderweb"
+item crown     "the crown"
+:::
+
+# introduction | Introduction
+@front
+Testing trade of things. You can buy things using Gold, of which you start with 100. At the start you carry a sword.
+
+# start
+@start
+@fixed 1
++ sword
+You can buy a shield here for 50 Gold, a beautiful gold ring for only 75, or a chain mail for 150. You can pick up some spiderweb for free.
+
+? gold >= 50 and not shield -> buy_shield "If you want to buy the shield"
+? gold >= 75 and not ring -> buy_ring "If you want to buy the ring"
+? gold >= 150 and not chainmail -> buy_mail "If you want to buy the chain mail"
+? not spiderweb -> take_web "If you want the spiderweb"
+? gold >= 50 -> pay_other "If you want to go somewhere else, at a cost of 50 Gold"
+-> theend "If you want to go on to the end"
+
+# buy_shield
+- gold 50
++ shield
+-> start
+
+# buy_ring
+- gold 75
++ ring
+-> start
+
+# buy_mail
+- gold 150
++ chainmail
+-> start
+
+# take_web
++ spiderweb
+-> start
+
+# pay_other
+- gold 50
+You pay the toll.
+
+-> other_web
+-> other_print
+
+# other_web | Other place (web version)
+@only html
+You can go back, or go further if you give the angry troll the gold ring.
+
+-> start "If you want to go back"
+? ring -> give_ring "If you give the troll the gold ring"
+
+# other_print | Other place (printed book)
+@only pdf
+Now you have 50 Gold less than you just had.
+
+-> start "Go back"
+
+# give_ring
+- ring
+-> someotherplace
+
+# someotherplace
++ gold 100
+This is somewhere else. Congratulations, you have found 100 Gold!
+
+-> start
+
+# theend
+There is a crown here that you can trade for some spiderweb.
+
+? spiderweb -> trade_crown "If you want to trade the spiderweb for the crown"
+-> finish "If you leave it"
+
+# trade_crown
+- spiderweb
++ crown
+-> finish
+
+# finish
+@end victory
+It ends here.
