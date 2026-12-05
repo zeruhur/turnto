@@ -18,7 +18,7 @@ else -> ford "Otherwise"
 
 ## Status
 
-Work in progress towards the MVP. The parser and the IR are done; static analysis, the web player and the PDF output come next.
+Work in progress towards the MVP. The parser, the IR and the static analysis are done; the shared evaluator, the web player and the PDF output come next.
 
 - [Specification v0.1](docs/spec.md)
 - [IR JSON Schema](schema/ir-0.1.schema.json)

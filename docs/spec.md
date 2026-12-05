@@ -264,7 +264,7 @@ A roll with a test has `pass` and `fail` branches. The test compares the total w
 
 | Directive | Effect |
 | --- | --- |
-| `@start` | Starting section. Exactly one per book. |
+| `@start` | Starting section. Exactly one per book (E016). |
 | `@fixed 400` | Fixed number, excluded from the shuffle. The number must be within the total number of sections and used only once (E014). |
 | `@end victory` | Ending. Types: `victory`, `death`, `other`. A section with no exits must have it, and an ending cannot have exits (E009). |
 | `@front` | Unnumbered introduction or rules section, printed before section 1 (see [section 4](#4-sections-prose-and-references)) |
@@ -464,7 +464,8 @@ The validator works at three levels. An error stops generation. A warning appear
 | E012 | Error | Format version (`turnto:`) newer than the compiler |
 | E013 | Error | Misuse of generic sections: `return` outside a generic section, a generic section leading to another, a generic section with `@start`, `@fixed` or `@front`, or as the target of `[[id]]` |
 | E014 | Error | Numbering conflict: `@fixed` number out of range or used twice, or in conflict with the number lock file |
-| E015 | Error | Metadata error (unknown key, missing required key, invalid value), or text before the first section |
+| E015 | Error | Metadata error (unknown key, missing required key, invalid value, unknown page size), or text before the first section |
+| E016 | Error | No `@start` section, or more than one |
 | W101 | Warning | Section not reachable from the start (`@decoy` sections excluded) |
 | W102 | Warning | Section with no exits and no `@end` |
 | W103 | Warning | Impossible condition: no path reaches this point with the required state |
@@ -489,6 +490,8 @@ The validator works at three levels. An error stops generation. A warning appear
 **Static analysis** (all E codes, W101, W102, W107, W109 to W113). It needs only the section graph and the declarations, not the state. It is fast and runs on every save.
 
 **State exploration** (W103 to W106, W108, W114, W115; after the MVP). The validator visits pairs of (section, state) starting from `@start`. Dice become branches with a probability. To avoid a state explosion, `stat` and `counter` values become abstract intervals (for example STAMINA "0", "1 to 4", "5 or more"), defined by the thresholds that the book actually checks. Above a configurable number of states, the validator falls back to simulations and says so in the report.
+
+**How the image checks measure.** W111 and W112 use the page size and bleed from the metadata (default A5 with 3 mm bleed) and the margins of the `classic` template (15 mm on each side). Known page sizes: `a4`, `a5`, `a6`, `b5`, `letter`, `digest` (5.5 x 8.5 in), `6x9in`. Spot art prints at its `width`, as a percentage of the text column or as a length; an image without `width` takes the whole column. A plate with `bleed` covers the page plus bleed, so its resolution is measured on the side that needs more pixels. A plate without `bleed` fits inside the margins. W112 fires when the aspect ratio of a bleed plate differs from the page with bleed by more than 2%.
 
 **Simulations.** The validator plays N games with different choice policies: random, cautious, greedy. The report gives the probability of winning, the average length of a game, the most and least visited sections, and the most frequent endings. In the MVP, simulations also estimate the state warnings, which the report marks as "probable".
 
@@ -530,7 +533,7 @@ The validator blocks the backends if it finds errors. Only the print backend has
 
 **Section count.** The total number of sections includes every generic copy, every `@decoy` section and every ending. `@front` sections have no number.
 
-**Build map and lock file.** Every build writes the map from ids to numbers it used, in `build/book.numbers.json`. This file is only a record: the next build is free to renumber. When the book is ready for its first printing, `turnto lock` copies the map to `book.numbers.lock` next to the source. From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
+**Build map and lock file.** Every build writes the map from ids to numbers it used, in `build/book.numbers.json`. This file is only a record: the next build is free to renumber. When the book is ready for its first printing, `turnto lock` copies the map to a lock file next to the entry file, with the same name and the extension `.numbers.lock` (`book.turn` gives `book.numbers.lock`). From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
 
 **Numbers shared between outputs.** The PDF and the HTML version use the same numbers. Sections with `@only html` get numbers after the highest printed number, so the printed book has no gaps. Sections with `@only pdf` are numbered as usual and are simply missing from the HTML version. In each output, a choice whose target does not exist in that output is removed. If this leaves a section with no exits and no `@end`, the build fails with E009.
 
@@ -774,7 +777,7 @@ The lantern cannot be found anywhere, so the cave cannot be reached. The codewor
 - [ ] Rewrite the gamebookformat examples in Turnto, as a test corpus
 - [x] Publish the JSON Schema of the IR ([`schema/ir-0.1.schema.json`](../schema/ir-0.1.schema.json))
 - [x] Parser and IR
-- [ ] Static analysis
+- [x] Static analysis
 - [ ] Shared evaluator (effects, conditions, dice, duel)
 - [ ] HTML player
 - [ ] `classic` Typst template and PDF output, with the number lock file
