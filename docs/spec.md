@@ -61,8 +61,8 @@ The MVP compiles a Turnto source into a printable PDF and a playable HTML file, 
 | Static analysis | Yes: all errors (E), plus W101, W102, W105, W106, W107, W109 to W114 | |
 | State analysis | Estimated with simulations: W103, W104, W108, W115 reported as "probable" | Full exploration, with certain warnings |
 | Combat | Duel in the core, built on the plugin contract | External plugins |
-| Numbering | Jukebox shuffle, `@fixed`, number lock file | Layout loop (I202 to I205) |
-| Full-page plates | On the first free page after the section | `facing`, guaranteed `near`, filler images |
+| Numbering | Jukebox shuffle, `@fixed`, number lock file; `turnto build pdf` reports split sections (I202) | Layout loop (I202 to I205) |
+| Full-page plates | Float to the next page with room after the section; with `bleed` the image covers the page | `facing`, guaranteed `near`, filler images |
 | Spot art | `center` and block images | Text that wraps around the image |
 | `@generic`, `else`, `lost`, `choose`, `@decoy`, `@only`, `@front`, `--demo` | Yes | |
 | `@keep-together` | Yes, as an unbreakable block in Typst | Weighed by the layout loop |
@@ -130,7 +130,7 @@ rule      STAMINA <= 0 -> death
 | `item` | Present or absent, with the display name as it appears in a sentence, article included | Line in the inventory | Inventory list |
 | `codeword` | True or false. The display name is the id. | Tick box in the codeword grid | Codeword list |
 | `inventory max` | Maximum number of items | Numbered lines on the sheet | Warning when the inventory is full |
-| `rule` | Global condition with a target section | Paragraph in the rules of the book | Checked after every effect |
+| `rule` | Global condition with a target section, and an optional text: `rule WET and STAMINA <= 2 -> collapse "If you are wet and weak"`. A single comparison with a number needs no text ("If your STAMINA drops to 0 or less, turn to 33 at once."); any other condition does (W116). | Paragraph in the rules of the book | Checked after every effect |
 
 **Printability rule.** The reader must be able to track the state with a pencil. So there are no strings, no decimal numbers and no counters without a range. A `counter` without a range is an error (E004).
 
@@ -237,10 +237,10 @@ Print: "Otherwise, turn to **88**." In the web player the `else` choice appears 
 + gold 5
 - STAMINA 2
 - lantern
-? not ROPE_TAKEN + rope
+? not ROPE_TAKEN + rope "If you have not taken it yet"
 ```
 
-The kind of effect comes from the declared id, so the line does not repeat the type. Items and codewords take no number; stats and counters require one (E010). Print: "You take the rope.", "Note the codeword WET.", "Lose 2 STAMINA points." An effect can have a condition, as in the last line.
+The kind of effect comes from the declared id, so the line does not repeat the type. Items and codewords take no number; stats and counters require one (E010). Print: "You take the rope.", "Note the codeword WET.", "Lose 2 STAMINA points." An effect can have a condition, as in the last line. A conditional effect needs a text for its condition, because the printed book cannot state a condition on its own: it prints "If you have not taken it yet, you take the rope." Without the text the validator warns (W116).
 
 **Effects and prose.** Many languages write dialogue with a hyphen at the start of a line ("- Who goes there?"). So a line that starts with `+` or `-` is an effect only if the rest of the line has the exact shape of an effect: one id, then an optional number, then an optional `lost`. Any other line is prose. A line with the shape of an effect but an undeclared id is an error (E003): a one-word line of dialogue such as "- Wait" must start with `\` to be read as prose. Bulleted lists in prose use `*`.
 
@@ -289,7 +289,7 @@ The reader on paper, the web player, the validator and the simulations all follo
 
 ### Repeated visits
 
-Effects apply on every visit, as they do on paper. For an effect that must apply only once, the author uses a codeword as a guard (`? not ROPE_TAKEN + rope`). The validator warns about loops that let the reader farm a counter (W114).
+Effects apply on every visit, as they do on paper. For an effect that must apply only once, the author uses a codeword as a guard (`? not ROPE_TAKEN + rope "If you have not taken it yet"`). The validator warns about loops that let the reader farm a counter (W114).
 
 ### Limits
 
@@ -338,9 +338,13 @@ Catalogue sentences avoid gender agreement. In Italian, for example, "al tuo pun
 | `roll.target.stat` | your {STAT} score | il tuo punteggio di {STAT} |
 | `roll.table` | Roll {dice} and check the table. | Tira {dadi} e consulta la tabella. |
 | `plate.caption` | {caption} (see {n}) | {didascalia} (vedi {n}) |
+| `cond.effect` | {text}, {effect} | {text}, {effect} |
+| `rule.cmp.<=` (and `<`, `=`, `>=`, `>`) | If your {STAT} drops to {v} or less, turn to {n} at once. | Se {STAT} scende a {v} o meno, vai subito al {n}. |
+| `rule.counter.>=` (and the other comparisons) | If you reach {v} {unit} or more, turn to {n} at once. | Se arrivi a {v} {unit} o più, vai subito al {n}. |
+| `rule.text` | {text}, turn to {n} at once. | {text}, vai subito al {n}. |
 | `end.victory`, `end.death`, `end.other` | The End. | Fine. |
 
-When the target of a roll test is a number, `{target}` is the number itself. Dice counts are written as words up to three ("one die", "two dice", "three dice") and as digits above three. The complete catalogue, with the messages for duels and the character sheet, ships with the `classic` template.
+When the target of a roll test is a number, `{target}` is the number itself. Dice counts are written as words up to three ("one die", "two dice", "three dice") and as digits above three. The complete catalogue, with the messages for duels, rules, the character sheet and the web player, is in `src/messages.ts`.
 
 ## 8. Images
 
@@ -395,7 +399,7 @@ fillers: [art/fill-1.png, art/fill-2.png, art/fill-3.png]
 ---
 ```
 
-In the MVP a plate goes on the first free page after its section, and `facing` and fillers are not supported.
+In the MVP a plate is a float: Typst puts it on the next page with room for it, so the text goes on around it without a blank half page. `facing` and fillers are not supported yet.
 
 **In the web player.** Spot art appears inside the text. A plate appears large when the reader enters its section. Filler images do not appear.
 
@@ -481,6 +485,7 @@ The validator works at three levels. An error stops generation. A warning appear
 | W113 | Warning | Spot art without alternative text (except `center` ornaments with empty text) |
 | W114 | Warning | Farmable resource: a loop that increases a counter on every pass, with no decrease and no codeword guard in the loop (counters with a global rule are excluded, because the rule bounds them) |
 | W115 | Warning | Effect that takes a `counter` or `stat` below its minimum in a reachable state (elements with a global rule that triggers at or below the minimum are excluded) |
+| W116 | Warning | Condition the printed book cannot state: a conditional effect without text, or a global rule without text whose condition is not a single comparison with a number |
 | I201 | Info | Reference to a section with an adjacent number |
 | I202 | Info | Section split across two pages |
 | I203 | Info | A choice and its target are visible on the same spread |
@@ -612,7 +617,7 @@ Every node carries its position in the source, for error messages. The JSON Sche
   "sections": [ {
     "id": "ford", "title": null,
     "directives": { "start": false, "end": null, "generic": false, "front": false, "tags": [] },
-    "effects": [ { "op": "+", "id": "WET", "cond": null } ],
+    "effects": [ { "op": "+", "id": "WET", "cond": null, "text": null, "pos": 0 } ],
     "body": [ { "type": "paragraph", "inlines": [] } ],
     "exit": { "type": "roll", "dice": "2d6", "test": { "...": "..." },
               "branches": [ { "when": "pass", "target": "far_bank" } ] },
@@ -625,23 +630,29 @@ Every node carries its position in the source, for error messages. The JSON Sche
 
 ### Typst template interface
 
-The compiler writes a `.typ` file that calls only these functions. A template is a Typst package that implements all of them.
+The compiler writes a `.typ` file that calls only these functions, with every sentence already written in the language of the book. A template is a Typst file that implements all of them; `turnto build pdf` copies `templates/classic/lib.typ` into `build/_turnto/` and compiles with the folder of the book as the Typst root.
 
 | Function | What it prints |
 | --- | --- |
-| `book(meta, body)` | Page setup, fonts, title page, rules |
-| `sheet(state)` | Character sheet and inventory |
-| `codewords(list)` | Codeword grid |
+| `book(title, author, lang, width, height, bleed, margin, body)` | Page size with bleed, margins, fonts, page numbers |
+| `title-page(title, author)` | The title page |
 | `front(title, body)` | An unnumbered `@front` section |
-| `section(n, body, keep)` | A numbered section; `keep` makes it an unbreakable block |
-| `ending(kind)` | The closing line of an ending section |
-| `effect(kind, text)` | One effect line, already localised |
-| `choice(text, n)` | A choice |
-| `roll(text, branches)` | A roll with a test, or a dice table |
-| `duel(enemies, text)` | Enemy table and instructions |
-| `spot(path, width, align, alt)` | Spot art |
-| `plate(path, caption, n, bleed)` | Full-page plate |
-| `marker(id, edge)` | Invisible start and end marker of a section, for the layout loop |
+| `rules(title, body)` | The rules generated from the declarations: starting scores, inventory, initial choice, global rules, duel rules, first section |
+| `sheet(...)` | Character sheet: stats with initial and current boxes, counters, inventory lines, codeword grid, notes |
+| `sections-start()` | The break before section 1 |
+| `section(n, keep, body)` | A numbered section; `keep` makes it an unbreakable block |
+| `effect(body)` | One effect, already as a sentence |
+| `choice(body)` | A choice |
+| `roll(body)`, `roll-table(rows)` | A roll with a test, or a dice table |
+| `duel(headers, enemies, body)` | Enemy table with boxes to track health, and the exits of the duel |
+| `spot(path, width, position, alt)` | Spot art |
+| `plate(path, caption, bleed, ...)` | Full-page plate |
+| `ending(body)` | The closing line of an ending section |
+| `marker(id, edge)` | Invisible start and end marker of a section, with its page, for `typst query` |
+
+**Keeping sections together.** The `classic` template keeps every `@keep-together` section, and every section shorter than about a third of an A5 page, as an unbreakable block. After compiling, `turnto build pdf` reads the markers with `typst query` and lists the sections that still run across two pages (I202).
+
+**Typst.** `turnto build pdf` needs Typst 0.13 or later. It runs `typst` from the path, or the program named in the `TURNTO_TYPST` environment variable.
 
 ### Report
 
@@ -785,10 +796,7 @@ The lantern cannot be found anywhere, so the cave cannot be reached: the static 
 - **Effects and conditions:** no type keyword, one namespace for the state.
 - **Combat in the MVP:** a duel in the core, built on the plugin contract.
 - **`[[id]]` references in the player:** clickable links.
-
-### Open questions
-
-- **Printed text of conditional effects** (before the PDF output). A conditional choice has its own text ("If you have a rope"), but a conditional effect such as `? not ROPE_TAKEN + rope` has none, and the catalogue cannot turn any condition into a sentence. Proposal: a conditional effect takes an optional quoted text, `? not ROPE_TAKEN + rope "If you have not taken it yet"`, printed as "If you have not taken it yet, you take the rope.", and the validator warns when the text is missing.
+- **Printed conditions:** a conditional effect carries a text for its condition, and so does a global rule that is not a single comparison with a number (W116 when missing).
 
 ### Open questions (after the MVP)
 
@@ -805,7 +813,7 @@ The lantern cannot be found anywhere, so the cave cannot be reached: the static 
 - [x] Static analysis
 - [x] Shared evaluator (effects, conditions, dice, duel), with a terminal player (`turnto play`) for playtesting
 - [x] Numbering, lock file and HTML player
-- [ ] `classic` Typst template and PDF output, with the number lock file
+- [x] `classic` Typst template and PDF output
 - [x] Exact duel calculation
 - [x] Simulations
 - [ ] Check the acceptance criteria
@@ -827,7 +835,7 @@ item        = "item" ID STRING ;
 codeword    = "codeword" ID ;
 inventory   = "inventory" "max" INT ;
 choose      = "choose" INT "of" "[" ID { "," ID } "]" ;
-rule        = "rule" cond "->" ID ;
+rule        = "rule" cond "->" ID [ STRING ] ;
 
 section     = header NL { directive NL } { line } ;
 header      = "#" SP ID [ "|" TEXT ] ;
@@ -837,7 +845,7 @@ line        = instruction NL | roll | block | comment NL | prose NL | NL ;
 instruction = [ "?" cond ] ( choice | effect ) | else ;
 choice      = "->" ( ID | "return" ) [ STRING ] ;
 else        = "else" "->" ID [ STRING ] ;
-effect      = ( "+" | "-" ) ID [ INT ] [ "lost" ] ;
+effect      = ( "+" | "-" ) ID [ INT ] [ "lost" ] [ STRING ] ;    (* the text only after "?" *)
 
 roll        = "!" "roll" DICE [ cmp operand ] NL branch { branch } ;
 branch      = INDENT ( "pass" | "fail" | INT [ "-" INT ] ) "->" ID NL ;

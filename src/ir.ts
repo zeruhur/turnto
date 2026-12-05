@@ -94,6 +94,8 @@ export interface Choose {
 export interface Rule {
   cond: Cond;
   target: string;
+  /** Printed text of the condition, required unless the condition is a single comparison. */
+  text: string | null;
   src: SourceLoc;
 }
 
@@ -148,6 +150,10 @@ export interface Effect {
   amount: number | null;
   lost: boolean;
   cond: Cond | null;
+  /** Printed text of the condition of a conditional effect, for example "If you have not taken it yet". */
+  text: string | null;
+  /** Number of body blocks before the effect line: where the effect is printed. */
+  pos: number;
   src: SourceLoc;
 }
 

@@ -352,8 +352,9 @@ class Parser {
           const cond = parseCond(c);
           c.expectOp("->");
           const target = c.id("a target section");
+          const text = c.optString();
           c.end();
-          this.rules.push({ cond, target, src: this.loc(l) });
+          this.rules.push({ cond, target, text, src: this.loc(l) });
           return;
         }
         default:
@@ -682,6 +683,7 @@ class SectionBuilder {
       const opTok = c.peek();
       if (opTok?.kind === "op" && (opTok.value === "+" || opTok.value === "-")) {
         c.next();
+        this.flushProse();
         const effect = this.effectTail(c, opTok.value, cond, l, col);
         if (effect && !this.p.isDeclared(effect.id)) {
           this.err("E003", `'${effect.id}' is not declared in the state block`, l, col);
@@ -714,9 +716,10 @@ class SectionBuilder {
       c.next();
       lost = true;
     }
+    const text = c.optString();
     c.end();
     if (lost && op !== "-") throw new TokenError("'lost' is allowed only with '-'", col);
-    return { op: op as "+" | "-", id, amount, lost, cond, src: this.loc(l, col) };
+    return { op: op as "+" | "-", id, amount, lost, cond, text, pos: this.body.length, src: this.loc(l, col) };
   }
 
   /** A line that starts with + or -: an effect if it has the exact shape of one, otherwise prose. */
@@ -729,12 +732,15 @@ class SectionBuilder {
       this.err("E003", `'${id}' is not declared in the state block (start the line with '\\' if it is prose)`, l, col);
       return "effect";
     }
+    this.flushProse();
     this.effects.push({
       op: op as "+" | "-",
       id: id!,
       amount: amount ? Number(amount) : null,
       lost: Boolean(lost),
       cond,
+      text: null,
+      pos: this.body.length,
       src: this.loc(l, col),
     });
     return "effect";

@@ -21,7 +21,7 @@ export const DEFAULT_OPTIONS: Omit<AnalysisOptions, "readBinary"> = { genericCop
 /**
  * Static analysis: every check that needs the whole book but not the game state.
  * Errors: E001, E003 (conditions), E007, E008, E010, E011, E013, E014, E015 (page), E016.
- * Warnings: W101, W102, W105, W106, W107, W109, W110, W111, W112, W113, W114.
+ * Warnings: W101, W102, W105, W106, W107, W109, W110, W111, W112, W113, W114, W116.
  */
 export function analyze(book: Book, diags: Diagnostics, options: AnalysisOptions): void {
   new Analyzer(book, diags, options).run();
@@ -57,6 +57,24 @@ class Analyzer {
     this.checkImages();
     this.checkSetAndChecked();
     this.checkFarming();
+    this.checkPrintableConditions();
+  }
+
+  // ---------- W116: conditions the printed book cannot state ----------
+
+  private checkPrintableConditions(): void {
+    for (const s of this.book.sections) {
+      for (const e of s.effects) {
+        if (e.cond && e.text === null) {
+          this.add("W116", "a conditional effect needs a text to be printed, for example: ? not WET + WET \"If you are not wet yet\"", e.src, s.id);
+        }
+      }
+    }
+    for (const r of this.book.rules) {
+      if (r.text === null && !isSimpleComparison(r.cond)) {
+        this.add("W116", "this rule needs a text to be printed: only a single comparison with a number gets one automatically", r.src);
+      }
+    }
   }
 
   // ---------- graph helpers ----------
@@ -483,7 +501,11 @@ class Analyzer {
   }
 }
 
-// Appended methods are attached below to keep the class readable.
+/** A rule condition that the message catalogue can print on its own: `ID op NUMBER`. */
+export function isSimpleComparison(cond: Cond): boolean {
+  return cond.op === "cmp" && cond.value.type === "int";
+}
+
 function article(type: string): string {
   return type === "item" ? "an item" : `a ${type}`;
 }

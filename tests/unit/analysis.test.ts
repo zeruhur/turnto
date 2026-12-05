@@ -26,7 +26,7 @@ function png(width: number, height: number): Uint8Array {
 }
 
 // W105, W106 and W114 are left out unless asked for, because most small test books set or check state loosely.
-const STATE_CODES = ["W105", "W106", "W114"];
+const STATE_CODES = ["W105", "W106", "W114", "W116"];
 
 function run(body: string, opts: Partial<AnalysisOptions> = {}, head = HEAD, files: Record<string, Uint8Array> = {}, keep: string[] = []) {
   const r = parseText(head + STATE + body);
@@ -133,7 +133,7 @@ describe("image headers", () => {
 });
 
 describe("set, checked and farmed state", () => {
-  const keep = (body: string) => run(body, {}, HEAD, {}, STATE_CODES);
+  const keep = (body: string) => run(body, {}, HEAD, {}, ["W105", "W106", "W114"]);
   it("W105: set but never checked", () => {
     expect(keep(START + "+ WET\n-> dead\n")).toEqual(["W105 WET"]);
     expect(keep(START + '+ WET\n? WET -> dead "x"\nelse -> dead\n')).toEqual([]);
@@ -153,5 +153,25 @@ describe("set, checked and farmed state", () => {
   });
   it("W114 follows return out of generic sections", () => {
     expect(keep(START + "-> g\n-> dead\n# g\n@generic\n+ gold 1\n-> return\n")).toEqual(["W114 g"]);
+  });
+});
+
+describe("W116: conditions the printed book cannot state", () => {
+  const w116 = (body: string, head = HEAD) => run(body, {}, head, {}, ["W116"]).filter((c) => c.startsWith("W116"));
+  it("needs a text on conditional effects", () => {
+    expect(w116(START + "? not WET + WET\n-> dead\n")).toEqual(["W116 s"]);
+    expect(w116(START + '? not WET + WET "If you are dry"\n-> dead\n')).toEqual([]);
+  });
+  it("needs a text on rules unless they are a single comparison with a number", () => {
+    const codesFor = (rule: string) => {
+      const r = parseText(HEAD + `::: state\nstat STAMINA "STAMINA" 10\ncodeword WET\n${rule}\n:::\n\n# s\n@start\n+ WET\n-> s\n`);
+      expect(r.diagnostics.items).toEqual([]);
+      const d = new Diagnostics();
+      analyze(r.book, d, { genericCopies: 5, minDpi: 300, lock: null, readBinary: () => null });
+      return d.items.map((x) => x.code).filter((c) => c === "W116");
+    };
+    expect(codesFor("rule STAMINA <= 0 -> s")).toEqual([]);
+    expect(codesFor("rule WET and STAMINA <= 2 -> s")).toEqual(["W116"]);
+    expect(codesFor('rule WET and STAMINA <= 2 -> s "If you are wet and weak"')).toEqual([]);
   });
 });
