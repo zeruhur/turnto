@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse as parseToml } from "./toml.js";
+import { checkBook } from "./check.js";
 import { type Diagnostic, formatDiagnostic } from "./diagnostics.js";
 import { parseBook } from "./parser/parser.js";
+import { parse as parseToml } from "./toml.js";
 
 const USAGE = `Usage:
   turnto check [file] [--format json] [--strict]
@@ -32,9 +33,8 @@ function main(argv: string[]): number {
     console.error("No source file given, and no turnto.toml with book.entry in this folder.");
     return 1;
   }
-  const { book, diagnostics } = parseBook(entry, (p) => readFileSync(p, "utf8"));
-
   if (cmd === "parse") {
+    const { book, diagnostics } = parseBook(entry, (p) => readFileSync(p, "utf8"));
     if (diagnostics.hasErrors) {
       printText(diagnostics.items, process.stderr);
       return 1;
@@ -43,6 +43,7 @@ function main(argv: string[]): number {
     return 0;
   }
   if (cmd === "check") {
+    const { book, diagnostics } = checkBook(entry);
     if (rest.includes("--format") && rest[rest.indexOf("--format") + 1] === "json") {
       console.log(JSON.stringify(diagnostics.items, null, 2));
     } else {
@@ -60,7 +61,8 @@ function main(argv: string[]): number {
 }
 
 function printText(items: Diagnostic[], out: NodeJS.WriteStream): void {
-  for (const d of items) out.write(formatDiagnostic(d) + "\n");
+  const sorted = [...items].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.col - b.col);
+  for (const d of sorted) out.write(formatDiagnostic(d) + "\n");
 }
 
 process.exitCode = main(process.argv.slice(2));
