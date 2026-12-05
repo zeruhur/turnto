@@ -546,7 +546,9 @@ The validator blocks the backends if it finds errors. Only the print backend has
 
 **Section count.** The total number of sections includes every generic copy, every `@decoy` section and every ending. `@front` sections have no number.
 
-**Build map and lock file.** Every build writes the map from ids to numbers it used, in `build/book.numbers.json`. This file is only a record: the next build is free to renumber. When the book is ready for its first printing, `turnto lock` copies the map to a lock file next to the entry file, with the same name and the extension `.numbers.lock` (`book.turn` gives `book.numbers.lock`). From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
+**Order of assignment.** Locked numbers come first, then `@fixed` numbers. The `@start` section takes number 1 if it has no other number and 1 is still free. The remaining sections take the free numbers, shuffled with `build.seed`; with `jukebox`, a local search then swaps them to avoid references between adjacent numbers, and `turnto build` reports the pairs it could not separate (I201).
+
+**Build map and lock file.** Every build writes the map from ids to numbers it used, in `build/book.numbers.json`. This file is only a record: the next build is free to renumber. A copy of a generic section appears as `generic@caller`, for example `shrine@market`. When the book is ready for its first printing, `turnto lock` copies the map to a lock file next to the entry file, with the same name and the extension `.numbers.lock` (`book.turn` gives `book.numbers.lock`). From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
 
 **Numbers shared between outputs.** The PDF and the HTML version use the same numbers. Sections with `@only html` get numbers after the highest printed number, so the printed book has no gaps. Sections with `@only pdf` are numbered as usual and are simply missing from the HTML version. In each output, a choice whose target does not exist in that output is removed. If this leaves a section with no exits and no `@end`, the build fails with E009.
 
@@ -647,16 +649,17 @@ The compiler writes a `.typ` file that calls only these functions. A template is
 
 ## 13. Web player
 
-The player is a single HTML file, with no external dependencies, that works offline.
+The player is a single HTML file, with no external dependencies, that works offline: `turnto build html` writes it to `build/`, with the book, the section numbers, the images (embedded) and the player code. The player runs the same evaluator as the validator and the simulations, and prints every generated sentence from the same message catalogue as the PDF.
 
 - **Navigation** between sections, with the text and the available choices.
 - **Character sheet** always visible: stats, counters, inventory, codewords.
 - **Dice**, automatic or manual, as set in `turnto.toml`.
 - **Saving**, automatic in the browser, with export and import of the game as JSON.
 - **Undo** of the last step: in debug mode only, or always.
-- **Debug mode:** full state, jump to a section, edit the state, ids shown next to numbers.
+- **Debug mode:** full state, jump to a section, edit the state, ids shown next to numbers. It opens with the Debug button, or with `#debug` at the end of the address.
 - **Duel** round by round, and **plates** shown on entering their section.
-- **References** `[[id]]` as clickable links.
+- **References** `[[id]]` as clickable links. A reference opens the section in a separate view, to read it, without moving the reader.
+- **Effects** applied on entering a section appear as sentences below its text.
 - **Accessibility:** alternative text for images, keyboard navigation, light and dark themes.
 
 ## 14. MVP acceptance criteria
@@ -783,6 +786,10 @@ The lantern cannot be found anywhere, so the cave cannot be reached: the static 
 - **Combat in the MVP:** a duel in the core, built on the plugin contract.
 - **`[[id]]` references in the player:** clickable links.
 
+### Open questions
+
+- **Printed text of conditional effects** (before the PDF output). A conditional choice has its own text ("If you have a rope"), but a conditional effect such as `? not ROPE_TAKEN + rope` has none, and the catalogue cannot turn any condition into a sentence. Proposal: a conditional effect takes an optional quoted text, `? not ROPE_TAKEN + rope "If you have not taken it yet"`, printed as "If you have not taken it yet, you take the rope.", and the validator warns when the text is missing.
+
 ### Open questions (after the MVP)
 
 - **External plugins.** Proposal: a plugin is code that runs without isolation, like an npm package, and the documentation says to install only trusted plugins. A contract can be estimated: in that case the validator marks the warnings that depend on the plugin as "probable".
@@ -797,7 +804,7 @@ The lantern cannot be found anywhere, so the cave cannot be reached: the static 
 - [x] Parser and IR
 - [x] Static analysis
 - [x] Shared evaluator (effects, conditions, dice, duel), with a terminal player (`turnto play`) for playtesting
-- [ ] HTML player
+- [x] Numbering, lock file and HTML player
 - [ ] `classic` Typst template and PDF output, with the number lock file
 - [x] Exact duel calculation
 - [x] Simulations

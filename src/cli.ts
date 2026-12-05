@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { relative } from "node:path";
 import { formatReport } from "./analysis/simulate.js";
-import { checkBook, loadConfig } from "./check.js";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { buildHtml } from "./build/html.js";
+import { checkBook, loadConfig, lockPath } from "./check.js";
+import { readLock, renameInLock, writeLock } from "./lock.js";
+import { numberSections } from "./numbering.js";
 import { type Diagnostic, formatDiagnostic } from "./diagnostics.js";
 import { parseBook } from "./parser/parser.js";
 import { seededDice } from "./engine/dice.js";
@@ -14,6 +18,9 @@ const USAGE = `Usage:
   turnto check [file] [--format json] [--strict]
   turnto parse [file]          print the IR as JSON
   turnto sim [file] [--runs N]    simulate games and print the statistics
+  turnto build html [file]        build the playable HTML file in build/
+  turnto lock [file]              lock the current section numbers before printing
+  turnto lock rename OLD NEW      rename a section id in the lock file
   turnto play [file] [--seed N]   play the book in the terminal
 
 [file] can be a .turn file or a folder with a turnto.toml. If it is missing, the\nentry of turnto.toml in the current folder is used.`;
@@ -31,7 +38,10 @@ function entryFrom(args: string[]): string | null {
 }
 
 async function main(argv: string[]): Promise<number> {
-  const [cmd, ...rest] = argv;
+  const [cmd, ...args] = argv;
+  // "build html" and "lock rename" take a subcommand before the file.
+  const sub = (cmd === "build" || cmd === "lock") && args[0] && !args[0].includes(".") && !args[0].includes("/") ? args[0] : null;
+  const rest = sub ? args.slice(sub === "rename" ? 3 : 1) : args;
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(USAGE);
     return cmd ? 0 : 1;
@@ -65,6 +75,48 @@ async function main(argv: string[]): Promise<number> {
       io.close();
     }
     console.log(`(seed ${seed})`);
+    return 0;
+  }
+  if (cmd === "build") {
+    if (sub !== "html") {
+      console.error(sub === "pdf" ? "PDF output is not implemented yet." : `Unknown build target '${sub ?? ""}': use 'html'.`);
+      return 1;
+    }
+    const cfg = loadConfig(dirname(entry));
+    const { book, diagnostics } = checkBook(entry, cfg, 0);
+    printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
+    if (diagnostics.hasErrors) return 1;
+    const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(lockPath(entry)) });
+    const player = (cfg.player ?? {}) as { unavailable_choices?: "hidden" | "disabled"; dice?: "auto" | "manual"; undo?: "debug" | "always" };
+    const html = buildHtml(book, numbering, { unavailableChoices: player.unavailable_choices, dice: player.dice, undo: player.undo });
+    const out = join(dirname(entry), cfg.build?.out ?? "build");
+    mkdirSync(out, { recursive: true });
+    const name = basename(entry).replace(/\.turn$/, "");
+    writeFileSync(join(out, `${name}.html`), html);
+    writeFileSync(join(out, `${name}.numbers.json`), JSON.stringify(numbering.numbers, null, 2) + "\n");
+    console.log(`Wrote ${relative(process.cwd(), join(out, name + ".html"))} (${Math.round(html.length / 1024)} KB, ${numbering.printed} numbered sections)`);
+    if (numbering.adjacent.length) console.log(`I201  ${numbering.adjacent.length} references between adjacent numbers could not be avoided`);
+    return 0;
+  }
+  if (cmd === "lock") {
+    const path = lockPath(entry);
+    if (sub === "rename") {
+      const [from, to] = [args[1], args[2]];
+      if (!from || !to) {
+        console.error("Usage: turnto lock rename OLD NEW [file]");
+        return 1;
+      }
+      const n = renameInLock(path, from, to);
+      console.log(`Renamed ${n} entries in ${relative(process.cwd(), path)}`);
+      return 0;
+    }
+    const cfg = loadConfig(dirname(entry));
+    const { book, diagnostics } = checkBook(entry, cfg, 0);
+    printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
+    if (diagnostics.hasErrors) return 1;
+    const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(path) });
+    writeLock(path, numbering);
+    console.log(`Locked ${Object.keys(numbering.numbers).length} numbers in ${relative(process.cwd(), path)}`);
     return 0;
   }
   if (cmd === "sim") {

@@ -18,7 +18,7 @@ else -> ford "Otherwise"
 
 ## Status
 
-Work in progress towards the MVP. The parser, the IR, the static analysis, the shared evaluator and the simulations are done, and books can be played in the terminal. The web player and the PDF output come next.
+Work in progress towards the MVP. The parser, the IR, the static analysis, the shared evaluator, the simulations, the numbering and the web player are done. The PDF output comes next.
 
 - [Specification v0.1](docs/spec.md)
 - [IR JSON Schema](schema/ir-0.1.schema.json)
@@ -36,6 +36,7 @@ npm run turnto -- check examples/varno.turn
 npm run turnto -- parse examples/varno.turn  # print the IR as JSON
 npm run turnto -- play tests/books/salt-road # play a book in the terminal
 npm run turnto -- sim tests/books/salt-road  # simulate 10,000 games
+npm run turnto -- build html tests/books/salt-road  # playable HTML in build/
 ```
 
 ## Licences

@@ -273,6 +273,16 @@ export class Game {
     return Math.max(min, max === null ? value : Math.min(max, value));
   }
 
+  /** Debug: enters any section and applies it, as if the reader had turned to it. */
+  jump(id: string): GameEvent[] {
+    if (!this.sections.has(id)) throw new GameError(`unknown section '${id}'`);
+    return this.act(() => {
+      this.state.ended = null;
+      this.state.pendingItems = [];
+      this.enter(id, 0);
+    });
+  }
+
   // ---------- choices ----------
 
   choices(): ChoiceView[] {
