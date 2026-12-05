@@ -168,6 +168,7 @@ function describe(e: GameEvent, game: Game, labels: Map<string, string>): string
     case "flee":
       return `  (you flee, losing ${e.cost} health)\n`;
     case "inventory-full":
+    case "underflow":
       return "";
     case "drop":
       return e.kept ? `  (you drop ${labels.get(e.item)} and take ${labels.get(e.kept)})\n` : `  (you leave ${labels.get(e.item)})\n`;

@@ -1,12 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { type SimReport, simulate } from "./analysis/simulate.js";
 import { type AnalysisOptions, DEFAULT_OPTIONS, analyze } from "./analysis/static.js";
 import { parseBook, type ParseResult } from "./parser/parser.js";
 import { parse as parseToml } from "./toml.js";
 
 export interface Config {
   book?: { entry?: string };
-  validate?: { generic_copies?: number; min_dpi?: number; sim_runs?: number };
+  build?: { seed?: number };
+  validate?: { generic_copies?: number; min_dpi?: number; sim_runs?: number; check_runs?: number };
   [key: string]: unknown;
 }
 
@@ -21,9 +23,18 @@ export function loadConfig(dir: string): Config {
   return existsSync(path) ? (parseToml(readFileSync(path, "utf8")) as Config) : {};
 }
 
-/** Parses and analyses a book from disk. */
-export function checkBook(entry: string, config: Config = loadConfig(dirname(entry))): ParseResult {
-  const result = parseBook(entry, (p) => readFileSync(p, "utf8"));
+export interface CheckResult extends ParseResult {
+  /** Statistics of the simulations, when they ran (no errors, and runs > 0). */
+  sim: SimReport | null;
+}
+
+/**
+ * Parses, analyses and simulates a book from disk.
+ * `runs` overrides the number of simulated games; by default `validate.check_runs` (1500).
+ */
+export function checkBook(entry: string, config: Config = loadConfig(dirname(entry)), runs?: number): CheckResult {
+  const parsed = parseBook(entry, (p) => readFileSync(p, "utf8"));
+  const result: CheckResult = { ...parsed, sim: null };
   // A syntax error leaves the IR incomplete, so the analysis would only add noise.
   if (result.diagnostics.items.some((d) => d.code === "E000")) return result;
 
@@ -42,5 +53,9 @@ export function checkBook(entry: string, config: Config = loadConfig(dirname(ent
     lock,
     readBinary: (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null),
   });
+  const n = runs ?? config.validate?.check_runs ?? 1500;
+  if (n > 0 && !result.diagnostics.hasErrors) {
+    result.sim = simulate(result.book, result.diagnostics, { runs: n, seed: config.build?.seed ?? 1 });
+  }
   return result;
 }

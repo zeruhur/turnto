@@ -21,7 +21,7 @@ export const DEFAULT_OPTIONS: Omit<AnalysisOptions, "readBinary"> = { genericCop
 /**
  * Static analysis: every check that needs the whole book but not the game state.
  * Errors: E001, E003 (conditions), E007, E008, E010, E011, E013, E014, E015 (page), E016.
- * Warnings: W101, W102, W107, W109, W110, W111, W112, W113.
+ * Warnings: W101, W102, W105, W106, W107, W109, W110, W111, W112, W113, W114.
  */
 export function analyze(book: Book, diags: Diagnostics, options: AnalysisOptions): void {
   new Analyzer(book, diags, options).run();
@@ -40,8 +40,8 @@ class Analyzer {
     for (const d of book.state) this.state.set(d.id, d);
   }
 
-  private add(code: string, message: string, at: SourceLoc, section?: string): void {
-    this.diags.add(code, message, at, section);
+  private add(code: string, message: string, at: SourceLoc, section?: string, element?: string): void {
+    this.diags.add(code, message, at, section, element === undefined ? {} : { element });
   }
 
   run(): void {
@@ -55,6 +55,8 @@ class Analyzer {
     this.checkReachability();
     this.checkExits();
     this.checkImages();
+    this.checkSetAndChecked();
+    this.checkFarming();
   }
 
   // ---------- graph helpers ----------
@@ -411,8 +413,75 @@ class Analyzer {
       }
     }
   }
+
+  // ---------- W105, W106: items and codewords that are set or checked ----------
+
+  private allConds(): { cond: Cond; at: SourceLoc }[] {
+    const out: { cond: Cond; at: SourceLoc }[] = this.book.rules.map((r) => ({ cond: r.cond, at: r.src }));
+    for (const s of this.book.sections) {
+      for (const e of s.effects) if (e.cond) out.push({ cond: e.cond, at: e.src });
+      if (s.exit?.type === "choices") for (const c of s.exit.choices) if (c.cond) out.push({ cond: c.cond, at: c.src });
+    }
+    return out;
+  }
+
+  private checkSetAndChecked(): void {
+    const checked = new Map<string, SourceLoc>();
+    for (const { cond, at } of this.allConds()) for (const { id } of condIds(cond)) if (!checked.has(id)) checked.set(id, at);
+    const gained = new Set<string>(this.book.choose?.items ?? []);
+    for (const s of this.book.sections) for (const e of s.effects) if (e.op === "+") gained.add(e.id);
+    for (const d of this.book.state) {
+      if (d.type !== "item" && d.type !== "codeword") continue;
+      const what = d.type === "item" ? "item" : "codeword";
+      if (gained.has(d.id) && !checked.has(d.id)) {
+        this.add("W105", `${what} '${d.id}' can be obtained, but no condition ever checks it`, d.src, undefined, d.id);
+      }
+      const at = checked.get(d.id);
+      if (at && !gained.has(d.id)) {
+        this.add("W106", `${what} '${d.id}' is checked, but nothing in the book gives it`, d.src, undefined, d.id);
+      }
+    }
+  }
+
+  // ---------- W114: farmable counters ----------
+
+  private checkFarming(): void {
+    const ruled = new Set(this.book.rules.flatMap((r) => condIds(r.cond).map((c) => c.id)));
+    // Edges of the section graph, with "return" leading back to every caller of a generic section.
+    const callers = this.genericCallers();
+    const next = (s: Section): string[] => {
+      const out = this.targets(s).map((t) => t.target).filter((t) => t !== "return");
+      if (s.directives.generic && this.targets(s).some((t) => t.target === "return")) out.push(...(callers.get(s.id) ?? []));
+      return out;
+    };
+    const reported = new Set<string>();
+    for (const s of this.book.sections) {
+      for (const e of s.effects) {
+        const d = this.state.get(e.id);
+        if (e.op !== "+" || e.cond || d?.type !== "counter" || ruled.has(e.id) || reported.has(`${s.id}:${e.id}`)) continue;
+        // Can the reader come back to this section without passing through a section that lowers the counter?
+        const lowers = (x: Section) => x.effects.some((f) => f.id === e.id && f.op === "-");
+        const seen = new Set<string>();
+        const stack = next(s);
+        let loop = false;
+        while (stack.length && !loop) {
+          const id = stack.pop()!;
+          if (id === s.id) loop = true;
+          if (seen.has(id)) continue;
+          seen.add(id);
+          const x = this.sections.get(id);
+          if (x && !lowers(x)) stack.push(...next(x));
+        }
+        if (loop) {
+          reported.add(`${s.id}:${e.id}`);
+          this.add("W114", `the reader can come back here and gain ${e.id} again and again, with no cost and no codeword guard`, e.src, s.id, e.id);
+        }
+      }
+    }
+  }
 }
 
+// Appended methods are attached below to keep the class readable.
 function article(type: string): string {
   return type === "item" ? "an item" : `a ${type}`;
 }

@@ -26,17 +26,14 @@ describe("test book: The Salt Road", () => {
     expect(book.sections.filter((s) => !s.directives.front)).toHaveLength(35);
     expect(book.sections.filter((s) => s.directives.front).map((s) => s.id)).toEqual(["how_to_play"]);
   });
-  it("reports exactly the planted static warnings of expected.json", () => {
+  it("reports exactly the planted warnings of expected.json", () => {
     const expected = JSON.parse(readFileSync("tests/books/salt-road/expected.json", "utf8"));
-    // Warnings marked "probable" come from the simulations, which are not implemented yet.
-    const want = expected.warnings
-      .filter((w: { probable?: boolean }) => !w.probable)
-      .map((w: { code: string; section: string }) => `${w.code} ${w.section}`)
-      .sort();
+    const key = (w: { code: string; section?: string; element?: string; probable?: boolean }) =>
+      `${w.code} ${w.section ?? w.element}${w.probable ? " probable" : ""}`;
+    const want = expected.warnings.map(key).sort();
     const { diagnostics: d } = checkBook("tests/books/salt-road/salt-road.turn");
     expect(d.items.filter((x) => x.level === "error")).toEqual([]);
-    const got = d.items.filter((x) => x.level === "warning").map((x) => `${x.code} ${x.section}`).sort();
-    expect(got).toEqual(want);
+    expect(d.items.filter((x) => x.level === "warning").map(key).sort()).toEqual(want);
   });
   it("uses every exit type", () => {
     const types = new Set(book.sections.map((s) => s.exit?.type ?? "none"));

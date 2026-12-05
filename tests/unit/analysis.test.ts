@@ -25,7 +25,10 @@ function png(width: number, height: number): Uint8Array {
   return b;
 }
 
-function run(body: string, opts: Partial<AnalysisOptions> = {}, head = HEAD, files: Record<string, Uint8Array> = {}) {
+// W105, W106 and W114 are left out unless asked for, because most small test books set or check state loosely.
+const STATE_CODES = ["W105", "W106", "W114"];
+
+function run(body: string, opts: Partial<AnalysisOptions> = {}, head = HEAD, files: Record<string, Uint8Array> = {}, keep: string[] = []) {
   const r = parseText(head + STATE + body);
   expect(r.diagnostics.items).toEqual([]);
   const diags = new Diagnostics();
@@ -39,7 +42,9 @@ function run(body: string, opts: Partial<AnalysisOptions> = {}, head = HEAD, fil
     },
     ...opts,
   });
-  return diags.items.map((d) => `${d.code}${d.section ? " " + d.section : ""}`);
+  return diags.items
+    .filter((d) => !STATE_CODES.includes(d.code) || keep.includes(d.code))
+    .map((d) => `${d.code}${d.section ? " " + d.section : d.element ? " " + d.element : ""}`);
 }
 
 const START = "# s\n@start\n";
@@ -124,5 +129,29 @@ describe("image headers", () => {
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x01, 0xe0, 0x02, 0x80, 0x03]);
     expect(imageSize(jpeg)).toEqual({ width: 640, height: 480 });
     expect(imageSize(new Uint8Array([1, 2, 3]))).toBeNull();
+  });
+});
+
+describe("set, checked and farmed state", () => {
+  const keep = (body: string) => run(body, {}, HEAD, {}, STATE_CODES);
+  it("W105: set but never checked", () => {
+    expect(keep(START + "+ WET\n-> dead\n")).toEqual(["W105 WET"]);
+    expect(keep(START + '+ WET\n? WET -> dead "x"\nelse -> dead\n')).toEqual([]);
+  });
+  it("W106: checked but never given, also through the initial choice", () => {
+    expect(keep(START + '? rope -> dead "x"\nelse -> dead\n')).toEqual(["W106 rope"]);
+    const withChoose = STATE_CODES && START + '? rope -> dead "x"\nelse -> dead\n';
+    const r = parseText(HEAD + "::: state\nitem rope \"the rope\"\nchoose 1 of [rope]\n:::\n" + withChoose.replace("-> dead", "-> s"));
+    const d = new Diagnostics();
+    analyze(r.book, d, { genericCopies: 5, minDpi: 300, lock: null, readBinary: () => null });
+    expect(d.items.map((x) => x.code)).not.toContain("W106");
+  });
+  it("W114: a loop that farms a counter, unless something lowers it or a rule bounds it", () => {
+    expect(keep(START + "+ gold 1\n-> s\n-> dead\n")).toEqual(["W114 s"]);
+    expect(keep(START + "+ gold 1\n-> t\n-> dead\n# t\n- gold 1\n-> s\n")).toEqual([]);
+    expect(keep(START + "? not WET + gold 1\n+ WET\n? WET -> s\n-> dead\n")).toEqual([]);
+  });
+  it("W114 follows return out of generic sections", () => {
+    expect(keep(START + "-> g\n-> dead\n# g\n@generic\n+ gold 1\n-> return\n")).toEqual(["W114 g"]);
   });
 });
