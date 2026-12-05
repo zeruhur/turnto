@@ -299,7 +299,7 @@ Effects apply on every visit, as they do on paper. For an effect that must apply
 | `counter` or `stat` below its minimum | Stops at the minimum. The validator warns if this happens in a reachable state, because it is usually an unchecked cost (W115). |
 | `+` of an item the reader already has, or of a codeword already noted | No effect |
 | `-` of an item the reader does not have | No effect |
-| `+` of an item with a full inventory | The reader can drop an item to take the new one, or leave it. The web player shows this choice. In simulations, the choice policy decides. |
+| `+` of an item with a full inventory | The reader can drop an item to take the new one, or leave it. The player asks after the effects of the section, before the exits. In simulations, the choice policy decides. |
 | `return` | Goes back to the last non-generic section visited. One level only. |
 
 ### Dice
@@ -439,7 +439,7 @@ duel: { attack: SKILL, health: STAMINA, damage: 2, flee_cost: 2 }
 2. In each round the reader rolls 2d6 and adds their attack score. Then the reader rolls 2d6 for the enemy and adds the enemy's attack score.
 3. The higher total wins the round, and the other side loses `damage` health points. On a tie, nobody loses points.
 4. The duel ends when the last enemy reaches 0 (exit `win`), or when the reader's health triggers the global death rule.
-5. With `flee N`, after N rounds the reader can flee. The reader loses `flee_cost` health points and goes to the given section.
+5. With `flee N`, after N rounds (counted from the start of the duel, across enemies) the reader can flee. The reader loses `flee_cost` health points and goes to the given section.
 
 **Print:** a table of enemies with names, scores and boxes to track health, followed by the instructions from the catalogue. **Player:** a round-by-round screen, with automatic or manual dice. **Validator:** the probability of winning is computed exactly, with a Markov chain over pairs of (reader health, enemy health). The report gives the probability for each duel at the minimum, average and maximum starting stats. A book with duels must have a global death rule on the health stat (E011).
 
@@ -778,10 +778,11 @@ The lantern cannot be found anywhere, so the cave cannot be reached. The codewor
 - [x] Publish the JSON Schema of the IR ([`schema/ir-0.1.schema.json`](../schema/ir-0.1.schema.json))
 - [x] Parser and IR
 - [x] Static analysis
-- [ ] Shared evaluator (effects, conditions, dice, duel)
+- [x] Shared evaluator (effects, conditions, dice, duel), with a terminal player (`turnto play`) for playtesting
 - [ ] HTML player
 - [ ] `classic` Typst template and PDF output, with the number lock file
-- [ ] Simulations and exact duel calculation
+- [x] Exact duel calculation
+- [ ] Simulations
 - [ ] Check the acceptance criteria
 
 ## Appendix: grammar
