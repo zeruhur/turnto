@@ -58,20 +58,21 @@ The MVP compiles a Turnto source into a printable PDF and a playable HTML file, 
 | Feature | In the MVP | After the MVP |
 | --- | --- | --- |
 | Parser, IR, complete grammar | Yes | |
-| Static analysis | Yes: all errors (E), plus W101, W102, W107, W109, W110, W113 | |
+| Static analysis | Yes: all errors (E), plus W101, W102, W107, W109 to W113 | |
 | State analysis | Estimated with simulations: W103 to W106, W108, W114, W115 reported as "probable" | Full exploration, with certain warnings |
 | Combat | Duel in the core, built on the plugin contract | External plugins |
 | Numbering | Jukebox shuffle, `@fixed`, number lock file | Layout loop (I202 to I205) |
 | Full-page plates | On the first free page after the section | `facing`, guaranteed `near`, filler images |
 | Spot art | `center` and block images | Text that wraps around the image |
-| `@generic`, `else`, `lost`, `choose`, `@decoy`, `@only`, `--demo` | Yes | |
+| `@generic`, `else`, `lost`, `choose`, `@decoy`, `@only`, `@front`, `--demo` | Yes | |
+| `@keep-together` | Yes, as an unbreakable block in Typst | Weighed by the layout loop |
 | HTML player | Yes (see [section 13](#13-web-player)) | Gallery of unlocked plates |
 | Print template | One: `classic`, in English and Italian | More templates |
 | `.gamebook` importer, language server, Obsidian plugin | No | Yes |
 
 ## 3. File structure and declarations
 
-A file has three parts, in this order: metadata, the state block, the sections. A book can span several files, joined with `@include chapter2.turn` between sections. Source files use the `.turn` extension. The command-line tool is `turnto`.
+A file has three parts, in this order: metadata, the state block, the sections. Text before the first section, other than metadata and the state block, is an error (E015). A book can span several files, joined with `@include chapter2.turn` on its own line between sections. An included file contains sections only: no metadata and no state block. Source files use the `.turn` extension. The command-line tool is `turnto`.
 
 ### Metadata
 
@@ -86,6 +87,23 @@ shuffle: jukebox
 ```
 
 The metadata block is YAML. `turnto` is the version of the format. The compiler rejects a file with a newer major or minor version than its own (E012) and warns about older ones. The metadata describes the book. Build and validation settings go in `turnto.toml` (see [section 12](#12-contracts-between-components)).
+
+| Key | Required | Values | Default |
+| --- | --- | --- | --- |
+| `turnto` | Yes | Format version, for example `0.1` | |
+| `title` | Yes | Text | |
+| `author` | No | Text | |
+| `lang` | No | `en` or `it` in the MVP. Selects the message catalogue. | `en` |
+| `shuffle` | No | `jukebox` (avoids adjacent references), `random`, `none` (numbers in source order) | `jukebox` |
+| `page` | No | `{ size, bleed }`, for example `{ size: a5, bleed: 3mm }` | Set by the template |
+| `plates` | No | `{ near: N }` | `{ near: 4 }` |
+| `fillers` | No | List of image paths (after the MVP) | `[]` |
+| `duel` | If the book has duels | See [section 9](#9-combat-and-plugins) | |
+| `messages` | No | Message overrides, by key (see [section 7](#7-printed-text-and-language)) | |
+| `demo` | No | `{ ending: "text" }`, the ending text of a demo build | Template text |
+| `plugins` | No | List of plugins (after the MVP) | `[]` |
+
+Unknown keys are an error (E015), so that a typo does not pass silently.
 
 ### State block
 
@@ -107,8 +125,8 @@ rule      STAMINA <= 0 -> death
 
 | Type | Values | Printed form | Digital form |
 | --- | --- | --- | --- |
-| `stat` | Integer, with a display name and an initial value (a number or a dice roll). Minimum 0, maximum equal to the initial value, unless `min` and `max` are given (`max none` removes the limit). | Box with "initial" and "current" on the sheet | Bar or number in the side panel |
-| `counter` | Integer in a closed range, with singular and plural display names | Number box, updated in pencil | Number in the side panel |
+| `stat` | Integer, with a display name and an initial value (a number or a dice roll, made by the reader at the start of the game). Minimum 0, maximum equal to the initial value as rolled, unless `min` and `max` are given (`max none` removes the limit). | Box with "initial" and "current" on the sheet | Bar or number in the side panel |
+| `counter` | Integer in a closed range, with singular and plural display names. Starts at `start`, or at the lower bound if `start` is missing. | Number box, updated in pencil | Number in the side panel |
 | `item` | Present or absent, with the display name as it appears in a sentence, article included | Line in the inventory | Inventory list |
 | `codeword` | True or false. The display name is the id. | Tick box in the codeword grid | Codeword list |
 | `inventory max` | Maximum number of items | Numbered lines on the sheet | Warning when the inventory is full |
@@ -122,7 +140,7 @@ rule      STAMINA <= 0 -> death
 choose 2 of [rope, lantern, sword, rations]
 ```
 
-Print: "Choose 2 of the following items" in the rules at the start of the book. Digital: a character creation screen. The validator treats each combination as a different initial state (6 in this example).
+Every id in the list must be a declared `item`. Print: "Choose 2 of the following items" in the rules at the start of the book. Digital: a character creation screen. The validator treats each combination as a different initial state (6 in this example).
 
 ## 4. Sections, prose and references
 
@@ -143,7 +161,7 @@ The bridge has collapsed. The river roars below you.
 
 ### References in prose
 
-`[[id]]` inside the text becomes the section number. In the web player it is a clickable link. It is only for informative references, for example "the combat rules are at [[combat_rules]]". Navigation always goes through instructions, because the web player must know which choices exist. The validator warns if a `[[id]]` is the only way to reach a section (W107).
+`[[id]]` inside the text becomes the section number. In the web player it is a clickable link. It is only for informative references, for example "the combat rules are at [[combat_rules]]". Navigation always goes through instructions, because the web player must know which choices exist. The validator warns if a `[[id]]` is the only way to reach a section (W107). A `[[id]]` cannot point to a generic section, because a generic section has no single number (E013).
 
 **No conditional text.** A sentence such as "if you have the lantern, you see a door" cannot be part of the prose. On paper it must become a choice: "If you have the lantern, turn to 212". The markup forces the author to write it that way, so the book and the web version stay identical.
 
@@ -159,7 +177,23 @@ A merchant shows you his wares.
 -> return "If you buy nothing"
 ```
 
-In the web player, `return` goes back to the section the reader came from. In print, the compiler makes one copy of the section for each section that leads to it, and in each copy `return` becomes the correct number. Each copy uses a number and space on the page, so the validator warns when the copies exceed a threshold (W110). In v0.1 a generic section cannot lead to another generic section.
+In the web player, `return` goes back to the section the reader came from. In print, the compiler makes one copy of the section for each section that leads to it, and in each copy `return` becomes the correct number. Each copy uses a number and space on the page, so the validator warns when the copies exceed a threshold (W110).
+
+Restrictions in v0.1, all reported as E013:
+
+- `return` is allowed only inside a generic section.
+- A generic section cannot lead to another generic section.
+- A generic section cannot have `@start`, `@fixed` or `@front`, and cannot be the target of `[[id]]`.
+
+### Front matter sections
+
+A section marked `@front` holds the introduction or the rules of the book. It is printed before section 1, without a number, in source order, and it is not shuffled. It is not part of the section graph, so it cannot have exits or effects (E009). The web player shows the front sections before the first section of play.
+
+```
+# how_to_play | How to play
+@front
+Roll one die and add 6: this is your SKILL...
+```
 
 ## 5. Instructions
 
@@ -193,7 +227,7 @@ An item or codeword id on its own is true if the reader has it. `stat` and `coun
 else -> ford "Otherwise"
 ```
 
-Print: "Otherwise, turn to **88**." In the web player the `else` choice appears only if none of the conditional choices before it is true. A section with only conditional choices must end with `else`, or the reader can get stuck (W109).
+Print: "Otherwise, turn to **88**." In the web player the `else` choice appears only if none of the conditional choices before it is true. `else` must be the last choice of the section and must follow at least one conditional choice (E009). A section with only conditional choices should end with `else`, or the reader can get stuck (W109).
 
 ### Effects: `+` and `-`
 
@@ -206,7 +240,9 @@ Print: "Otherwise, turn to **88**." In the web player the `else` choice appears 
 ? not ROPE_TAKEN + rope
 ```
 
-The kind of effect comes from the declared id, so the line does not repeat the type. Print: "You take the rope.", "Note the codeword WET.", "Lose 2 STAMINA points." An effect can have a condition, as in the last line. Lines that start with `+` or `-` are always instructions: bulleted lists in prose use `*`.
+The kind of effect comes from the declared id, so the line does not repeat the type. Items and codewords take no number; stats and counters require one (E010). Print: "You take the rope.", "Note the codeword WET.", "Lose 2 STAMINA points." An effect can have a condition, as in the last line.
+
+**Effects and prose.** Many languages write dialogue with a hyphen at the start of a line ("- Who goes there?"). So a line that starts with `+` or `-` is an effect only if the rest of the line has the exact shape of an effect: one id, then an optional number, then an optional `lost`. Any other line is prose. A line with the shape of an effect but an undeclared id is an error (E003): a one-word line of dialogue such as "- Wait" must start with `\` to be read as prose. Bulleted lists in prose use `*`.
 
 An item removed with `- lantern lost` is lost for good. The printed text adds "This loss is permanent.", and the validator warns if the book makes the item available again (W108).
 
@@ -222,18 +258,19 @@ An item removed with `- lantern lost` is lost for good. The printed text adds "T
   3-6 -> quiet_road
 ```
 
-A roll with a test has `pass` and `fail` branches. Print: "Roll two dice. If the total is equal to or less than your SKILL score, turn to **45**. Otherwise turn to **300**." A roll without a test has range branches, and the ranges must cover every possible result without overlaps (E005). The indented lines are the branches.
+A roll with a test has `pass` and `fail` branches. The test compares the total with a stat or a number; the MVP supports `<=` and `>=`. Print: "Roll two dice. If the total is equal to or less than your SKILL score, turn to **45**. Otherwise turn to **300**." A roll without a test has range branches, and the ranges must cover every possible result without overlaps (E005). The indented lines are the branches.
 
 ### Directives: `@`
 
 | Directive | Effect |
 | --- | --- |
 | `@start` | Starting section. Exactly one per book. |
-| `@fixed 400` | Fixed number, excluded from the shuffle |
-| `@end victory` | Ending. Types: `victory`, `death`, `other`. A section with no exits must have it. |
+| `@fixed 400` | Fixed number, excluded from the shuffle. The number must be within the total number of sections and used only once (E014). |
+| `@end victory` | Ending. Types: `victory`, `death`, `other`. A section with no exits must have it, and an ending cannot have exits (E009). |
+| `@front` | Unnumbered introduction or rules section, printed before section 1 (see [section 4](#4-sections-prose-and-references)) |
 | `@generic` | Reusable section, with `return` as a target. In print it is copied once for each section that leads to it. |
 | `@decoy` | Trap section for readers who cheat. No choice leads to it, and the validator does not report it as unreachable. |
-| `@only pdf` | The section exists only in that output (`pdf` or `html`) |
+| `@only pdf` | The section exists only in that output (`pdf` or `html`). See [section 11](#11-pipeline-and-stack) for numbering. |
 | `@tag name` | Label for filters, statistics and partial builds (`@tag demo` for previews) |
 | `@keep-together` | Asks the layout not to split the section across two pages (strong constraint) |
 | `@plate path "caption" options` | Full-page plate attached to the section (see [section 8](#8-images)) |
@@ -245,7 +282,7 @@ The reader on paper, the web player, the validator and the simulations all follo
 ### Order of evaluation on entering a section
 
 1. **Effects**, in the order in which they are written. An effect with a condition is evaluated when its turn comes, on the state at that moment.
-2. **Global rules**, checked after every effect. The first rule that is true goes straight to its target, and the remaining effects do not apply.
+2. **Global rules**, checked after every change of state, including each round of a duel. The first rule that is true, in declaration order, goes straight to its target, and the remaining effects do not apply.
 3. **Ending.** If the section has `@end`, the game ends here.
 4. **Roll or duel.** If the section has one, its result is the only exit. A section with `!` or `::: duel` cannot have other choices (E009).
 5. **Choices.** Conditions are evaluated on the state after the effects. `else` is available only if none of the conditional choices before it is true.
@@ -262,7 +299,7 @@ Effects apply on every visit, as they do on paper. For an effect that must apply
 | `counter` or `stat` below its minimum | Stops at the minimum. The validator warns if this happens in a reachable state, because it is usually an unchecked cost (W115). |
 | `+` of an item the reader already has, or of a codeword already noted | No effect |
 | `-` of an item the reader does not have | No effect |
-| `+` of an item with a full inventory | The reader can drop an item to take the new one, or leave it. The web player shows this choice. |
+| `+` of an item with a full inventory | The reader can drop an item to take the new one, or leave it. The web player shows this choice. In simulations, the choice policy decides. |
 | `return` | Goes back to the last non-generic section visited. One level only. |
 
 ### Dice
@@ -296,11 +333,14 @@ Catalogue sentences avoid gender agreement. In Italian, for example, "al tuo pun
 | `counter.lose` | You lose {n} {unit}. | Perdi {n} {unità}. |
 | `stat.gain` | Restore {n} {STAT} {point/points}. | Recuperi {n} {punto/punti} di {STAT}. |
 | `stat.lose` | Lose {n} {STAT} {point/points}. | Perdi {n} {punto/punti} di {STAT}. |
-| `roll.test` | Roll {dice}. If the total is equal to or less than your {STAT} score, turn to {n1}. Otherwise turn to {n2}. | Tira {dadi}. Se il risultato è minore o uguale al tuo punteggio di {STAT}, vai al {n1}. Altrimenti vai al {n2}. |
+| `roll.test.le` | Roll {dice}. If the total is equal to or less than {target}, turn to {n1}. Otherwise turn to {n2}. | Tira {dadi}. Se il risultato è minore o uguale a {target}, vai al {n1}. Altrimenti vai al {n2}. |
+| `roll.test.ge` | Roll {dice}. If the total is equal to or more than {target}, turn to {n1}. Otherwise turn to {n2}. | Tira {dadi}. Se il risultato è maggiore o uguale a {target}, vai al {n1}. Altrimenti vai al {n2}. |
+| `roll.target.stat` | your {STAT} score | il tuo punteggio di {STAT} |
 | `roll.table` | Roll {dice} and check the table. | Tira {dadi} e consulta la tabella. |
 | `plate.caption` | {caption} (see {n}) | {didascalia} (vedi {n}) |
+| `end.victory`, `end.death`, `end.other` | The End. | Fine. |
 
-Dice counts are written as words up to three ("one die", "two dice", "three dice") and as digits above three. The complete catalogue, with the messages for duels and the character sheet, ships with the `classic` template.
+When the target of a roll test is a number, `{target}` is the number itself. Dice counts are written as words up to three ("one die", "two dice", "three dice") and as digits above three. The complete catalogue, with the messages for duels and the character sheet, ships with the `classic` template.
 
 ## 8. Images
 
@@ -417,10 +457,13 @@ The validator works at three levels. An error stops generation. A warning appear
 | E006 | Error | Plugin without a validator contract |
 | E007 | Error | The number lock file contains an id that no longer exists |
 | E008 | Error | Missing image file |
-| E009 | Error | Section with a roll or a duel and other choices as well |
-| E010 | Error | Type error: comparison on an item or codeword, numeric id used on its own, `lost` on something that is not an item |
+| E009 | Error | Invalid combination of exits: a roll or duel with other choices, an `@end` or `@front` section with exits, `else` not last or not after a conditional choice |
+| E010 | Error | Type error: comparison on an item or codeword, numeric id used on its own, number on an item or codeword effect, missing number on a stat or counter effect, `lost` on something that is not an item, duel stats that do not match the `duel` metadata |
 | E011 | Error | Duels without a global death rule on the health stat |
 | E012 | Error | Format version (`turnto:`) newer than the compiler |
+| E013 | Error | Misuse of generic sections: `return` outside a generic section, a generic section leading to another, a generic section with `@start`, `@fixed` or `@front`, or as the target of `[[id]]` |
+| E014 | Error | Numbering conflict: `@fixed` number out of range or used twice, or in conflict with the number lock file |
+| E015 | Error | Unknown metadata key, or text before the first section |
 | W101 | Warning | Section not reachable from the start (`@decoy` sections excluded) |
 | W102 | Warning | Section with no exits and no `@end` |
 | W103 | Warning | Impossible condition: no path reaches this point with the required state |
@@ -442,7 +485,7 @@ The validator works at three levels. An error stops generation. A warning appear
 | I204 | Info | Plate farther than `near` from its section, or `facing` not met |
 | I205 | Info | Blank page left without a filler image |
 
-**Static analysis** (all E codes, W101, W102, W107, W109, W110, W113). It needs only the section graph and the declarations, not the state. It is fast and runs on every save.
+**Static analysis** (all E codes, W101, W102, W107, W109 to W113). It needs only the section graph and the declarations, not the state. It is fast and runs on every save.
 
 **State exploration** (W103 to W106, W108, W114, W115; after the MVP). The validator visits pairs of (section, state) starting from `@start`. Dice become branches with a probability. To avoid a state explosion, `stat` and `counter` values become abstract intervals (for example STAMINA "0", "1 to 4", "5 or more"), defined by the thresholds that the book actually checks. Above a configurable number of states, the validator falls back to simulations and says so in the report.
 
@@ -482,9 +525,17 @@ The validator blocks the backends if it finds errors. Only the print backend has
 4. The cost counts sections split across two pages (I202) and targets visible on the same spread as their choice (I203).
 5. The numbering swaps the numbers of nearby sections and repeats, until it reaches the tolerance or the iteration limit. The report says where it stopped.
 
-**Number lock file.** Every build writes `book.numbers.json`, which maps ids to numbers. If the file exists, the numbering keeps those numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, and the book and the web version always share the same numbering. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
+### Numbering
 
-**Filtered builds.** `--only` and `--exclude` make partial builds by tag. `--demo` uses the sections tagged `demo` and turns every choice that leaves the demo into an ending, with configurable text (for example an invitation to buy the full book). The validator checks the demo build as a book of its own.
+**Section count.** The total number of sections includes every generic copy, every `@decoy` section and every ending. `@front` sections have no number.
+
+**Build map and lock file.** Every build writes the map from ids to numbers it used, in `build/book.numbers.json`. This file is only a record: the next build is free to renumber. When the book is ready for its first printing, `turnto lock` copies the map to `book.numbers.lock` next to the source. From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with `turnto lock rename`. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.
+
+**Numbers shared between outputs.** The PDF and the HTML version use the same numbers. Sections with `@only html` get numbers after the highest printed number, so the printed book has no gaps. Sections with `@only pdf` are numbered as usual and are simply missing from the HTML version.
+
+**Filtered builds.** `--only` and `--exclude` make partial builds by tag. `--demo` uses the sections tagged `demo` and turns every choice that leaves the demo into an ending, with the text set in `demo.ending` (for example an invitation to buy the full book). A demo build keeps the numbers of the full book, with gaps, so a reader who later buys the book finds the same numbers. The validator checks the demo build as a book of its own.
+
+**Keeping sections together in the MVP.** Without the layout loop, the `classic` template prints every `@keep-together` section, and every section shorter than a configurable number of lines, as an unbreakable Typst block. This avoids most split sections at the cost of some white space at the bottom of pages.
 
 ### Commands
 
@@ -495,9 +546,12 @@ turnto build pdf --demo book.turn
 turnto build html book.turn
 turnto graph book.turn
 turnto sim book.turn --runs 10000
+turnto lock
 turnto lock rename old_id new_id
 turnto import old.gamebook        # after the MVP
 ```
+
+If a `turnto.toml` file is in the current folder, the source file argument is optional: its `book.entry` is used. An argument on the command line always wins.
 
 ## 12. Contracts between components
 
@@ -537,7 +591,7 @@ Every node carries its position in the source, for error messages. The JSON Sche
   "rules": [ { "cond": { "...": "..." }, "target": "drowned" } ],
   "sections": [ {
     "id": "ford", "title": null,
-    "directives": { "start": false, "end": null, "generic": false, "tags": [] },
+    "directives": { "start": false, "end": null, "generic": false, "front": false, "tags": [] },
     "effects": [ { "op": "+", "id": "WET", "cond": null } ],
     "body": [ { "type": "paragraph", "inlines": [] } ],
     "exit": { "type": "roll", "dice": "2d6", "test": { "...": "..." },
@@ -547,7 +601,7 @@ Every node carries its position in the source, for error messages. The JSON Sche
 }
 ```
 
-`exit` has one of four types: `choices` (a list of choices, with `else`), `roll`, `duel`, `end`.
+`exit` has one of four types: `choices` (a list of choices, with `else`), `roll`, `duel`, `end`. It is `null` for a section with no exits and no `@end` (W102) and for `@front` sections. The IR keeps generic sections as they are written, with `return` as a target: the print backend makes the copies. Section numbers are not part of the IR; they come from the numbering step.
 
 ### Typst template interface
 
@@ -558,7 +612,9 @@ The compiler writes a `.typ` file that calls only these functions. A template is
 | `book(meta, body)` | Page setup, fonts, title page, rules |
 | `sheet(state)` | Character sheet and inventory |
 | `codewords(list)` | Codeword grid |
-| `section(n, body)` | A numbered section |
+| `front(title, body)` | An unnumbered `@front` section |
+| `section(n, body, keep)` | A numbered section; `keep` makes it an unbreakable block |
+| `ending(kind)` | The closing line of an ending section |
 | `effect(kind, text)` | One effect line, already localised |
 | `choice(text, n)` | A choice |
 | `roll(text, branches)` | A roll with a test, or a dice table |
@@ -590,7 +646,7 @@ The player is a single HTML file, with no external dependencies, that works offl
 - [ ] The 30-section test book compiles to PDF and HTML with no errors.
 - [ ] The report finds every defect planted in the test book, with the correct code.
 - [ ] The same source and the same seed give the same numbers and the same printed text.
-- [ ] Adding sections does not change the numbers already in the lock file.
+- [ ] With a lock file, adding sections does not change the locked numbers.
 - [ ] Simulations and the exact calculation give the same probability of winning a duel, within statistical tolerance.
 - [ ] The player and the validator give the same result for the same dice sequences (tests with recorded sequences).
 - [ ] The gamebookformat examples, rewritten by hand in Turnto, compile.
@@ -773,6 +829,20 @@ DICE        = INT "d" INT [ ( "+" | "-" ) INT ] ;
 ID          = LETTER { LETTER | DIGIT | "_" } ;
 STRING      = '"' { CHAR | '\"' } '"' ;
 comment     = "%" TEXT ;
+
+(* Terminals *)
+INT         = DIGIT { DIGIT } ;
+LETTER      = "A".."Z" | "a".."z" ;
+NAME        = LETTER { LETTER | DIGIT | "-" } ;           (* directive and block names *)
+ARG         = WORD | STRING ;                             (* directive arguments *)
+WORD        = non-space character { non-space character } ;
+PATH        = WORD ;                                       (* relative to the source file *)
+ALIGN       = "left" | "right" | "center" ;
+ATTR        = NAME "=" WORD ;                              (* for example width=35% *)
+TEXT        = any characters up to the end of the line ;
+SP          = one or more spaces ;
+INDENT      = two or more spaces, or a tab ;
+NL          = line ending ;
 ```
 
 ### Lexical rules
@@ -781,6 +851,7 @@ comment     = "%" TEXT ;
 - An indented line immediately below `!` is a branch of the roll. `pass` and `fail` branches require a test; range branches require no test.
 - A backslash at the start of a line (`\`) forces prose. Use it for a sentence that starts with a reserved character.
 - `%` is a comment only at the start of a line. Inside prose it is an ordinary character ("35%").
-- Bulleted lists in prose use `*`, because `+` and `-` at the start of a line are effects.
+- A line that starts with `+` or `-` is an effect only if it matches `effect` exactly. Otherwise it is prose (see "Effects and prose" in [section 5](#5-instructions)). Bulleted lists in prose use `*`.
+- Comment lines are allowed anywhere, including inside the state block and inside blocks.
 - Sections and state elements have separate namespaces. All state elements share one namespace.
 - Type checking (E010) runs after parsing: an `atom` without a comparison must be an `item` or a `codeword`; an `atom` with a comparison must be a `stat` or a `counter`.
