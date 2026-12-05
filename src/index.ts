@@ -8,3 +8,7 @@ export { Game, GameError, type GameState, type GameEvent, type ChoiceView, type 
 export { type DiceSource, seededDice, seededRandom, recordedDice, roll, distribution } from "./engine/dice.js";
 export { duelOdds, roundOdds, type DuelOdds, type DuelSetup } from "./engine/duel-math.js";
 export { play, streamIO, inlineText, type PlayIO } from "./play.js";
+export { numberSections, forOutput, numberOf, copyKey, exitTargets, type Numbering, type NumberingOptions } from "./numbering.js";
+export { Messages, CATALOGS, type Lang, type Catalog } from "./messages.js";
+export { buildHtml, playerScript, type HtmlConfig } from "./build/html.js";
+export { readLock, writeLock, renameInLock } from "./lock.js";

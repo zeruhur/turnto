@@ -277,8 +277,10 @@ class Analyzer {
         this.add("E014", `the lock file gives '${id}' an invalid number`, at);
         continue;
       }
-      const s = this.sections.get(id);
-      if (!s || s.directives.front) {
+      // A copy of a generic section is locked as `generic@caller`.
+      const [base, caller] = id.split("@") as [string, string | undefined];
+      const s = this.sections.get(base);
+      if (!s || s.directives.front || (caller !== undefined && (!s.directives.generic || !this.sections.has(caller)))) {
         this.add("E007", `the lock file names '${id}', which is no longer a numbered section (use 'turnto lock rename' if it was renamed)`, at);
         continue;
       }

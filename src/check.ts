@@ -7,7 +7,8 @@ import { parse as parseToml } from "./toml.js";
 
 export interface Config {
   book?: { entry?: string };
-  build?: { seed?: number };
+  build?: { seed?: number; out?: string; template?: string };
+  player?: { unavailable_choices?: string; dice?: string; undo?: string };
   validate?: { generic_copies?: number; min_dpi?: number; sim_runs?: number; check_runs?: number };
   [key: string]: unknown;
 }
