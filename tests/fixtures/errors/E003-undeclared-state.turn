@@ -1,0 +1,15 @@
+% expect: E003
+% Effect on an element that is not declared.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
++ ghost
+-> the_end
+
+# the_end
+@end victory
+The end.

@@ -1,0 +1,23 @@
+% expect: E011
+% A duel, but no global rule on the health stat.
+---
+turnto: 0.1
+title: Fixture
+duel: { attack: SKILL, health: STAMINA, damage: 2, flee_cost: 2 }
+---
+
+::: state
+stat SKILL "SKILL" 1d6+6
+stat STAMINA "STAMINA" 2d6+12
+:::
+
+# start
+@start
+::: duel
+enemy "Rat" SKILL 4 STAMINA 3
+win -> the_end
+:::
+
+# the_end
+@end victory
+The end.

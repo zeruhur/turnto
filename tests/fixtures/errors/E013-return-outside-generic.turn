@@ -1,0 +1,14 @@
+% expect: E013
+% return in a section that is not generic.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+-> return
+
+# the_end
+@end victory
+The end.

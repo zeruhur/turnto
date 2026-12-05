@@ -1,0 +1,14 @@
+% expect: E012
+% Format version newer than the compiler.
+---
+turnto: 9.0
+title: Fixture
+---
+
+# start
+@start
+-> the_end
+
+# the_end
+@end victory
+The end.

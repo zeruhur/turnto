@@ -1,0 +1,15 @@
+% expect: E009
+% else after an unconditional choice only.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+-> the_end "Go on"
+else -> the_end "Otherwise"
+
+# the_end
+@end victory
+The end.

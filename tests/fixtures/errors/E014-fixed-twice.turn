@@ -1,0 +1,16 @@
+% expect: E014
+% Two sections with the same fixed number.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+@fixed 1
+-> the_end
+
+# the_end
+@fixed 1
+@end victory
+The end.

@@ -1,0 +1,18 @@
+[book]
+entry = "salt-road.turn"
+
+[build]
+out = "build/"
+seed = 1
+template = "classic"
+
+[validate]
+sim_runs = 10000
+# Set low on purpose: shrine has three callers, so W110 must fire.
+generic_copies = 2
+min_dpi = 300
+
+[player]
+unavailable_choices = "disabled"
+dice = "auto"
+undo = "always"

@@ -1,0 +1,15 @@
+% expect: E008
+% Spot art file does not exist.
+---
+turnto: 0.1
+title: Fixture
+---
+
+# start
+@start
+![A missing image](art/missing.png){spot center width=50%}
+-> the_end
+
+# the_end
+@end victory
+The end.

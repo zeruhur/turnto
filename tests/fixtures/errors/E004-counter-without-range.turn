@@ -1,0 +1,18 @@
+% expect: E004
+% Counter without a range cannot be printed.
+---
+turnto: 0.1
+title: Fixture
+---
+
+::: state
+counter gold "gold piece" "gold pieces"
+:::
+
+# start
+@start
+-> the_end
+
+# the_end
+@end victory
+The end.

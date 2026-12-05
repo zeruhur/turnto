@@ -1,0 +1,17 @@
+% expect: E000
+% Unclosed state block.
+---
+turnto: 0.1
+title: Fixture
+---
+
+::: state
+codeword DONE
+
+# start
+@start
+-> the_end
+
+# the_end
+@end victory
+The end.
