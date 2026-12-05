@@ -18,10 +18,23 @@ else -> ford "Otherwise"
 
 ## Status
 
-Specification draft, no code yet. The MVP is being specified.
+Work in progress towards the MVP. The parser and the IR are done; static analysis, the web player and the PDF output come next.
 
 - [Specification v0.1](docs/spec.md)
+- [IR JSON Schema](schema/ir-0.1.schema.json)
 - [Example book](examples/varno.turn)
+- [Test book and error fixtures](tests/README.md)
+
+## Development
+
+Requires Node.js 20 or later.
+
+```
+npm install
+npm test                                   # unit tests, test book, error fixtures
+npm run turnto -- check examples/varno.turn
+npm run turnto -- parse examples/varno.turn  # print the IR as JSON
+```
 
 ## Licences
 
