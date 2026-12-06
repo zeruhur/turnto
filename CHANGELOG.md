@@ -4,6 +4,10 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 
 ## [0.1.1] - 2026-12-06
 
+### Changed
+
+- A release now starts when a version bump reaches `main`: the release workflow creates the tag and publishes the release. A tag pushed by hand still works.
+
 ### Fixed
 
 - The npm package now contains the `templates` folder. Without it, `turnto build pdf` failed after `npm install -g`.
