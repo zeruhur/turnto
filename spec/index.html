@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnto specification, v0.1 | Turnto</title>
+<meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"; mermaid.initialize({ startOnLoad: true, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral" });</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="wordmark" href="../">Turnto</a>
+  <nav aria-label="Main">
+    <a href="../manual/">Manual</a>
+    <a href="../spec/" aria-current="page">Specification</a>
+    <a href="../examples/">Examples</a>
+    <a href="../changelog/">Changelog</a>
+    <a href="https://github.com/zeruhur/turnto">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<div class="doc">
+  <nav class="toc" aria-label="On this page">
+    <details open>
+      <summary>Contents</summary>
+      <ol><li><a href="#1-purpose-and-principles">1. Purpose and principles</a></li>
+<li><a href="#2-mvp-scope">2. MVP scope</a></li>
+<li><a href="#3-file-structure-and-declarations">3. File structure and declarations</a></li>
+<li><a href="#4-sections-prose-and-references">4. Sections, prose and references</a></li>
+<li><a href="#5-instructions">5. Instructions</a></li>
+<li><a href="#6-execution-semantics">6. Execution semantics</a></li>
+<li><a href="#7-printed-text-and-language">7. Printed text and language</a></li>
+<li><a href="#8-images">8. Images</a></li>
+<li><a href="#9-combat-and-plugins">9. Combat and plugins</a></li>
+<li><a href="#10-validation">10. Validation</a></li>
+<li><a href="#11-pipeline-and-stack">11. Pipeline and stack</a></li>
+<li><a href="#12-contracts-between-components">12. Contracts between components</a></li>
+<li><a href="#13-web-player">13. Web player</a></li>
+<li><a href="#14-mvp-acceptance-criteria">14. MVP acceptance criteria</a></li>
+<li><a href="#15-complete-example">15. Complete example</a></li>
+<li><a href="#16-decisions-and-open-questions">16. Decisions and open questions</a></li>
+<li><a href="#appendix-grammar">Appendix: grammar</a></li></ol>
+    </details>
+    <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/docs/spec.md">Source on GitHub</a></p>
+  </nav>
+  <article class="prose">
+    
+    <h1 id="turnto-specification-v01">Turnto specification, v0.1</h1>
+<p>Format version 0.1, implemented by Turnto 0.1.0 (the MVP). Author: Roberto Bisceglie. For a guide to writing books, see the <a href="../manual/">manual</a>.</p>
+<p>This document is licensed under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Code examples in this document and in the <code>examples/</code> folder are dedicated to the public domain under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0 1.0</a>.</p>
+<h2 id="1-purpose-and-principles">1. Purpose and principles<a class="anchor" href="#1-purpose-and-principles" aria-label="Link to this heading">#</a></h2>
+<p>Turnto is a markup language that describes a gamebook once. A compiler turns it into a printed book, with numbered and shuffled sections, and into a version that can be played in a browser. Before it generates anything, a validator checks the section graph and the game state.</p>
+<p><strong>Principles</strong></p>
+<ol>
+<li><strong>Print first.</strong> Every construct has a printed form. If a construct cannot be printed, the compiler reports an error.</li>
+<li><strong>Prose at the centre.</strong> A source file reads like a text. Instructions go on their own lines, each with a prefix.</li>
+<li><strong>Declared, typed state.</strong> No variable comes into existence inside the text. Every element of the state has a place on the reader&#39;s character sheet.</li>
+<li><strong>One semantics.</strong> The same evaluator serves the validator, the web player and the simulations.</li>
+<li><strong>Small core.</strong> Game-specific mechanics come as plugins. The only exception in the MVP is the duel (see <a href="#9-combat-and-plugins">section 9</a>).</li>
+<li><strong>English keywords.</strong> The markup uses English keywords. Printed sentences come from localised message catalogues.</li>
+</ol>
+<h3 id="prior-art">Prior art<a class="anchor" href="#prior-art" aria-label="Link to this heading">#</a></h3>
+<p>Numbering and shuffling sections is a solved problem. As far as an initial search shows, no existing tool validates the game state or lays out the book under constraints. Turnto adds something new on these two points.</p>
+<div class="table"><table><thead><tr><th>Tool</th><th>What it does</th><th>What it does not do</th></tr></thead><tbody><tr><td><a href="https://github.com/lifelike/pangamebook">Pangamebook</a></td><td>Pandoc filter: shuffles and numbers sections, writes the graph as DOT</td><td>Page layout: the author considers it out of scope (<a href="https://intfiction.org/t/pangamebook/52856">discussion</a>)</td></tr>
+<tr><td><a href="https://github.com/antlas1/gamebookformat">gamebookformat</a> (by Pelle Nilsson)</td><td>Its own markup, output for print, ebook and HTML, DOT graph</td><td>State validation</td></tr>
+<tr><td><a href="https://mrombout.github.io/asciihero">AsciiHero</a></td><td>AsciiDoc extension with shuffling and templates</td><td>Still a draft</td></tr>
+<tr><td><a href="https://www.ctan.org/tex-archive/macros/latex/contrib/gamebooklib">gamebooklib</a></td><td>LaTeX package, &quot;jukebox&quot; shuffling that avoids adjacent references</td><td>State, digital output</td></tr>
+<tr><td><a href="https://intfiction.org/t/gordian-book-a-tool-for-turning-twine-games-into-pdf-cyoa-games/68594">Gordian Book</a></td><td>Converts Twine games to PDF</td><td>The source stays Twine, which is designed for the screen</td></tr></tbody></table></div>
+<p><strong>What Turnto takes from gamebookformat.</strong> Since 2020 gamebookformat is in the public domain (CC0). Its code (Python 2.7, archived repository) is not reused, but several of its ideas are: the section number map, sections copied once for each place that leads to them, the &quot;otherwise&quot; case, filtered builds, the initial choice of items, permanently lost items and decoy sections. Turnto also reuses three concrete things: its examples with their expected output as a first test corpus, an importer for the <code>.gamebook</code> format (after the MVP), and the logic of its HTML player as a reference.</p>
+<h2 id="2-mvp-scope">2. MVP scope<a class="anchor" href="#2-mvp-scope" aria-label="Link to this heading">#</a></h2>
+<p>The MVP compiles a Turnto source into a printable PDF and a playable HTML file, with static validation, simulations and combat. The layout loop, full state exploration and external plugins come later.</p>
+<div class="table"><table><thead><tr><th>Feature</th><th>In the MVP</th><th>After the MVP</th></tr></thead><tbody><tr><td>Parser, IR, complete grammar</td><td>Yes</td><td></td></tr>
+<tr><td>Static analysis</td><td>Yes: all errors (E), plus W101, W102, W105, W106, W107, W109 to W114</td><td></td></tr>
+<tr><td>State analysis</td><td>Estimated with simulations: W103, W104, W108, W115 reported as &quot;probable&quot;</td><td>Full exploration, with certain warnings</td></tr>
+<tr><td>Combat</td><td>Duel in the core, built on the plugin contract</td><td>External plugins</td></tr>
+<tr><td>Numbering</td><td>Jukebox shuffle, <code>@fixed</code>, number lock file; <code>turnto build pdf</code> reports split sections (I202)</td><td>Layout loop (I202 to I205)</td></tr>
+<tr><td>Full-page plates</td><td>Float to the next page with room after the section; with <code>bleed</code> the image covers the page</td><td><code>facing</code>, guaranteed <code>near</code>, filler images</td></tr>
+<tr><td>Spot art</td><td><code>center</code> and block images</td><td>Text that wraps around the image</td></tr>
+<tr><td><code>@generic</code>, <code>else</code>, <code>lost</code>, <code>choose</code>, <code>@decoy</code>, <code>@only</code>, <code>@front</code>, <code>--demo</code>, <code>--only</code>, <code>--exclude</code></td><td>Yes</td><td></td></tr>
+<tr><td><code>@keep-together</code></td><td>Yes, as an unbreakable block in Typst</td><td>Weighed by the layout loop</td></tr>
+<tr><td>HTML player</td><td>Yes (see <a href="#13-web-player">section 13</a>)</td><td>Gallery of unlocked plates</td></tr>
+<tr><td>Print template</td><td>One: <code>classic</code>, in English and Italian</td><td>More templates</td></tr>
+<tr><td><code>.gamebook</code> importer, language server, Obsidian plugin</td><td>No</td><td>Yes</td></tr></tbody></table></div>
+<h2 id="3-file-structure-and-declarations">3. File structure and declarations<a class="anchor" href="#3-file-structure-and-declarations" aria-label="Link to this heading">#</a></h2>
+<p>A file has three parts, in this order: metadata, the state block, the sections. Text before the first section, other than metadata and the state block, is an error (E015). A book can span several files, joined with <code>@include chapter2.turn</code> on its own line between sections. An included file contains sections only: no metadata and no state block. Source files use the <code>.turn</code> extension. The command-line tool is <code>turnto</code>.</p>
+<h3 id="metadata">Metadata<a class="anchor" href="#metadata" aria-label="Link to this heading">#</a></h3>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> The Bridge over the Varno
+<span class="t-key">author</span><span class="t-punct">:</span> Roberto Bisceglie
+<span class="t-key">lang</span><span class="t-punct">:</span> en
+<span class="t-key">shuffle</span><span class="t-punct">:</span> jukebox
+<span class="t-punct">---</span></code></pre>
+<p>The metadata block is YAML. <code>turnto</code> is the version of the format. The compiler rejects a file with a newer major or minor version than its own (E012) and warns about older ones. The metadata describes the book. Build and validation settings go in <code>turnto.toml</code> (see <a href="#12-contracts-between-components">section 12</a>).</p>
+<div class="table"><table><thead><tr><th>Key</th><th>Required</th><th>Values</th><th>Default</th></tr></thead><tbody><tr><td><code>turnto</code></td><td>Yes</td><td>Format version, for example <code>0.1</code></td><td></td></tr>
+<tr><td><code>title</code></td><td>Yes</td><td>Text</td><td></td></tr>
+<tr><td><code>author</code></td><td>No</td><td>Text</td><td></td></tr>
+<tr><td><code>lang</code></td><td>No</td><td><code>en</code> or <code>it</code> in the MVP. Selects the message catalogue.</td><td><code>en</code></td></tr>
+<tr><td><code>shuffle</code></td><td>No</td><td><code>jukebox</code> (avoids adjacent references), <code>random</code>, <code>none</code> (numbers in source order)</td><td><code>jukebox</code></td></tr>
+<tr><td><code>page</code></td><td>No</td><td><code>{ size, bleed }</code>, for example <code>{ size: a5, bleed: 3mm }</code></td><td>Set by the template</td></tr>
+<tr><td><code>plates</code></td><td>No</td><td><code>{ near: N }</code></td><td><code>{ near: 4 }</code></td></tr>
+<tr><td><code>fillers</code></td><td>No</td><td>List of image paths (after the MVP)</td><td><code>[]</code></td></tr>
+<tr><td><code>duel</code></td><td>If the book has duels</td><td>See <a href="#9-combat-and-plugins">section 9</a></td><td></td></tr>
+<tr><td><code>messages</code></td><td>No</td><td>Message overrides, by key (see <a href="#7-printed-text-and-language">section 7</a>)</td><td></td></tr>
+<tr><td><code>demo</code></td><td>No</td><td><code>{ ending: &quot;text&quot; }</code>, the ending text of a demo build</td><td>Template text</td></tr>
+<tr><td><code>plugins</code></td><td>No</td><td>List of plugins (after the MVP)</td><td><code>[]</code></td></tr></tbody></table></div>
+<p>Unknown keys are an error (E015), so that a typo does not pass silently.</p>
+<h3 id="state-block">State block<a class="anchor" href="#state-block" aria-label="Link to this heading">#</a></h3>
+<p>Every element of the state is declared here, with a type. The validator rejects any reference to an undeclared element (E003). All state ids share one namespace: an item and a codeword cannot have the same id. Ids are case-sensitive. By convention, <code>stat</code> and <code>codeword</code> ids are upper case.</p>
+<pre class="code turn"><code><span class="t-fence">:::</span> <span class="t-fence">state</span>
+<span class="t-keyword">stat</span>      <span class="t-name">SKILL</span>    <span class="t-str">&quot;SKILL&quot;</span>      <span class="t-dice">1d6+6</span>
+<span class="t-keyword">stat</span>      <span class="t-name">STAMINA</span>  <span class="t-str">&quot;STAMINA&quot;</span>    <span class="t-dice">2d6+12</span>
+<span class="t-keyword">counter</span>   <span class="t-name">gold</span>     <span class="t-str">&quot;gold piece&quot;</span> <span class="t-str">&quot;gold pieces&quot;</span>  0..50  start 10
+<span class="t-keyword">item</span>      <span class="t-name">rope</span>     <span class="t-str">&quot;the rope&quot;</span>
+<span class="t-keyword">item</span>      <span class="t-name">lantern</span>  <span class="t-str">&quot;the lantern&quot;</span>
+<span class="t-keyword">inventory</span> <span class="t-name">max</span> 8
+<span class="t-keyword">codeword</span>  <span class="t-name">WET</span>
+<span class="t-keyword">codeword</span>  <span class="t-name">BRIDGE_SEEN</span>
+<span class="t-keyword">rule</span>      <span class="t-name">STAMINA</span> <span class="t-op">&lt;=</span> 0 <span class="t-arrow">-&gt;</span> <span class="t-target">death</span>
+<span class="t-fence">:::</span></code></pre>
+<div class="table"><table><thead><tr><th>Type</th><th>Values</th><th>Printed form</th><th>Digital form</th></tr></thead><tbody><tr><td><code>stat</code></td><td>Integer, with a display name and an initial value (a number or a dice roll, made by the reader at the start of the game). Minimum 0, maximum equal to the initial value as rolled, unless <code>min</code> and <code>max</code> are given (<code>max none</code> removes the limit).</td><td>Box with &quot;initial&quot; and &quot;current&quot; on the sheet</td><td>Bar or number in the side panel</td></tr>
+<tr><td><code>counter</code></td><td>Integer in a closed range, with singular and plural display names. Starts at <code>start</code>, or at the lower bound if <code>start</code> is missing.</td><td>Number box, updated in pencil</td><td>Number in the side panel</td></tr>
+<tr><td><code>item</code></td><td>Present or absent, with the display name as it appears in a sentence, article included</td><td>Line in the inventory</td><td>Inventory list</td></tr>
+<tr><td><code>codeword</code></td><td>True or false. The display name is the id.</td><td>Tick box in the codeword grid</td><td>Codeword list</td></tr>
+<tr><td><code>inventory max</code></td><td>Maximum number of items</td><td>Numbered lines on the sheet</td><td>Warning when the inventory is full</td></tr>
+<tr><td><code>rule</code></td><td>Global condition with a target section, and an optional text: <code>rule WET and STAMINA &lt;= 2 -&gt; collapse &quot;If you are wet and weak&quot;</code>. A single comparison with a number needs no text (&quot;If your STAMINA drops to 0 or less, turn to 33 at once.&quot;); any other condition does (W116).</td><td>Paragraph in the rules of the book</td><td>Checked after every effect</td></tr></tbody></table></div>
+<p><strong>Printability rule.</strong> The reader must be able to track the state with a pencil. So there are no strings, no decimal numbers and no counters without a range. A <code>counter</code> without a range is an error (E004).</p>
+<p><strong>Initial choice.</strong> The reader can choose part of the starting equipment.</p>
+<pre class="code"><code>choose 2 of [rope, lantern, sword, rations]</code></pre>
+<p>Every id in the list must be a declared <code>item</code>. Print: &quot;Choose 2 of the following items&quot; in the rules at the start of the book. Digital: a character creation screen. The validator treats each combination as a different initial state (6 in this example).</p>
+<h2 id="4-sections-prose-and-references">4. Sections, prose and references<a class="anchor" href="#4-sections-prose-and-references" aria-label="Link to this heading">#</a></h2>
+<p>A section starts with <code># id</code> and ends where the next section starts. The id is the name the author uses. The section number is assigned only at compile time.</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">broken_bridge</span><span class="t-punct"> | </span><span class="t-title">The broken bridge</span>
+<span class="t-directive">@tag</span> chapter1
+
+The bridge has collapsed. The river roars below you.</code></pre>
+<ul>
+<li><strong>Id:</strong> letters, digits and underscore, starting with a letter. Unique in the whole book. By convention, section ids are lower case.</li>
+<li><strong>Title</strong> after <code>|</code>: optional. Used by the web player and for debugging. It is not printed unless the template asks for it.</li>
+<li><strong>Directives</strong> immediately below the header, with the <code>@</code> prefix (see <a href="#5-instructions">section 5</a>).</li>
+<li><strong>Prose:</strong> a subset of Markdown. Paragraphs, italic, bold, bulleted lists with <code>*</code>, images. No headings inside a section, because <code>#</code> opens a new section.</li>
+<li><strong>Comments:</strong> lines that start with <code>%</code>. They do not go into any output.</li>
+</ul>
+<h3 id="references-in-prose">References in prose<a class="anchor" href="#references-in-prose" aria-label="Link to this heading">#</a></h3>
+<p><code>[[id]]</code> inside the text becomes the section number. In the web player it is a clickable link. It is only for informative references, for example &quot;the combat rules are at [[combat_rules]]&quot;. Navigation always goes through instructions, because the web player must know which choices exist. The validator warns if a <code>[[id]]</code> is the only way to reach a section (W107). A <code>[[id]]</code> cannot point to a generic section, because a generic section has no single number (E013).</p>
+<p><strong>No conditional text.</strong> A sentence such as &quot;if you have the lantern, you see a door&quot; cannot be part of the prose. On paper it must become a choice: &quot;If you have the lantern, turn to 212&quot;. The markup forces the author to write it that way, so the book and the web version stay identical.</p>
+<h3 id="generic-sections-and-return">Generic sections and return<a class="anchor" href="#generic-sections-and-return" aria-label="Link to this heading">#</a></h3>
+<p>On paper, &quot;go back to where you were&quot; does not exist. A section marked <code>@generic</code> can use <code>return</code> as a target.</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">merchant</span><span class="t-punct"> | </span><span class="t-title">The merchant</span>
+<span class="t-directive">@generic</span>
+A merchant shows you his wares.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">return</span> <span class="t-str">&quot;If you buy nothing&quot;</span></code></pre>
+<p>In the web player, <code>return</code> goes back to the section the reader came from. In print, the compiler makes one copy of the section for each section that leads to it, and in each copy <code>return</code> becomes the correct number. Each copy uses a number and space on the page, so the validator warns when the copies exceed a threshold (W110).</p>
+<p>Restrictions in v0.1, all reported as E013:</p>
+<ul>
+<li><code>return</code> is allowed only inside a generic section.</li>
+<li>A generic section cannot lead to another generic section.</li>
+<li>A generic section cannot have <code>@start</code>, <code>@fixed</code> or <code>@front</code>, and cannot be the target of <code>[[id]]</code>.</li>
+</ul>
+<h3 id="front-matter-sections">Front matter sections<a class="anchor" href="#front-matter-sections" aria-label="Link to this heading">#</a></h3>
+<p>A section marked <code>@front</code> holds the introduction or the rules of the book. It is printed before section 1, without a number, in source order, and it is not shuffled. It is not part of the section graph, so it cannot have exits or effects (E009). The web player shows the front sections before the first section of play.</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">how_to_play</span><span class="t-punct"> | </span><span class="t-title">How to play</span>
+<span class="t-directive">@front</span>
+Roll one die and add 6: this is your SKILL...</code></pre>
+<h2 id="5-instructions">5. Instructions<a class="anchor" href="#5-instructions" aria-label="Link to this heading">#</a></h2>
+<p>An instruction takes one line and starts with a prefix. Choices appear to the reader in the order in which they are written. Effects apply when the reader enters the section, in the order in which they are written (see <a href="#6-execution-semantics">section 6</a>). The printed sentence comes from the message catalogue: the author writes only the variable part.</p>
+<h3 id="choice--">Choice: <code>-&gt;</code><a class="anchor" href="#choice--" aria-label="Link to this heading">#</a></h3>
+<pre class="code turn"><code><span class="t-arrow">-&gt;</span> <span class="t-target">ford</span> <span class="t-str">&quot;If you want to wade across the river&quot;</span></code></pre>
+<p>Print: &quot;If you want to wade across the river, turn to <strong>212</strong>.&quot; Without quoted text, the choice is a forced move: &quot;Turn to <strong>212</strong>.&quot;</p>
+<h3 id="condition">Condition: <code>?</code><a class="anchor" href="#condition" aria-label="Link to this heading">#</a></h3>
+<p>A condition comes before a choice or an effect.</p>
+<pre class="code turn"><code><span class="t-cond">?</span> rope <span class="t-arrow">-&gt;</span> <span class="t-target">climb</span> <span class="t-str">&quot;If you have a rope&quot;</span>
+<span class="t-cond">?</span> <span class="t-op">not</span> WET <span class="t-op">and</span> gold <span class="t-op">&gt;=</span> 5 <span class="t-arrow">-&gt;</span> <span class="t-target">ferry</span> <span class="t-str">&quot;If you pay the ferryman&quot;</span>
+<span class="t-cond">?</span> SKILL <span class="t-op">&gt;=</span> 9 <span class="t-arrow">-&gt;</span> <span class="t-target">jump</span> <span class="t-str">&quot;If your SKILL score is 9 or more&quot;</span></code></pre>
+<p>An item or codeword id on its own is true if the reader has it. <code>stat</code> and <code>counter</code> ids are compared with <code>&lt;</code>, <code>&lt;=</code>, <code>=</code>, <code>&gt;=</code>, <code>&gt;</code>. Conditions combine with <code>not</code>, <code>and</code>, <code>or</code> and parentheses; <code>and</code> binds more tightly than <code>or</code>. On paper the reader checks the condition. In the web player an unavailable choice is hidden or disabled, depending on a setting.</p>
+<h3 id="otherwise-else">Otherwise: <code>else</code><a class="anchor" href="#otherwise-else" aria-label="Link to this heading">#</a></h3>
+<pre class="code turn"><code><span class="t-cond">?</span> rope <span class="t-arrow">-&gt;</span> <span class="t-target">climb</span> <span class="t-str">&quot;If you have a rope&quot;</span>
+<span class="t-cond">?</span> gold <span class="t-op">&gt;=</span> 5 <span class="t-arrow">-&gt;</span> <span class="t-target">ferry</span> <span class="t-str">&quot;If you pay the ferryman&quot;</span>
+<span class="t-cond">else</span> <span class="t-arrow">-&gt;</span> <span class="t-target">ford</span> <span class="t-str">&quot;Otherwise&quot;</span></code></pre>
+<p>Print: &quot;Otherwise, turn to <strong>88</strong>.&quot; In the web player the <code>else</code> choice appears only if none of the conditional choices before it is true. <code>else</code> must be the last choice of the section and must follow at least one conditional choice (E009). A section with only conditional choices should end with <code>else</code>, or the reader can get stuck (W109).</p>
+<h3 id="effects--and--">Effects: <code>+</code> and <code>-</code><a class="anchor" href="#effects--and--" aria-label="Link to this heading">#</a></h3>
+<pre class="code turn"><code><span class="t-effect">+</span> rope
+<span class="t-effect">+</span> WET
+<span class="t-effect">+</span> gold 5
+<span class="t-effect">-</span> STAMINA 2
+<span class="t-effect">-</span> lantern
+<span class="t-cond">?</span> <span class="t-op">not</span> ROPE_TAKEN + rope <span class="t-str">&quot;If you have not taken it yet&quot;</span></code></pre>
+<p>The kind of effect comes from the declared id, so the line does not repeat the type. Items and codewords take no number; stats and counters require one (E010). Print: &quot;You take the rope.&quot;, &quot;Note the codeword WET.&quot;, &quot;Lose 2 STAMINA points.&quot; An effect can have a condition, as in the last line. A conditional effect needs a text for its condition, because the printed book cannot state a condition on its own: it prints &quot;If you have not taken it yet, you take the rope.&quot; Without the text the validator warns (W116).</p>
+<p><strong>Effects and prose.</strong> Many languages write dialogue with a hyphen at the start of a line (&quot;- Who goes there?&quot;). So a line that starts with <code>+</code> or <code>-</code> is an effect only if the rest of the line has the exact shape of an effect: one id, then an optional number, then an optional <code>lost</code>. Any other line is prose. A line with the shape of an effect but an undeclared id is an error (E003): a one-word line of dialogue such as &quot;- Wait&quot; must start with <code>\</code> to be read as prose. Bulleted lists in prose use <code>*</code>.</p>
+<p>An item removed with <code>- lantern lost</code> is lost for good. The printed text adds &quot;This loss is permanent.&quot;, and the validator warns if the book makes the item available again (W108).</p>
+<h3 id="roll">Roll: <code>!</code><a class="anchor" href="#roll" aria-label="Link to this heading">#</a></h3>
+<pre class="code"><code>! roll 2d6 &lt;= SKILL
+  pass -&gt; safe_landing
+  fail -&gt; fall
+
+! roll 1d6
+  1-2 -&gt; ambush
+  3-6 -&gt; quiet_road</code></pre>
+<p>A roll with a test has <code>pass</code> and <code>fail</code> branches. The test compares the total with a stat or a number; the MVP supports <code>&lt;=</code> and <code>&gt;=</code>. Print: &quot;Roll two dice. If the total is equal to or less than your SKILL score, turn to <strong>45</strong>. Otherwise turn to <strong>300</strong>.&quot; A roll without a test has range branches, and the ranges must cover every possible result without overlaps (E005). The indented lines are the branches.</p>
+<h3 id="directives">Directives: <code>@</code><a class="anchor" href="#directives" aria-label="Link to this heading">#</a></h3>
+<div class="table"><table><thead><tr><th>Directive</th><th>Effect</th></tr></thead><tbody><tr><td><code>@start</code></td><td>Starting section. Exactly one per book (E016).</td></tr>
+<tr><td><code>@fixed 400</code></td><td>Fixed number, excluded from the shuffle. The number must be within the total number of sections and used only once (E014).</td></tr>
+<tr><td><code>@end victory</code></td><td>Ending. Types: <code>victory</code>, <code>death</code>, <code>other</code>. A section with no exits must have it, and an ending cannot have exits (E009).</td></tr>
+<tr><td><code>@front</code></td><td>Unnumbered introduction or rules section, printed before section 1 (see <a href="#4-sections-prose-and-references">section 4</a>)</td></tr>
+<tr><td><code>@generic</code></td><td>Reusable section, with <code>return</code> as a target. In print it is copied once for each section that leads to it.</td></tr>
+<tr><td><code>@decoy</code></td><td>Trap section for readers who cheat. No choice leads to it, and the validator does not report it as unreachable.</td></tr>
+<tr><td><code>@only pdf</code></td><td>The section exists only in that output (<code>pdf</code> or <code>html</code>). See <a href="#11-pipeline-and-stack">section 11</a> for numbering.</td></tr>
+<tr><td><code>@tag name</code></td><td>Label for filters, statistics and partial builds (<code>@tag demo</code> for previews)</td></tr>
+<tr><td><code>@keep-together</code></td><td>Asks the layout not to split the section across two pages (strong constraint)</td></tr>
+<tr><td><code>@plate path &quot;caption&quot; options</code></td><td>Full-page plate attached to the section (see <a href="#8-images">section 8</a>)</td></tr></tbody></table></div>
+<h2 id="6-execution-semantics">6. Execution semantics<a class="anchor" href="#6-execution-semantics" aria-label="Link to this heading">#</a></h2>
+<p>The reader on paper, the web player, the validator and the simulations all follow the same model. A game is a sequence of section entries, and each entry follows a fixed order.</p>
+<h3 id="order-of-evaluation-on-entering-a-section">Order of evaluation on entering a section<a class="anchor" href="#order-of-evaluation-on-entering-a-section" aria-label="Link to this heading">#</a></h3>
+<ol>
+<li><strong>Effects</strong>, in the order in which they are written. An effect with a condition is evaluated when its turn comes, on the state at that moment.</li>
+<li><strong>Global rules</strong>, checked after every change of state, including each round of a duel. The first rule that is true, in declaration order, goes straight to its target, and the remaining effects do not apply.</li>
+<li><strong>Ending.</strong> If the section has <code>@end</code>, the game ends here.</li>
+<li><strong>Roll or duel.</strong> If the section has one, its result is the only exit. A section with <code>!</code> or <code>::: duel</code> cannot have other choices (E009).</li>
+<li><strong>Choices.</strong> Conditions are evaluated on the state after the effects. <code>else</code> is available only if none of the conditional choices before it is true.</li>
+</ol>
+<h3 id="repeated-visits">Repeated visits<a class="anchor" href="#repeated-visits" aria-label="Link to this heading">#</a></h3>
+<p>Effects apply on every visit, as they do on paper. For an effect that must apply only once, the author uses a codeword as a guard (<code>? not ROPE_TAKEN + rope &quot;If you have not taken it yet&quot;</code>). The validator warns about loops that let the reader farm a counter (W114).</p>
+<h3 id="limits">Limits<a class="anchor" href="#limits" aria-label="Link to this heading">#</a></h3>
+<div class="table"><table><thead><tr><th>Case</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>counter</code> or <code>stat</code> above its maximum</td><td>Stops at the maximum</td></tr>
+<tr><td><code>counter</code> or <code>stat</code> below its minimum</td><td>Stops at the minimum. The validator warns if this happens in a reachable state, because it is usually an unchecked cost (W115).</td></tr>
+<tr><td><code>+</code> of an item the reader already has, or of a codeword already noted</td><td>No effect</td></tr>
+<tr><td><code>-</code> of an item the reader does not have</td><td>No effect</td></tr>
+<tr><td><code>+</code> of an item with a full inventory</td><td>The reader can drop an item to take the new one, or leave it. The player asks after the effects of the section, before the exits. In simulations, the choice policy decides.</td></tr>
+<tr><td><code>return</code></td><td>Goes back to the last non-generic section visited. One level only.</td></tr></tbody></table></div>
+<h3 id="dice">Dice<a class="anchor" href="#dice" aria-label="Link to this heading">#</a></h3>
+<p>Notation <code>NdM</code> with an optional modifier: <code>2d6</code>, <code>1d6+2</code>, <code>2d6-1</code>. The web player rolls automatically, or accepts the result of physical dice (setting). Simulations use a seeded random number generator.</p>
+<h2 id="7-printed-text-and-language">7. Printed text and language<a class="anchor" href="#7-printed-text-and-language" aria-label="Link to this heading">#</a></h2>
+<p>Every instruction becomes a printed sentence, taken from a message catalogue for the language of the book (<code>lang</code>). The author can override any message in the metadata (<code>messages:</code>) or in a file such as <code>messages.en.toml</code>.</p>
+<p><strong>Display names.</strong> The catalogue knows nothing about gender or articles, so display names come ready-made from the declarations:</p>
+<ul>
+<li><code>item</code>: the name with its article, as it appears in a sentence (&quot;the rope&quot;).</li>
+<li><code>counter</code>: singular and plural (&quot;gold piece&quot;, &quot;gold pieces&quot;). The template picks one by number.</li>
+<li><code>stat</code>: the name (&quot;STAMINA&quot;). The unit &quot;point&quot; or &quot;points&quot; comes from the catalogue.</li>
+<li><code>codeword</code>: the id itself.</li>
+</ul>
+<p>Catalogue sentences avoid gender agreement. In Italian, for example, &quot;al tuo punteggio di ABILITÀ&quot; works for every stat, while &quot;alla tua ABILITÀ&quot; does not.</p>
+<div class="table"><table><thead><tr><th>Key</th><th>English</th><th>Italian</th></tr></thead><tbody><tr><td><code>choice</code></td><td>{text}, turn to {n}.</td><td>{testo}, vai al {n}.</td></tr>
+<tr><td><code>goto</code></td><td>Turn to {n}.</td><td>Vai al {n}.</td></tr>
+<tr><td><code>else</code></td><td>Otherwise, turn to {n}.</td><td>Altrimenti, vai al {n}.</td></tr>
+<tr><td><code>item.gain</code></td><td>You take {item}.</td><td>Prendi {item}.</td></tr>
+<tr><td><code>item.lose</code></td><td>You lose {item}.</td><td>Perdi {item}.</td></tr>
+<tr><td><code>item.lost</code></td><td>This loss is permanent.</td><td>Questa perdita è definitiva.</td></tr>
+<tr><td><code>codeword.gain</code></td><td>Note the codeword {CODEWORD}.</td><td>Annota la parola chiave {CODEWORD}.</td></tr>
+<tr><td><code>codeword.lose</code></td><td>Cross out the codeword {CODEWORD}.</td><td>Cancella la parola chiave {CODEWORD}.</td></tr>
+<tr><td><code>counter.gain</code></td><td>You gain {n} {unit}.</td><td>Ottieni {n} {unità}.</td></tr>
+<tr><td><code>counter.lose</code></td><td>You lose {n} {unit}.</td><td>Perdi {n} {unità}.</td></tr>
+<tr><td><code>stat.gain</code></td><td>Restore {n} {STAT} {point/points}.</td><td>Recuperi {n} {punto/punti} di {STAT}.</td></tr>
+<tr><td><code>stat.lose</code></td><td>Lose {n} {STAT} {point/points}.</td><td>Perdi {n} {punto/punti} di {STAT}.</td></tr>
+<tr><td><code>roll.test.le</code></td><td>Roll {dice}. If the total is equal to or less than {target}, turn to {n1}. Otherwise turn to {n2}.</td><td>Tira {dadi}. Se il risultato è minore o uguale a {target}, vai al {n1}. Altrimenti vai al {n2}.</td></tr>
+<tr><td><code>roll.test.ge</code></td><td>Roll {dice}. If the total is equal to or more than {target}, turn to {n1}. Otherwise turn to {n2}.</td><td>Tira {dadi}. Se il risultato è maggiore o uguale a {target}, vai al {n1}. Altrimenti vai al {n2}.</td></tr>
+<tr><td><code>roll.target.stat</code></td><td>your {STAT} score</td><td>il tuo punteggio di {STAT}</td></tr>
+<tr><td><code>roll.table</code></td><td>Roll {dice} and check the table.</td><td>Tira {dadi} e consulta la tabella.</td></tr>
+<tr><td><code>plate.caption</code></td><td>{caption} (see {n})</td><td>{didascalia} (vedi {n})</td></tr>
+<tr><td><code>cond.effect</code></td><td>{text}, {effect}</td><td>{text}, {effect}</td></tr>
+<tr><td><code>rule.cmp.&lt;=</code> (and <code>&lt;</code>, <code>=</code>, <code>&gt;=</code>, <code>&gt;</code>)</td><td>If your {STAT} drops to {v} or less, turn to {n} at once.</td><td>Se {STAT} scende a {v} o meno, vai subito al {n}.</td></tr>
+<tr><td><code>rule.counter.&gt;=</code> (and the other comparisons)</td><td>If you reach {v} {unit} or more, turn to {n} at once.</td><td>Se arrivi a {v} {unit} o più, vai subito al {n}.</td></tr>
+<tr><td><code>rule.text</code></td><td>{text}, turn to {n} at once.</td><td>{text}, vai subito al {n}.</td></tr>
+<tr><td><code>end.victory</code>, <code>end.death</code>, <code>end.other</code></td><td>The End.</td><td>Fine.</td></tr></tbody></table></div>
+<p>When the target of a roll test is a number, <code>{target}</code> is the number itself. Dice counts are written as words up to three (&quot;one die&quot;, &quot;two dice&quot;, &quot;three dice&quot;) and as digits above three. The complete catalogue, with the messages for duels, rules, the character sheet and the web player, is in <code>src/messages.ts</code>.</p>
+<h2 id="8-images">8. Images<a class="anchor" href="#8-images" aria-label="Link to this heading">#</a></h2>
+<p>Turnto has two kinds of image, because on paper they behave in opposite ways. Spot art flows with the text of the section. A full-page plate takes a whole page, so it is part of the layout problem.</p>
+<h3 id="spot-art">Spot art<a class="anchor" href="#spot-art" aria-label="Link to this heading">#</a></h3>
+<p>A Markdown image with attributes, inside the prose of a section.</p>
+<pre class="code"><code>![An orc with a club](art/orc.png){spot right width=35%}
+![](art/ornament.png){spot center width=20%}</code></pre>
+<div class="table"><table><thead><tr><th>Attribute</th><th>Values</th><th>Effect</th></tr></thead><tbody><tr><td>Alignment</td><td><code>left</code>, <code>right</code>, <code>center</code></td><td><code>left</code> and <code>right</code>: the text wraps around the image. <code>center</code>: the image stands alone on its line (ornaments, section endings).</td></tr>
+<tr><td><code>width</code></td><td>Percentage of the column, or a length (<code>40mm</code>)</td><td>Printed width. The height follows the aspect ratio.</td></tr>
+<tr><td>Alternative text</td><td>The text in <code>[ ]</code></td><td>Required in the web player, for accessibility. A decorative ornament can leave it empty.</td></tr></tbody></table></div>
+<p>Typst does not wrap text around an image natively. External packages exist for this: the prototype must check whether they are good enough. If they are not, <code>left</code> and <code>right</code> become block images, with a warning. In the MVP, <code>left</code> and <code>right</code> are always block images.</p>
+<p>A section with spot art weighs more in the layout. If the section also has <code>@keep-together</code>, the layout treats it as a single block.</p>
+<h3 id="full-page-plates">Full-page plates<a class="anchor" href="#full-page-plates" aria-label="Link to this heading">#</a></h3>
+<p>A directive attaches the plate to its section.</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">dragon_rises</span><span class="t-punct"> | </span><span class="t-title">The dragon</span>
+<span class="t-directive">@plate</span> art/dragon.png <span class="t-str">&quot;The dragon rises from the water&quot;</span> bleed facing</code></pre>
+<div class="table"><table><thead><tr><th>Option</th><th>Effect</th></tr></thead><tbody><tr><td><code>bleed</code></td><td>The image runs past the trim edge. Without <code>bleed</code> the image stays inside the margins.</td></tr>
+<tr><td><code>facing</code></td><td>The plate goes on the page facing the section, on the same spread. This is the strongest constraint.</td></tr>
+<tr><td><code>near</code></td><td>The plate goes within N pages of the section (default; N is set in the metadata)</td></tr>
+<tr><td>Caption</td><td>The quoted text. The template adds the number: &quot;The dragon rises from the water (see 147)&quot;.</td></tr></tbody></table></div>
+<p>Three rules for print:</p>
+<ul>
+<li><strong>The caption always carries the section number.</strong> In a shuffled book the plate lands between unrelated sections. The number tells the reader which section it belongs to.</li>
+<li><strong>The position of a plate is part of the layout loop.</strong> The cost counts plates far from their section and blank pages. For a <code>facing</code> plate, the numbering can move the section itself.</li>
+<li><strong>Blank pages get filled.</strong> If the layout leaves an empty page (because of a <code>@keep-together</code> section or a <code>facing</code> plate), it uses a filler image. Filler images are declared in the metadata.</li>
+</ul>
+<pre class="code"><code>---
+page: { size: a5, bleed: 3mm }
+plates: { near: 4 }
+fillers: [art/fill-1.png, art/fill-2.png, art/fill-3.png]
+---</code></pre>
+<p>In the MVP a plate is a float: Typst puts it on the next page with room for it, so the text goes on around it without a blank half page. <code>facing</code> and fillers are not supported yet.</p>
+<p><strong>In the web player.</strong> Spot art appears inside the text. A plate appears large when the reader enters its section. Filler images do not appear.</p>
+<p><strong>Outside sections.</strong> The cover, the frontispiece and the images in the rules go in the front matter of the book, outside the shuffle. Their markup comes with the front matter, in a later version.</p>
+<h2 id="9-combat-and-plugins">9. Combat and plugins<a class="anchor" href="#9-combat-and-plugins" aria-label="Link to this heading">#</a></h2>
+<p>In the MVP, combat is a duel built into the core. It is written against the same contract as plugins, so after the MVP it becomes the first plugin without a change to the book format. Other mechanics will come as plugins, declared in the metadata (<code>plugins: [...]</code>).</p>
+<pre class="code turn"><code><span class="t-fence">:::</span> <span class="t-fence">duel</span>
+enemy  <span class="t-str">&quot;Orc&quot;</span>     SKILL 7  STAMINA 8
+enemy  <span class="t-str">&quot;Goblin&quot;</span>  SKILL 5  STAMINA 4
+win    <span class="t-arrow">-&gt;</span> <span class="t-target">orc_defeated</span>
+flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
+<span class="t-fence">:::</span></code></pre>
+<h3 id="the-plugin-contract">The plugin contract<a class="anchor" href="#the-plugin-contract" aria-label="Link to this heading">#</a></h3>
+<p>A plugin must supply four parts. If one is missing, the compiler rejects the plugin (E006).</p>
+<div class="table"><table><thead><tr><th>Part</th><th>What it does</th><th>Format</th></tr></thead><tbody><tr><td>Schema</td><td>Accepted parameters and their types</td><td>JSON Schema</td></tr>
+<tr><td>Print rendering</td><td>The block in the book, with the instructions for the reader</td><td>Typst function</td></tr>
+<tr><td>Execution</td><td>How it plays out in the web player, with dice</td><td>TypeScript function</td></tr>
+<tr><td>Validator contract</td><td>All possible exits, the effects on the state, the probabilities (exact or estimated)</td><td>Pure TypeScript function</td></tr></tbody></table></div>
+<p>The validator contract is the critical part. Without it the validator cannot know where a combat leads, and state analysis stops there.</p>
+<h3 id="the-duel-in-the-mvp">The duel in the MVP<a class="anchor" href="#the-duel-in-the-mvp" aria-label="Link to this heading">#</a></h3>
+<p>Stat names are not hard-coded: the metadata says which stats the duel uses.</p>
+<pre class="code"><code>duel: { attack: SKILL, health: STAMINA, damage: 2, flee_cost: 2 }</code></pre>
+<ol>
+<li>Enemies fight one at a time, in the order in which they are written.</li>
+<li>In each round the reader rolls 2d6 and adds their attack score. Then the reader rolls 2d6 for the enemy and adds the enemy&#39;s attack score.</li>
+<li>The higher total wins the round, and the other side loses <code>damage</code> health points. On a tie, nobody loses points.</li>
+<li>The duel ends when the last enemy reaches 0 (exit <code>win</code>), or when the reader&#39;s health triggers the global death rule.</li>
+<li>With <code>flee N</code>, after N rounds (counted from the start of the duel, across enemies) the reader can flee. The reader loses <code>flee_cost</code> health points and goes to the given section.</li>
+</ol>
+<p><strong>Print:</strong> a table of enemies with names, scores and boxes to track health, followed by the instructions from the catalogue. <strong>Player:</strong> a round-by-round screen, with automatic or manual dice. <strong>Validator:</strong> the probability of winning is computed exactly, with a Markov chain over pairs of (reader health, enemy health). The report gives the probability for each duel at the minimum, average and maximum starting stats. A book with duels must have a global death rule on the health stat (E011).</p>
+<h2 id="10-validation">10. Validation<a class="anchor" href="#10-validation" aria-label="Link to this heading">#</a></h2>
+<p>The validator works at three levels. An error stops generation. A warning appears in the report but does not stop generation. An info message concerns the layout and comes after numbering.</p>
+<div class="table"><table><thead><tr><th>Code</th><th>Level</th><th>What it detects</th></tr></thead><tbody><tr><td>E000</td><td>Error</td><td>Syntax error: a line or block that does not match the grammar</td></tr>
+<tr><td>E001</td><td>Error</td><td>Reference to an id that does not exist</td></tr>
+<tr><td>E002</td><td>Error</td><td>Duplicate id (sections, or state elements)</td></tr>
+<tr><td>E003</td><td>Error</td><td>Undeclared state element</td></tr>
+<tr><td>E004</td><td>Error</td><td>Construct that cannot be printed (for example a <code>counter</code> without a range)</td></tr>
+<tr><td>E005</td><td>Error</td><td>Dice table with gaps or overlaps</td></tr>
+<tr><td>E006</td><td>Error</td><td>Plugin without a validator contract</td></tr>
+<tr><td>E007</td><td>Error</td><td>The number lock file contains an id that no longer exists</td></tr>
+<tr><td>E008</td><td>Error</td><td>Missing image file</td></tr>
+<tr><td>E009</td><td>Error</td><td>Invalid combination of exits: a roll or duel with other choices, an <code>@end</code> or <code>@front</code> section with exits, <code>else</code> not last or not after a conditional choice</td></tr>
+<tr><td>E010</td><td>Error</td><td>Type error: comparison on an item or codeword, numeric id used on its own, number on an item or codeword effect, missing number on a stat or counter effect, <code>lost</code> on something that is not an item, duel stats that do not match the <code>duel</code> metadata</td></tr>
+<tr><td>E011</td><td>Error</td><td>Duels without a global death rule on the health stat</td></tr>
+<tr><td>E012</td><td>Error</td><td>Format version (<code>turnto:</code>) newer than the compiler</td></tr>
+<tr><td>E013</td><td>Error</td><td>Misuse of generic sections: <code>return</code> outside a generic section, a generic section leading to another, a generic section with <code>@start</code>, <code>@fixed</code> or <code>@front</code>, or as the target of <code>[[id]]</code></td></tr>
+<tr><td>E014</td><td>Error</td><td>Numbering conflict: <code>@fixed</code> number out of range or used twice, or in conflict with the number lock file</td></tr>
+<tr><td>E015</td><td>Error</td><td>Metadata error (unknown key, missing required key, invalid value, unknown page size), or text before the first section</td></tr>
+<tr><td>E016</td><td>Error</td><td>No <code>@start</code> section, or more than one</td></tr>
+<tr><td>W101</td><td>Warning</td><td>Section not reachable from the start (<code>@decoy</code> sections excluded)</td></tr>
+<tr><td>W102</td><td>Warning</td><td>Section with no exits and no <code>@end</code></td></tr>
+<tr><td>W103</td><td>Warning</td><td>Impossible condition: no path reaches this point with the required state</td></tr>
+<tr><td>W104</td><td>Warning</td><td>Dead-end state: no ending can be reached from here (not reported for sections that already have W102)</td></tr>
+<tr><td>W105</td><td>Warning</td><td>Item or codeword that is set but never checked</td></tr>
+<tr><td>W106</td><td>Warning</td><td>Item or codeword that is checked but can never be obtained</td></tr>
+<tr><td>W107</td><td>Warning</td><td>Section reachable only through a <code>[[id]]</code> in the prose</td></tr>
+<tr><td>W108</td><td>Warning</td><td>Item lost with <code>lost</code> that becomes available again later</td></tr>
+<tr><td>W109</td><td>Warning</td><td>Section with only conditional choices and no <code>else</code></td></tr>
+<tr><td>W110</td><td>Warning</td><td><code>@generic</code> section that exceeds the copy threshold in print</td></tr>
+<tr><td>W111</td><td>Warning</td><td>Image below 300 dpi at its printed size</td></tr>
+<tr><td>W112</td><td>Warning</td><td><code>bleed</code> plate with an aspect ratio different from the page with bleed: it will be cropped</td></tr>
+<tr><td>W113</td><td>Warning</td><td>Spot art without alternative text (except <code>center</code> ornaments with empty text)</td></tr>
+<tr><td>W114</td><td>Warning</td><td>Farmable resource: a loop that increases a counter on every pass, with no decrease and no codeword guard in the loop (counters with a global rule are excluded, because the rule bounds them)</td></tr>
+<tr><td>W115</td><td>Warning</td><td>Effect that takes a <code>counter</code> or <code>stat</code> below its minimum in a reachable state (elements with a global rule that triggers at or below the minimum are excluded)</td></tr>
+<tr><td>W116</td><td>Warning</td><td>Condition the printed book cannot state: a conditional effect without text, or a global rule without text whose condition is not a single comparison with a number</td></tr>
+<tr><td>W117</td><td>Warning</td><td><code>[[id]]</code> reference to a section that exists only in one output, from a section that is in both</td></tr>
+<tr><td>I201</td><td>Info</td><td>Reference to a section with an adjacent number</td></tr>
+<tr><td>I202</td><td>Info</td><td>Section split across two pages</td></tr>
+<tr><td>I203</td><td>Info</td><td>A choice and its target are visible on the same spread</td></tr>
+<tr><td>I204</td><td>Info</td><td>Plate farther than <code>near</code> from its section, or <code>facing</code> not met</td></tr>
+<tr><td>I205</td><td>Info</td><td>Blank page left without a filler image</td></tr></tbody></table></div>
+<p><strong>Static analysis</strong> (all E codes, W101, W102, W105, W106, W107, W109 to W114). W105 and W106 look at every <code>+</code> effect, the <code>choose</code> list and every condition in the book. W114 follows the section graph, including <code>return</code> from generic sections. It needs only the section graph and the declarations, not the state. It is fast and runs on every save.</p>
+<p><strong>State exploration</strong> (W103, W104, W108, W115; after the MVP). The validator visits pairs of (section, state) starting from <code>@start</code>. Dice become branches with a probability. To avoid a state explosion, <code>stat</code> and <code>counter</code> values become abstract intervals (for example STAMINA &quot;0&quot;, &quot;1 to 4&quot;, &quot;5 or more&quot;), defined by the thresholds that the book actually checks. Above a configurable number of states, the validator falls back to simulations and says so in the report.</p>
+<p><strong>How the image checks measure.</strong> W111 and W112 use the page size and bleed from the metadata (default A5 with 3 mm bleed) and the margins of the <code>classic</code> template (15 mm on each side). Known page sizes: <code>a4</code>, <code>a5</code>, <code>a6</code>, <code>b5</code>, <code>letter</code>, <code>digest</code> (5.5 x 8.5 in), <code>6x9in</code>. Spot art prints at its <code>width</code>, as a percentage of the text column or as a length; an image without <code>width</code> takes the whole column. A plate with <code>bleed</code> covers the page plus bleed, so its resolution is measured on the side that needs more pixels. A plate without <code>bleed</code> fits inside the margins. W112 fires when the aspect ratio of a bleed plate differs from the page with bleed by more than 2%.</p>
+<p><strong>Simulations.</strong> The validator plays N games through the shared evaluator, a third with each choice policy:</p>
+<ul>
+<li><strong>random:</strong> picks any available choice, sometimes flees, keeps or leaves a new item at random;</li>
+<li><strong>cautious:</strong> prefers choices that lead to fewer losses and avoids endings other than victory, flees when health falls to a third, leaves new items when the inventory is full;</li>
+<li><strong>greedy:</strong> prefers choices that lead to more gains.</li>
+</ul>
+<p>The cautious and greedy policies pick at random one time in five, so they do not loop forever. A game that takes more than 1000 section entries counts as stuck. The report gives, for each policy, the share of victories, deaths, other endings and stuck games, and the average length of the games that ended; then the most frequent endings, the most and least visited sections, and the exact duel odds. In the MVP, simulations also estimate the state warnings, marked as &quot;probable&quot;:</p>
+<ul>
+<li><strong>W103</strong> when a conditional choice was never available in at least 20 visits;</li>
+<li><strong>W104</strong> when games got stuck in a loop that no available choice leaves, or in a section with no available exit; it is reported at the section where the reader entered the loop;</li>
+<li><strong>W108</strong> when a game obtained again an item it had lost with <code>lost</code>;</li>
+<li><strong>W115</strong> when an effect tried to go below the minimum.</li>
+</ul>
+<p><code>turnto check</code> runs <code>validate.check_runs</code> games (default 1500), so it stays fast. <code>turnto sim</code> runs <code>validate.sim_runs</code> games (default 10000), or the number given with <code>--runs</code>. Both use <code>build.seed</code>, so the same book gives the same report.</p>
+<h2 id="11-pipeline-and-stack">11. Pipeline and stack<a class="anchor" href="#11-pipeline-and-stack" aria-label="Link to this heading">#</a></h2>
+<p>The parser produces an intermediate representation (IR) in JSON. Everything else works on the IR, never on the text.</p>
+<pre class="mermaid">flowchart LR
+  src[&quot;.turn source&quot;] --&gt; parser[Parser] --&gt; ir[&quot;IR (JSON)&quot;] --&gt; val[Validator]
+  val -- &quot;no errors&quot; --&gt; num[Numbering]
+  num --&gt; typ[&quot;Typeset in Typst&quot;] --&gt; pdf[&quot;PDF and sheet&quot;]
+  typ -- &quot;measure pages, renumber&quot; --&gt; num
+  val -- &quot;no errors&quot; --&gt; rt[Web runtime] --&gt; html[Playable HTML]</pre>
+<p>The validator blocks the backends if it finds errors. Only the print backend has a loop: it renumbers until sections no longer split across pages, within an iteration limit.</p>
+<div class="table"><table><thead><tr><th>Component</th><th>Choice</th><th>Reason</th></tr></thead><tbody><tr><td>Language</td><td>TypeScript, on Node or Bun</td><td>One semantics for compiler, validator and player</td></tr>
+<tr><td>Parser</td><td>Hand-written, line by line</td><td>The format is simple. Precise errors with line and column.</td></tr>
+<tr><td>IR</td><td>JSON with a versioned schema</td><td>Stable contract between parser and backends, easy to test</td></tr>
+<tr><td>Numbering</td><td>Local search with constraints and a fixed seed</td><td>Fixed sections, minimum distance between references, repeatable results</td></tr>
+<tr><td>Print</td><td>Typst, with a <code>turnto</code> template package</td><td>Fast compilation. <code>typst query</code> reads the page of each section.</td></tr>
+<tr><td>Digital</td><td>A single HTML file with the runtime included</td><td>Works offline and can be distributed like a PDF</td></tr>
+<tr><td>Graph</td><td>DOT and Mermaid</td><td>Visual review of the structure</td></tr>
+<tr><td>Editor (after the MVP)</td><td>Language server, then an Obsidian plugin</td><td>Id completion and errors while writing</td></tr></tbody></table></div>
+<h3 id="the-layout-loop-after-the-mvp">The layout loop (after the MVP)<a class="anchor" href="#the-layout-loop-after-the-mvp" aria-label="Link to this heading">#</a></h3>
+<ol>
+<li>The numbering assigns numbers under the constraints (<code>@fixed</code>, minimum distance, jukebox shuffle).</li>
+<li>Typst compiles the book and marks the start and end of each section with metadata.</li>
+<li><code>typst query</code> returns the page of each marker.</li>
+<li>The cost counts sections split across two pages (I202) and targets visible on the same spread as their choice (I203).</li>
+<li>The numbering swaps the numbers of nearby sections and repeats, until it reaches the tolerance or the iteration limit. The report says where it stopped.</li>
+</ol>
+<h3 id="numbering">Numbering<a class="anchor" href="#numbering" aria-label="Link to this heading">#</a></h3>
+<p><strong>Section count.</strong> The total number of sections includes every generic copy, every <code>@decoy</code> section and every ending. <code>@front</code> sections have no number.</p>
+<p><strong>Order of assignment.</strong> Locked numbers come first, then <code>@fixed</code> numbers. The <code>@start</code> section takes number 1 if it has no other number and 1 is still free. If the book has exactly one <code>@end victory</code> section, it takes the last printed number, as in classic gamebooks, unless it has another number; with several victory endings, the author places them with <code>@fixed</code>. The remaining sections take the free numbers, shuffled with <code>build.seed</code>; with <code>jukebox</code>, a local search then swaps them to avoid references between adjacent numbers, and <code>turnto build</code> reports the pairs it could not separate (I201).</p>
+<p><strong>Build map and lock file.</strong> Every build writes the map from ids to numbers it used, in <code>build/book.numbers.json</code>. This file is only a record: the next build is free to renumber. A copy of a generic section appears as <code>generic@caller</code>, for example <code>shrine@market</code>. When the book is ready for its first printing, <code>turnto lock</code> copies the map to a lock file next to the entry file, with the same name and the extension <code>.numbers.lock</code> (<code>book.turn</code> gives <code>book.numbers.lock</code>). From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with <code>turnto lock rename</code>. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.</p>
+<p><strong>Numbers shared between outputs.</strong> The PDF and the HTML version use the same numbers. Sections with <code>@only html</code> get numbers after the highest printed number, so the printed book has no gaps. Sections with <code>@only pdf</code> are numbered as usual and are simply missing from the HTML version. In each output, a choice whose target does not exist in that output is removed. If this leaves a section with no exits and no <code>@end</code>, the build fails with E009.</p>
+<p><strong>Filtered builds.</strong> <code>--only</code> and <code>--exclude</code> make partial builds by tag. <code>--demo</code> uses the sections tagged <code>demo</code>. Every exit or rule that leaves a filtered build leads to one generated ending, with the text set in <code>demo.ending</code> (for example an invitation to buy the full book), numbered after the last section. <code>@front</code> sections are always kept. A demo build keeps the numbers of the full book, with gaps, so a reader who later buys the book finds the same numbers. The validator checks the demo build as a book of its own.</p>
+<p><strong>Keeping sections together in the MVP.</strong> Without the layout loop, the <code>classic</code> template prints every <code>@keep-together</code> section, and every section shorter than a configurable number of lines, as an unbreakable Typst block. This avoids most split sections at the cost of some white space at the bottom of pages.</p>
+<h3 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this heading">#</a></h3>
+<pre class="code"><code>turnto check book.turn
+turnto build pdf book.turn
+turnto build pdf --demo book.turn
+turnto build html book.turn
+turnto graph book.turn
+turnto sim book.turn --runs 10000
+turnto lock
+turnto lock rename old_id new_id
+turnto import old.gamebook        # after the MVP</code></pre>
+<p>If a <code>turnto.toml</code> file is in the current folder, the source file argument is optional: its <code>book.entry</code> is used. An argument on the command line always wins.</p>
+<h2 id="12-contracts-between-components">12. Contracts between components<a class="anchor" href="#12-contracts-between-components" aria-label="Link to this heading">#</a></h2>
+<p>Four contracts let the components be developed and tested separately: the configuration, the IR, the template interface and the report.</p>
+<h3 id="configuration-turntotoml">Configuration: <code>turnto.toml</code><a class="anchor" href="#configuration-turntotoml" aria-label="Link to this heading">#</a></h3>
+<pre class="code"><code>[book]
+entry = &quot;book.turn&quot;
+
+[build]
+out = &quot;build/&quot;
+seed = 42
+template = &quot;classic&quot;
+
+[validate]
+check_runs = 1500
+sim_runs = 10000
+generic_copies = 5
+min_dpi = 300
+
+[player]
+unavailable_choices = &quot;hidden&quot;   # or &quot;disabled&quot;
+dice = &quot;auto&quot;                    # or &quot;manual&quot;
+undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
+<h3 id="ir-in-json">IR in JSON<a class="anchor" href="#ir-in-json" aria-label="Link to this heading">#</a></h3>
+<p>Every node carries its position in the source, for error messages. The JSON Schema lives in the repository and has the same version as the format.</p>
+<pre class="code"><code>{
+  &quot;turnto&quot;: &quot;0.1&quot;,
+  &quot;meta&quot;: { &quot;title&quot;: &quot;...&quot;, &quot;lang&quot;: &quot;en&quot;, &quot;duel&quot;: { &quot;...&quot;: &quot;...&quot; } },
+  &quot;state&quot;: [ { &quot;id&quot;: &quot;rope&quot;, &quot;type&quot;: &quot;item&quot;, &quot;label&quot;: &quot;the rope&quot; } ],
+  &quot;rules&quot;: [ { &quot;cond&quot;: { &quot;...&quot;: &quot;...&quot; }, &quot;target&quot;: &quot;drowned&quot; } ],
+  &quot;sections&quot;: [ {
+    &quot;id&quot;: &quot;ford&quot;, &quot;title&quot;: null,
+    &quot;directives&quot;: { &quot;start&quot;: false, &quot;end&quot;: null, &quot;generic&quot;: false, &quot;front&quot;: false, &quot;tags&quot;: [] },
+    &quot;effects&quot;: [ { &quot;op&quot;: &quot;+&quot;, &quot;id&quot;: &quot;WET&quot;, &quot;cond&quot;: null, &quot;text&quot;: null, &quot;pos&quot;: 0 } ],
+    &quot;body&quot;: [ { &quot;type&quot;: &quot;paragraph&quot;, &quot;inlines&quot;: [] } ],
+    &quot;exit&quot;: { &quot;type&quot;: &quot;roll&quot;, &quot;dice&quot;: &quot;2d6&quot;, &quot;test&quot;: { &quot;...&quot;: &quot;...&quot; },
+              &quot;branches&quot;: [ { &quot;when&quot;: &quot;pass&quot;, &quot;target&quot;: &quot;far_bank&quot; } ] },
+    &quot;src&quot;: { &quot;file&quot;: &quot;book.turn&quot;, &quot;line&quot;: 52 }
+  } ]
+}</code></pre>
+<p><code>exit</code> has one of four types: <code>choices</code> (a list of choices, with <code>else</code>), <code>roll</code>, <code>duel</code>, <code>end</code>. It is <code>null</code> for a section with no exits and no <code>@end</code> (W102) and for <code>@front</code> sections. The IR keeps generic sections as they are written, with <code>return</code> as a target: the print backend makes the copies. Section numbers are not part of the IR; they come from the numbering step.</p>
+<h3 id="typst-template-interface">Typst template interface<a class="anchor" href="#typst-template-interface" aria-label="Link to this heading">#</a></h3>
+<p>The compiler writes a <code>.typ</code> file that calls only these functions, with every sentence already written in the language of the book. A template is a Typst file that implements all of them; <code>turnto build pdf</code> copies <code>templates/classic/lib.typ</code> into <code>build/_turnto/</code> and compiles with the folder of the book as the Typst root.</p>
+<div class="table"><table><thead><tr><th>Function</th><th>What it prints</th></tr></thead><tbody><tr><td><code>book(title, author, lang, width, height, bleed, margin, body)</code></td><td>Page size with bleed, margins, fonts, page numbers</td></tr>
+<tr><td><code>title-page(title, author)</code></td><td>The title page</td></tr>
+<tr><td><code>front(title, body)</code></td><td>An unnumbered <code>@front</code> section</td></tr>
+<tr><td><code>rules(title, body)</code></td><td>The rules generated from the declarations: starting scores, inventory, initial choice, global rules, duel rules, first section</td></tr>
+<tr><td><code>sheet(...)</code></td><td>Character sheet: stats with initial and current boxes, counters, inventory lines, codeword grid, notes</td></tr>
+<tr><td><code>sections-start()</code></td><td>The break before section 1</td></tr>
+<tr><td><code>section(n, keep, body)</code></td><td>A numbered section; <code>keep</code> makes it an unbreakable block</td></tr>
+<tr><td><code>effect(body)</code></td><td>One effect, already as a sentence</td></tr>
+<tr><td><code>choice(body)</code></td><td>A choice</td></tr>
+<tr><td><code>roll(body)</code>, <code>roll-table(rows)</code></td><td>A roll with a test, or a dice table</td></tr>
+<tr><td><code>duel(headers, enemies, body)</code></td><td>Enemy table with boxes to track health, and the exits of the duel</td></tr>
+<tr><td><code>spot(path, width, position, alt)</code></td><td>Spot art</td></tr>
+<tr><td><code>plate(path, caption, bleed, ...)</code></td><td>Full-page plate</td></tr>
+<tr><td><code>ending(body)</code></td><td>The closing line of an ending section</td></tr>
+<tr><td><code>marker(id, edge)</code></td><td>Invisible start and end marker of a section, with its page, for <code>typst query</code></td></tr></tbody></table></div>
+<p><strong>Keeping sections together.</strong> The <code>classic</code> template keeps every <code>@keep-together</code> section, and every section shorter than about a third of an A5 page, as an unbreakable block. After compiling, <code>turnto build pdf</code> reads the markers with <code>typst query</code> and lists the sections that still run across two pages (I202).</p>
+<p><strong>Typst.</strong> <code>turnto build pdf</code> needs Typst 0.13 or later. It runs <code>typst</code> from the path, or the program named in the <code>TURNTO_TYPST</code> environment variable.</p>
+<h3 id="report">Report<a class="anchor" href="#report" aria-label="Link to this heading">#</a></h3>
+<p><code>turnto check</code> prints readable text, or JSON with <code>--format json</code>: a list of objects with <code>code</code>, <code>level</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>col</code>, <code>section</code>. Exit codes: 0 no errors, 1 errors, 2 warnings with <code>--strict</code>.</p>
+<h2 id="13-web-player">13. Web player<a class="anchor" href="#13-web-player" aria-label="Link to this heading">#</a></h2>
+<p>The player is a single HTML file, with no external dependencies, that works offline: <code>turnto build html</code> writes it to <code>build/</code>, with the book, the section numbers, the images (embedded) and the player code. The player runs the same evaluator as the validator and the simulations, and prints every generated sentence from the same message catalogue as the PDF.</p>
+<ul>
+<li><strong>Navigation</strong> between sections, with the text and the available choices.</li>
+<li><strong>Character sheet</strong> always visible: stats, counters, inventory, codewords.</li>
+<li><strong>Dice</strong>, automatic or manual, as set in <code>turnto.toml</code>.</li>
+<li><strong>Saving</strong>, automatic in the browser, with export and import of the game as JSON.</li>
+<li><strong>Undo</strong> of the last step: in debug mode only, or always.</li>
+<li><strong>Debug mode:</strong> full state, jump to a section, edit the state, ids shown next to numbers. It opens with the Debug button, or with <code>#debug</code> at the end of the address.</li>
+<li><strong>Duel</strong> round by round, and <strong>plates</strong> shown on entering their section.</li>
+<li><strong>References</strong> <code>[[id]]</code> as clickable links. A reference opens the section in a separate view, to read it, without moving the reader.</li>
+<li><strong>Effects</strong> applied on entering a section appear as sentences below its text.</li>
+<li><strong>Accessibility:</strong> alternative text for images, keyboard navigation, light and dark themes.</li>
+</ul>
+<h2 id="14-mvp-acceptance-criteria">14. MVP acceptance criteria<a class="anchor" href="#14-mvp-acceptance-criteria" aria-label="Link to this heading">#</a></h2>
+<p>All criteria were met by Turnto 0.1.0. Times measured with the built CLI on a cloud Linux machine, with Node 22 and Typst 0.15.1.</p>
+<ul>
+<li><input checked="" disabled="" type="checkbox"> The test book (<a href="https://github.com/zeruhur/turnto/blob/main/tests/books/salt-road"><code>tests/books/salt-road</code></a>) compiles to PDF and HTML with no errors.</li>
+<li><input checked="" disabled="" type="checkbox"> The report on the test book matches <a href="https://github.com/zeruhur/turnto/blob/main/tests/books/salt-road/expected.json"><code>expected.json</code></a>: every planted warning, with the correct code, and no others.</li>
+<li><input checked="" disabled="" type="checkbox"> Each file in <a href="https://github.com/zeruhur/turnto/blob/main/tests/fixtures/errors"><code>tests/fixtures/errors</code></a> produces exactly the error named in its <code>% expect:</code> line.</li>
+<li><input checked="" disabled="" type="checkbox"> The same source and the same seed give the same numbers and the same printed text.</li>
+<li><input checked="" disabled="" type="checkbox"> With a lock file, adding sections does not change the locked numbers.</li>
+<li><input checked="" disabled="" type="checkbox"> Simulations and the exact calculation give the same probability of winning a duel, within statistical tolerance (20,000 games).</li>
+<li><input checked="" disabled="" type="checkbox"> The player and the validator give the same result for the same dice sequences (tests with recorded sequences).</li>
+<li><input checked="" disabled="" type="checkbox"> The gamebookformat examples, rewritten by hand in Turnto (<a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat"><code>examples/gamebookformat</code></a>), compile.</li>
+<li><input checked="" disabled="" type="checkbox"> For a 400-section book (<a href="https://github.com/zeruhur/turnto/blob/main/tests/books/large"><code>tests/books/large</code></a>), <code>turnto check</code> takes 0.5 seconds (with 1,500 simulated games), <code>turnto build html</code> 0.2 seconds and <code>turnto build pdf</code> 1.1 seconds.</li>
+</ul>
+<h2 id="15-complete-example">15. Complete example<a class="anchor" href="#15-complete-example" aria-label="Link to this heading">#</a></h2>
+<p>A ten-section book that uses most of the v0.1 constructs. It contains three deliberate defects, to show the validator at work. The source is also in <a href="https://github.com/zeruhur/turnto/blob/main/examples/varno.turn"><code>examples/varno.turn</code></a>.</p>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> The Bridge over the Varno
+<span class="t-key">lang</span><span class="t-punct">:</span> en
+<span class="t-key">shuffle</span><span class="t-punct">:</span> jukebox
+<span class="t-punct">---</span>
+
+<span class="t-fence">:::</span> <span class="t-fence">state</span>
+<span class="t-keyword">stat</span>      <span class="t-name">SKILL</span>    <span class="t-str">&quot;SKILL&quot;</span>      <span class="t-dice">1d6+6</span>
+<span class="t-keyword">stat</span>      <span class="t-name">STAMINA</span>  <span class="t-str">&quot;STAMINA&quot;</span>    <span class="t-dice">2d6+12</span>
+<span class="t-keyword">counter</span>   <span class="t-name">gold</span>     <span class="t-str">&quot;gold piece&quot;</span> <span class="t-str">&quot;gold pieces&quot;</span>  0..50  start 5
+<span class="t-keyword">item</span>      <span class="t-name">rope</span>     <span class="t-str">&quot;the rope&quot;</span>
+<span class="t-keyword">item</span>      <span class="t-name">lantern</span>  <span class="t-str">&quot;the lantern&quot;</span>
+<span class="t-keyword">codeword</span>  <span class="t-name">WET</span>
+<span class="t-keyword">rule</span>      <span class="t-name">STAMINA</span> <span class="t-op">&lt;=</span> 0 <span class="t-arrow">-&gt;</span> <span class="t-target">drowned</span>
+<span class="t-fence">:::</span>
+
+<span class="t-hash">#</span> <span class="t-section">road</span><span class="t-punct"> | </span><span class="t-title">The road</span>
+<span class="t-directive">@start</span>
+The road runs down to the Varno. An abandoned rope lies by the wayside.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">take_rope</span> <span class="t-str">&quot;If you want to take the rope&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">broken_bridge</span> <span class="t-str">&quot;If you want to go on&quot;</span>
+
+<span class="t-hash">#</span> <span class="t-section">take_rope</span>
+<span class="t-effect">+</span> rope
+The rope is old, but it holds.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">broken_bridge</span>
+
+<span class="t-hash">#</span> <span class="t-section">broken_bridge</span><span class="t-punct"> | </span><span class="t-title">The broken bridge</span>
+The bridge has collapsed. The river roars below you.
+A ferryman waits on the far bank.
+
+<span class="t-cond">?</span> rope <span class="t-arrow">-&gt;</span> <span class="t-target">climb</span> <span class="t-str">&quot;If you have a rope&quot;</span>
+<span class="t-cond">?</span> lantern <span class="t-arrow">-&gt;</span> <span class="t-target">cave</span> <span class="t-str">&quot;If you have a lantern&quot;</span>
+<span class="t-cond">?</span> gold <span class="t-op">&gt;=</span> 5 <span class="t-arrow">-&gt;</span> <span class="t-target">ferry</span> <span class="t-str">&quot;If you want to pay the ferryman&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">ford</span> <span class="t-str">&quot;If you want to wade across the river&quot;</span>
+
+<span class="t-hash">#</span> <span class="t-section">climb</span>
+You tie the rope to a pier and climb down the rocks.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">far_bank</span>
+
+<span class="t-hash">#</span> <span class="t-section">cave</span>
+<span class="t-directive">@end</span> other
+A cave opens beneath the bridge.
+
+<span class="t-hash">#</span> <span class="t-section">ford</span>
+<span class="t-effect">+</span> WET
+<span class="t-keyword">!</span> roll <span class="t-dice">2d6</span> <span class="t-op">&lt;=</span> SKILL
+  <span class="t-keyword">pass</span> <span class="t-arrow">-&gt;</span> <span class="t-target">far_bank</span>
+  <span class="t-keyword">fail</span> <span class="t-arrow">-&gt;</span> <span class="t-target">current</span>
+
+<span class="t-hash">#</span> <span class="t-section">current</span>
+<span class="t-effect">-</span> STAMINA 4
+The current throws you against the rocks.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">ford</span> <span class="t-str">&quot;If you want to try again&quot;</span>
+
+<span class="t-hash">#</span> <span class="t-section">ferry</span>
+<span class="t-effect">-</span> gold 5
+The ferryman takes the coins without a word.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">far_bank</span>
+
+<span class="t-hash">#</span> <span class="t-section">far_bank</span><span class="t-punct"> | </span><span class="t-title">The far bank</span>
+<span class="t-directive">@end</span> victory
+You are across.
+
+<span class="t-hash">#</span> <span class="t-section">drowned</span>
+<span class="t-directive">@end</span> death
+The Varno closes over you.</code></pre>
+<p><strong>What the validator reports</strong></p>
+<pre class="code"><code>$ turnto check varno.turn
+W106  varno.turn:13:1  item 'lantern' is checked, but nothing in the book gives it
+W105  varno.turn:14:1  codeword 'WET' can be obtained, but no condition ever checks it
+W103  varno.turn:36:1 [broken_bridge]  the condition of this choice was never true in 1500 visits (probable)
+SIM   500 games, random policy: victory 100.0%, death 0.0%, other 0.0%, stuck 0.0%, average length 4.7
+SIM   500 games, cautious policy: victory 100.0%, death 0.0%, other 0.0%, stuck 0.0%, average length 5.0
+SIM   500 games, greedy policy: victory 99.4%, death 0.6%, other 0.0%, stuck 0.0%, average length 5.3
+ENDS  far_bank 1497, drowned 3
+MOST  road 1500, broken_bridge 1500, far_bank 1497, take_rope 1156, ford 865
+LEAST cave 0, drowned 3, current 170, ferry 269, climb 533
+10 sections, 0 errors, 3 warnings</code></pre>
+<p>The lantern cannot be found anywhere, so the cave cannot be reached: the static analysis proves it (W106), and the simulations confirm that the choice never opens (W103). The codeword WET serves no purpose (W105). The book is otherwise easy: almost every game ends in victory, and the cave is never visited.</p>
+<h2 id="16-decisions-and-open-questions">16. Decisions and open questions<a class="anchor" href="#16-decisions-and-open-questions" aria-label="Link to this heading">#</a></h2>
+<h3 id="decisions">Decisions<a class="anchor" href="#decisions" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li><strong>Name:</strong> Turnto, file extension <code>.turn</code>, command <code>turnto</code>. An abandoned repository with the same name exists on GitHub, and TurnTo Networks uses the name in e-commerce: a legal check is needed before registering a trademark.</li>
+<li><strong>Licences:</strong> MIT for all software (compiler, runtime, templates). CC BY-SA 4.0 for the documentation. CC0 for code examples, example books and starter files, because they get copied into other people&#39;s books.</li>
+<li><strong>Language and print engine:</strong> TypeScript and Typst.</li>
+<li><strong>Conditional text in prose:</strong> not allowed.</li>
+<li><strong>Reader memory</strong> (&quot;if you have been here before&quot;): always through an explicit codeword.</li>
+<li><strong>Unavailable choices in the player:</strong> hidden or disabled, set in <code>turnto.toml</code>.</li>
+<li><strong>Effects and conditions:</strong> no type keyword, one namespace for the state.</li>
+<li><strong>Combat in the MVP:</strong> a duel in the core, built on the plugin contract.</li>
+<li><strong><code>[[id]]</code> references in the player:</strong> clickable links.</li>
+<li><strong>Printed conditions:</strong> a conditional effect carries a text for its condition, and so does a global rule that is not a single comparison with a number (W116 when missing).</li>
+</ul>
+<h3 id="open-questions-after-the-mvp">Open questions (after the MVP)<a class="anchor" href="#open-questions-after-the-mvp" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li><strong>External plugins.</strong> Proposal: a plugin is code that runs without isolation, like an npm package, and the documentation says to install only trusted plugins. A contract can be estimated: in that case the validator marks the warnings that depend on the plugin as &quot;probable&quot;.</li>
+<li><strong>Convergence of the layout loop.</strong> Proposal: no split sections, except those longer than one page. The loop stops after 200 iterations, or after 20 iterations without improvement. The values will be tuned on the test book.</li>
+</ul>
+<h3 id="next-steps">Next steps<a class="anchor" href="#next-steps" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li><input checked="" disabled="" type="checkbox"> Review and freeze the v0.1 specification, grammar included</li>
+<li><input checked="" disabled="" type="checkbox"> Write the test book by hand, with duels and planted defects</li>
+<li><input checked="" disabled="" type="checkbox"> Rewrite the gamebookformat examples in Turnto, as a test corpus</li>
+<li><input checked="" disabled="" type="checkbox"> Publish the JSON Schema of the IR (<a href="https://github.com/zeruhur/turnto/blob/main/schema/ir-0.1.schema.json"><code>schema/ir-0.1.schema.json</code></a>)</li>
+<li><input checked="" disabled="" type="checkbox"> Parser and IR</li>
+<li><input checked="" disabled="" type="checkbox"> Static analysis</li>
+<li><input checked="" disabled="" type="checkbox"> Shared evaluator (effects, conditions, dice, duel), with a terminal player (<code>turnto play</code>) for playtesting</li>
+<li><input checked="" disabled="" type="checkbox"> Numbering, lock file and HTML player</li>
+<li><input checked="" disabled="" type="checkbox"> <code>classic</code> Typst template and PDF output</li>
+<li><input checked="" disabled="" type="checkbox"> Exact duel calculation</li>
+<li><input checked="" disabled="" type="checkbox"> Simulations</li>
+<li><input checked="" disabled="" type="checkbox"> Check the acceptance criteria</li>
+</ul>
+<h2 id="appendix-grammar">Appendix: grammar<a class="anchor" href="#appendix-grammar" aria-label="Link to this heading">#</a></h2>
+<p>The grammar is in EBNF. Files are UTF-8, with LF or CRLF line endings. Keywords and ids are case-sensitive.</p>
+<pre class="code"><code>file        = [ front ] [ state ] { section | include } ;
+front       = &quot;---&quot; NL { yaml-line } &quot;---&quot; NL ;              (* YAML *)
+state       = &quot;:::&quot; &quot;state&quot; NL { [ decl ] NL } &quot;:::&quot; NL ;
+include     = &quot;@include&quot; PATH NL ;
+
+decl        = stat | counter | item | codeword | inventory | choose | rule ;
+stat        = &quot;stat&quot; ID STRING ( DICE | INT ) [ &quot;min&quot; INT ] [ &quot;max&quot; ( INT | &quot;none&quot; ) ] ;
+counter     = &quot;counter&quot; ID STRING STRING INT &quot;..&quot; INT [ &quot;start&quot; INT ] ;
+item        = &quot;item&quot; ID STRING ;
+codeword    = &quot;codeword&quot; ID ;
+inventory   = &quot;inventory&quot; &quot;max&quot; INT ;
+choose      = &quot;choose&quot; INT &quot;of&quot; &quot;[&quot; ID { &quot;,&quot; ID } &quot;]&quot; ;
+rule        = &quot;rule&quot; cond &quot;-&gt;&quot; ID [ STRING ] ;
+
+section     = header NL { directive NL } { line } ;
+header      = &quot;#&quot; SP ID [ &quot;|&quot; TEXT ] ;
+directive   = &quot;@&quot; NAME { ARG } ;
+line        = instruction NL | roll | block | comment NL | prose NL | NL ;
+
+instruction = [ &quot;?&quot; cond ] ( choice | effect ) | else ;
+choice      = &quot;-&gt;&quot; ( ID | &quot;return&quot; ) [ STRING ] ;
+else        = &quot;else&quot; &quot;-&gt;&quot; ID [ STRING ] ;
+effect      = ( &quot;+&quot; | &quot;-&quot; ) ID [ INT ] [ &quot;lost&quot; ] [ STRING ] ;    (* the text only after &quot;?&quot; *)
+
+roll        = &quot;!&quot; &quot;roll&quot; DICE [ cmp operand ] NL branch { branch } ;
+branch      = INDENT ( &quot;pass&quot; | &quot;fail&quot; | INT [ &quot;-&quot; INT ] ) &quot;-&gt;&quot; ID NL ;
+
+block       = &quot;:::&quot; NAME NL { TEXT NL } &quot;:::&quot; NL ;          (* duel; plugins after the MVP *)
+duel-line   = &quot;enemy&quot; STRING ID INT ID INT
+            | &quot;win&quot; &quot;-&gt;&quot; ID
+            | &quot;flee&quot; INT &quot;-&gt;&quot; ID ;
+
+cond        = and { &quot;or&quot; and } ;
+and         = unary { &quot;and&quot; unary } ;
+unary       = &quot;not&quot; unary | &quot;(&quot; cond &quot;)&quot; | atom ;
+atom        = ID [ cmp operand ] ;
+cmp         = &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;=&quot; | &quot;&gt;=&quot; | &quot;&gt;&quot; ;
+operand     = INT | ID ;
+
+image       = &quot;![&quot; TEXT &quot;](&quot; PATH &quot;)&quot; [ &quot;{&quot; &quot;spot&quot; ALIGN { ATTR } &quot;}&quot; ] ;
+ref         = &quot;[[&quot; ID &quot;]]&quot; ;
+
+DICE        = INT &quot;d&quot; INT [ ( &quot;+&quot; | &quot;-&quot; ) INT ] ;
+ID          = LETTER { LETTER | DIGIT | &quot;_&quot; } ;
+STRING      = '&quot;' { CHAR | '\&quot;' } '&quot;' ;
+comment     = &quot;%&quot; TEXT ;
+
+(* Terminals *)
+INT         = DIGIT { DIGIT } ;
+LETTER      = &quot;A&quot;..&quot;Z&quot; | &quot;a&quot;..&quot;z&quot; ;
+NAME        = LETTER { LETTER | DIGIT | &quot;-&quot; } ;           (* directive and block names *)
+ARG         = WORD | STRING ;                             (* directive arguments *)
+WORD        = non-space character { non-space character } ;
+PATH        = WORD ;                                       (* relative to the source file *)
+ALIGN       = &quot;left&quot; | &quot;right&quot; | &quot;center&quot; ;
+ATTR        = NAME &quot;=&quot; WORD ;                              (* for example width=35% *)
+TEXT        = any characters up to the end of the line ;
+SP          = one or more spaces ;
+INDENT      = two or more spaces, or a tab ;
+NL          = line ending ;</code></pre>
+<h3 id="lexical-rules">Lexical rules<a class="anchor" href="#lexical-rules" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li>A line is classified by its first non-space character. <code>#</code> followed by a space opens a section. <code>@</code> is a directive, allowed only immediately after the header (or <code>@include</code> between sections). <code>-&gt;</code>, <code>?</code>, <code>+</code>, <code>-</code>, <code>!</code> and <code>else</code> open an instruction. <code>:::</code> opens a block. <code>%</code> is a comment. Every other line is prose.</li>
+<li>An indented line immediately below <code>!</code> is a branch of the roll. <code>pass</code> and <code>fail</code> branches require a test; range branches require no test.</li>
+<li>A backslash at the start of a line (<code>\</code>) forces prose. Use it for a sentence that starts with a reserved character.</li>
+<li><code>%</code> is a comment only at the start of a line. Inside prose it is an ordinary character (&quot;35%&quot;).</li>
+<li>A line that starts with <code>+</code> or <code>-</code> is an effect only if it matches <code>effect</code> exactly. Otherwise it is prose (see &quot;Effects and prose&quot; in <a href="#5-instructions">section 5</a>). Bulleted lists in prose use <code>*</code>.</li>
+<li>Comment lines are allowed anywhere, including before the metadata, inside the state block and inside blocks.</li>
+<li>Sections and state elements have separate namespaces. All state elements share one namespace.</li>
+<li>Type checking (E010) runs after parsing: an <code>atom</code> without a comparison must be an <code>item</code> or a <code>codeword</code>; an <code>atom</code> with a comparison must be a <code>stat</code> or a <code>counter</code>.</li>
+</ul>
+
+  </article>
+</div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
+</main>
+<footer class="colophon">
+  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
+</footer>
+</body>
+</html>

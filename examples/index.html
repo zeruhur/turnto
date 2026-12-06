@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples | Turnto</title>
+<meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="wordmark" href="../">Turnto</a>
+  <nav aria-label="Main">
+    <a href="../manual/">Manual</a>
+    <a href="../spec/">Specification</a>
+    <a href="../examples/" aria-current="page">Examples</a>
+    <a href="../changelog/">Changelog</a>
+    <a href="https://github.com/zeruhur/turnto">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<div class="narrow prose">
+  <h1>Examples</h1>
+  <p>Every book here was built from its source by Turnto 0.1.1. The web version is a single HTML file: save it and it plays offline. The PDF is the printed book, with its rules and character sheet.</p>
+  <ul class="shelf">
+  <li>
+    <h3><a href="../salt-road/">The Salt Road</a></h3>
+    <p class="facts">37 numbered sections, 15 warnings</p>
+    <p>The test book of the MVP. A salt caravan, a witch, a bridge, wolves and a duel with a bandit chief. It uses almost every construct of the format, and fifteen problems are planted in it on purpose, so the checker has something to find.</p>
+    <p class="links"><a href="../salt-road/">Play in the browser</a> <a href="../salt-road/salt-road.pdf">Printed book (PDF)</a> <a href="../salt-road/salt-road.turn" download>Source</a></p>
+  </li>
+  <li>
+    <h3><a href="../varno/">The Bridge over the Varno</a></h3>
+    <p class="facts">10 numbered sections, 3 warnings</p>
+    <p>Ten sections and a river to cross. The example of the specification: short enough to read in one sitting, with three deliberate defects.</p>
+    <p class="links"><a href="../varno/">Play in the browser</a> <a href="../varno/varno.pdf">Printed book (PDF)</a> <a href="../varno/varno.turn" download>Source</a></p>
+  </li>
+  <li>
+    <h3><a href="../long-road/">The Long Road</a></h3>
+    <p class="facts">400 numbered sections, no warnings</p>
+    <p>Four hundred sections made by a generator, to test the compiler at the size of a real gamebook. It has no warnings, and the victory is at 400.</p>
+    <p class="links"><a href="../long-road/">Play in the browser</a> <a href="../long-road/long-road.pdf">Printed book (PDF)</a> <a href="../long-road/large.turn" download>Source</a></p>
+  </li>
+</ul>
+  <h2 id="gamebookformat">The gamebookformat examples</h2>
+  <p>Turnto takes several ideas from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson. Its examples, rewritten in Turnto, are part of the test corpus. They are small, and each one shows one feature.</p>
+  <ul class="plain">
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/bgg.turn"><code>bgg.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/codewords.turn"><code>codewords.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/counters.turn"><code>counters.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/format.turn"><code>format.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/items.turn"><code>items.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/references.turn"><code>references.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/trade.turn"><code>trade.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/unreachable.turn"><code>unreachable.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/withdemo.turn"><code>withdemo.turn</code></a></li>
+  </ul>
+  <p>All the example books are dedicated to the public domain under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>: copy from them freely.</p>
+</div>
+</main>
+<footer class="colophon">
+  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
+</footer>
+</body>
+</html>

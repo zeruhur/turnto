@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog | Turnto</title>
+<meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="wordmark" href="../">Turnto</a>
+  <nav aria-label="Main">
+    <a href="../manual/">Manual</a>
+    <a href="../spec/">Specification</a>
+    <a href="../examples/">Examples</a>
+    <a href="../changelog/" aria-current="page">Changelog</a>
+    <a href="https://github.com/zeruhur/turnto">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<div class="doc">
+  <nav class="toc" aria-label="On this page">
+    <details open>
+      <summary>Contents</summary>
+      <ol><li><a href="#011---2026-12-06">0.1.1 - 2026-12-06</a></li>
+<li><a href="#010---2026-12-05">0.1.0 - 2026-12-05</a></li></ol>
+    </details>
+    <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/CHANGELOG.md">Source on GitHub</a></p>
+  </nav>
+  <article class="prose">
+    
+    <h1 id="changelog">Changelog</h1>
+<p>All notable changes to Turnto are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the tool follows <a href="https://semver.org/">Semantic Versioning</a>. See <a href="../manual/#versioning">Versioning</a> for how the tool version and the format version relate.</p>
+<h2 id="011---2026-12-06"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.1.1">0.1.1</a> - 2026-12-06<a class="anchor" href="#011---2026-12-06" aria-label="Link to this heading">#</a></h2>
+<h3 id="changed">Changed<a class="anchor" href="#changed" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li>A release now starts when a version bump reaches <code>main</code>: the release workflow creates the tag and publishes the release. A tag pushed by hand still works.</li>
+</ul>
+<h3 id="fixed">Fixed<a class="anchor" href="#fixed" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li>The npm package now contains the <code>templates</code> folder. Without it, <code>turnto build pdf</code> failed after <code>npm install -g</code>.</li>
+</ul>
+<h2 id="010---2026-12-05"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.1.0">0.1.0</a> - 2026-12-05<a class="anchor" href="#010---2026-12-05" aria-label="Link to this heading">#</a></h2>
+<p>The MVP: one Turnto source gives a printable PDF and a playable HTML file, with validation and simulations. Format version 0.1.</p>
+<h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li><strong>Markup</strong> (format 0.1): metadata, typed state (stats, counters, items, codewords, inventory limit, initial choice, global rules), sections with directives (<code>@start</code>, <code>@end</code>, <code>@fixed</code>, <code>@generic</code>, <code>@front</code>, <code>@decoy</code>, <code>@only</code>, <code>@tag</code>, <code>@keep-together</code>, <code>@plate</code>), choices, conditions, <code>else</code>, effects with optional condition text, <code>lost</code>, rolls with tests and dice tables, duels with flee, spot art, <code>[[id]]</code> references, <code>@include</code>.</li>
+<li><strong>Parser and IR</strong>, with a JSON Schema of the IR (<code>schema/ir-0.1.schema.json</code>).</li>
+<li><strong>Static analysis</strong>: 17 errors (E000 to E016) and 13 certain warnings, including unreachable sections, impossible references, type errors, generic section misuse, number conflicts, image resolution and cropping, items set but never checked or checked but never given, farmable counters, conditions the printed book cannot state, references across outputs.</li>
+<li><strong>Shared evaluator</strong> with seeded and recorded dice, used by the player, the simulations and the terminal player.</li>
+<li><strong>Simulations</strong> with three policies, statistics per policy, exact duel odds (Markov chain), and probable warnings: impossible conditions, dead-end traps, lost items obtained again, unchecked costs.</li>
+<li><strong>Numbering</strong>: lock file, <code>@fixed</code>, start at 1, the only victory ending at the last number, seeded jukebox shuffle, one printed copy of a generic section per caller, web-only sections after the printed ones.</li>
+<li><strong>Web player</strong> (<code>turnto build html</code>): one offline HTML file with autosave, export and import, undo, debug mode, manual or automatic dice, duels, full inventory, light and dark themes.</li>
+<li><strong>PDF output</strong> (<code>turnto build pdf</code>) with Typst and the <code>classic</code> template: rules generated from the declarations, character sheet, codeword grid, duels with health boxes, plates, split section report.</li>
+<li><strong>Filtered builds</strong>: <code>--demo</code>, <code>--only</code>, <code>--exclude</code>, keeping the numbers of the full book.</li>
+<li><strong>Message catalogue</strong> in English and Italian, shared by the PDF and the player.</li>
+<li><strong>Commands</strong>: <code>check</code>, <code>sim</code>, <code>play</code>, <code>parse</code>, <code>build html</code>, <code>build pdf</code>, <code>lock</code>, <code>lock rename</code>, <code>--version</code>.</li>
+<li><strong>Test material</strong>: <em>The Salt Road</em> (36 sections, 15 planted warnings), <em>The Long Road</em> (400 sections, generated), the gamebookformat examples rewritten in Turnto, one fixture per error code.</li>
+</ul>
+
+  </article>
+</div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
+</main>
+<footer class="colophon">
+  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
+</footer>
+</body>
+</html>

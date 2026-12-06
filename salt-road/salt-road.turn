@@ -1,0 +1,301 @@
+---
+turnto: 0.1
+title: The Salt Road
+author: Turnto test suite
+lang: en
+shuffle: jukebox
+page: { size: a5, bleed: 3mm }
+duel: { attack: SKILL, health: STAMINA, damage: 2, flee_cost: 2 }
+demo: { ending: "The road goes on in the full book." }
+---
+
+% The Salt Road: test book for the Turnto MVP.
+% It contains planted defects, each marked with a "DEFECT" comment.
+% expected.json lists every warning the validator must report.
+
+::: state
+stat      SKILL    "SKILL"    1d6+6
+stat      STAMINA  "STAMINA"  2d6+12
+stat      LUCK     "LUCK"     1d6+6
+counter   gold     "gold piece" "gold pieces"  0..50  start 10
+counter   days     "day" "days"  0..10
+item      rope     "the rope"
+item      lantern  "the lantern"
+item      sword    "the sword"
+item      rations  "the rations"
+item      amulet   "the salt amulet"
+% DEFECT W106: the mirror is checked in witch_hut, but nothing gives it.
+item      mirror   "the silver mirror"
+inventory max 4
+choose 2 of [rope, lantern, sword, rations]
+codeword  WET
+codeword  TOLL_PAID
+% DEFECT W105: BELL is set in shrine, but nothing checks it.
+codeword  BELL
+rule      STAMINA <= 0 -> death
+rule      days >= 10 -> too_late
+:::
+
+# how_to_play | How to play
+@front
+You are a salt courier. Roll one die and add 6: this is your SKILL. Roll two dice and add 12: this is your STAMINA. Roll one die and add 6: this is your LUCK. You start with 10 gold pieces.
+
+Choose two items from the list on your sheet. Each day on the road counts. If ten days pass before you reach the Drowned Chapel, you have failed.
+
+# start | Saltgate
+@start
+@fixed 1
+@tag demo
++ amulet
+The abbess of Saltgate puts a small amulet of pressed salt in your hand. It must lie on the altar of the Drowned Chapel before the spring tide, ten days from now.
+
+-> market "If you want to visit the market first"
+-> road_north "If you want to leave at once"
+
+# market | The market
+@tag demo
+Stalls of fish, rope and lamp oil crowd the square. A shrine to the road-saints stands in a corner, and dice rattle in a tavern doorway.
+
+? not lantern and gold >= 6 -> buy_lantern "If you want to buy a lantern for 6 gold pieces"
+-> shrine "If you want to pray at the shrine"
+-> dice_game "If you want to join the dice game"
+-> notice_board "If you want to read the notice board"
+-> road_north "If you want to leave the town"
+
+# buy_lantern | The lamp seller
+@tag demo
+- gold 6
++ lantern
+The lamp seller wraps a lantern in oiled cloth.
+
+-> market
+
+# notice_board | The notice board
+@only html
+@tag demo
+Among the notices, someone has pinned a note for you: "Thank you for testing the web edition."
+
+-> market
+
+# dice_game | The dice game
+@tag demo
+% DEFECT W114: a loop that adds gold on every pass, with no cost and no guard.
++ gold 2
+The sailors laugh and push two coins across the table. "Again?"
+
+-> dice_game "If you want to play again"
+-> market "If you want to go back to the market"
+
+# shrine | The road-saints' shrine
+@generic
+% DEFECT W110: three sections lead here, and turnto.toml sets generic_copies = 2.
++ STAMINA 2
++ days 1
++ BELL
+You ring the little bell and rest a while. The saints are patient, but the tide is not.
+
+-> return "When you are ready to go on"
+
+# road_north | The north road
+@tag demo
++ days 1
+The road climbs out of the salt flats. At dusk, two grey shapes slip out of the reeds.
+
+-> wolves
+
+# wolves | Salt wolves
+@tag demo
+The wolves circle you, low and silent.
+
+::: duel
+enemy  "First salt wolf"   SKILL 7  STAMINA 6
+enemy  "Second salt wolf"  SKILL 6  STAMINA 5
+win    -> wolves_fled
+flee   2 -> run_back
+:::
+
+# wolves_fled | After the fight
+The wolves are gone. Your hands are still shaking when you reach the crossroads.
+
+-> crossroads
+
+# run_back | Back to the flats
++ days 1
+You run until the howling fades, and lose a day finding the road again.
+
+-> crossroads
+
+# crossroads | The crossroads
++ days 1
+A stone post marks three roads. The old song of the salt couriers, at [[salt_lore]], says which one is safest, but you cannot remember it.
+
+? sword -> toll_bridge "If you have a sword, the bridge road looks safe enough"
+? rope -> marsh "If you have a rope, you can risk the marsh"
+? days <= 4 -> shrine "If you have time, you can stop at the wayside shrine"
+else -> fog_valley "Otherwise"
+
+# salt_lore | The song of the salt couriers
+% DEFECT W107: only the [[salt_lore]] reference in crossroads leads here.
+Bridge for the brave, marsh for the bold, valley for the fool who will not be told.
+
+-> crossroads "Go back to the crossroads"
+
+# toll_bridge | The toll bridge
+% DEFECT W115: the toll is taken without checking that the reader can pay.
+% A reader who bought the lantern has only 4 gold pieces here.
+- gold 5
++ TOLL_PAID
+A soldier in a rusted helmet holds out his hand. You pay five gold pieces and cross.
+
+-> hill_fort
+
+# marsh | The marsh
++ days 1
++ WET
+- lantern lost
+You cross the marsh on your rope, chest-deep in black water. Your lantern slips from your belt and sinks without a sound.
+
+-> hill_fort
+
+# hill_fort | The hill fort
++ days 1
+% DEFECT W108: the lantern can be lost for good in the marsh, but the fort gives it back.
++ lantern
+The garrison is half asleep. A sergeant gives you a lantern and points at the gate.
+
+-> shrine "If you want to rest at the fort shrine"
+-> locked_gate "If you want to go to the gate"
+-> tower "If you want to climb the watchtower"
+
+# locked_gate | The north gate
+% DEFECT W109: only conditional choices, and no else.
+% The two conditions cover every case, so no reader gets stuck here.
+The gate is barred. The guard looks at you without interest.
+
+? TOLL_PAID -> witch_hut "If you have paid the toll, the guard lets you through"
+? not TOLL_PAID -> tower "If you have not, the guard sends you to the watchtower"
+
+# tower | The watchtower
+![The watchtower against the sky](art/tower-lowres.png){spot center width=60%}
+% DEFECT W111: the image above is below 300 dpi at its printed size.
+From the top of the tower you see the chapel spire, far away in the fog.
+
+-> witch_hut "If you want to visit the hut you saw from the top"
+-> fog_valley "If you want to take the valley road"
+-> hill_fort "If you want to go back down"
+
+# witch_hut | The witch's hut
++ days 1
+![](art/crow.png){spot right width=30%}
+% DEFECT W113: the spot art above has no alternative text.
+A crow watches you from the roof. The witch offers to show you a short way, for a price.
+
+% DEFECT W103: nothing gives the mirror, so this choice is never available.
+? mirror -> witch_bargain "If you have a silver mirror"
+? WET -> chapel_door "If you are already wet from the marsh, the shore path holds no fear"
+-> fog_valley "If you want to take the valley road"
+
+# witch_bargain | The bargain
+@end other
+The witch takes the mirror and gives you nothing you can name. Your journey ends here, in a story nobody will tell.
+
+# fog_valley | The fog valley
++ days 1
+The fog is so thick you cannot see your own feet.
+
+! roll 1d6
+  1-2 -> lost_in_fog
+  3-5 -> bandits
+  6 -> chapel_door
+
+# lost_in_fog | Lost
++ days 2
+? not rations - STAMINA 2 "If you have no rations"
+You wander in circles until the fog lifts a little. If you have rations, they keep your strength up.
+
+! roll 2d6 <= LUCK
+  pass -> chapel_door
+  fail -> fog_valley
+
+# bandits | Bandits
+Three figures block the path. Their leader grins at your purse.
+
+! roll 2d6 >= 8
+  pass -> chapel_door
+  fail -> robbed
+
+# robbed | Robbed
+- STAMINA 3
+The bandits take nothing but their fun. Bruised, you limp on.
+
+-> chapel_door
+
+# chapel_door | The Drowned Chapel
+@plate art/chapel.png "The Drowned Chapel at low tide" bleed
+@keep-together
+% DEFECT W112: the plate image is square, so it will be cropped to the page with bleed.
+The chapel stands in a pool of grey water. The tide has not yet come in, but the steps down to the crypt are already flooded.
+
+The door is open. Beyond it, a stair goes down into darkness, and water drips from every stone. Somewhere below, metal scrapes on metal, slowly, as if something has been waiting for a very long time.
+
+-> flooded_cellar "If you want to go down"
+-> collapsed_tunnel "If you want to try the side tunnel"
+
+# collapsed_tunnel | The side tunnel
+% DEFECT W102: no exits and no @end.
+The tunnel has collapsed. There is nothing here but stones.
+
+# flooded_cellar | The flooded cellar
+% DEFECT W104: a reader without a rope can only go round in circles here.
+The water is waist-deep. On the far side, a ledge leads to the crypt, but it is too high to reach.
+
+? rope -> chapel_crypt "If you have a rope, you can climb to the ledge"
+-> cellar_stairs "If you want to look for another way"
+
+# cellar_stairs | The cellar stairs
+The stairs lead up to a bricked wall and back down again.
+
+-> flooded_cellar
+
+# chapel_crypt | The crypt
+Under the altar, the water is still.
+
+? amulet -> drowned_knight "If you carry the salt amulet"
+else -> empty_handed "Otherwise"
+
+# drowned_knight | The drowned knight
+A knight in green armour rises from the water around the altar.
+
+::: duel
+enemy  "Drowned knight"  SKILL 9  STAMINA 10
+win    -> victory
+:::
+
+# victory | The altar
+@end victory
+- amulet
+You lay the amulet on the altar. The tide comes in, and for the first time in a hundred years, it goes out again.
+
+# empty_handed | Empty-handed
+@end other
+You stand before the altar with nothing to give. The tide will come in without you.
+
+# death | Death
+@end death
+The salt road claims another courier.
+
+# too_late | Too late
+@end death
+The spring tide floods the chapel. You are too late.
+
+# old_well | The old well
+% DEFECT W101: no section leads here.
+The well is dry. A bucket hangs on a rotten rope.
+
+-> market
+
+# secret_passage | The secret passage
+@decoy
+There is no secret passage. If you are reading this, you turned to the wrong number.
+
+-> start "Go back to the beginning"

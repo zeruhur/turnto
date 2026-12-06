@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnto manual | Turnto</title>
+<meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="wordmark" href="../">Turnto</a>
+  <nav aria-label="Main">
+    <a href="../manual/" aria-current="page">Manual</a>
+    <a href="../spec/">Specification</a>
+    <a href="../examples/">Examples</a>
+    <a href="../changelog/">Changelog</a>
+    <a href="https://github.com/zeruhur/turnto">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<div class="doc">
+  <nav class="toc" aria-label="On this page">
+    <details open>
+      <summary>Contents</summary>
+      <ol><li><a href="#1-install">1. Install</a></li>
+<li><a href="#2-your-first-book">2. Your first book</a></li>
+<li><a href="#3-sections-and-prose">3. Sections and prose</a></li>
+<li><a href="#4-choices">4. Choices</a></li>
+<li><a href="#5-game-state">5. Game state</a></li>
+<li><a href="#6-effects">6. Effects</a></li>
+<li><a href="#7-dice">7. Dice</a></li>
+<li><a href="#8-combat">8. Combat</a></li>
+<li><a href="#9-special-sections">9. Special sections</a></li>
+<li><a href="#10-images">10. Images</a></li>
+<li><a href="#11-checking-a-book">11. Checking a book</a></li>
+<li><a href="#12-playing-and-simulating">12. Playing and simulating</a></li>
+<li><a href="#13-the-web-version">13. The web version</a></li>
+<li><a href="#14-the-printed-book">14. The printed book</a></li>
+<li><a href="#15-numbers-editions-and-the-lock-file">15. Numbers, editions and the lock file</a></li>
+<li><a href="#16-demos-and-partial-builds">16. Demos and partial builds</a></li>
+<li><a href="#17-configuration">17. Configuration</a></li>
+<li><a href="#18-language">18. Language</a></li>
+<li><a href="#19-common-problems">19. Common problems</a></li>
+<li><a href="#versioning">Versioning</a></li></ol>
+    </details>
+    <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/docs/manual.md">Source on GitHub</a></p>
+  </nav>
+  <article class="prose">
+    
+    <h1 id="turnto-manual">Turnto manual</h1>
+<p>This manual explains how to write, check, play and publish a gamebook with Turnto 0.1. The <a href="../spec/">specification</a> is the complete reference: this manual is the path through it.</p>
+<p>This manual is licensed under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. The examples in it are <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>: copy them freely into your books.</p>
+<h2 id="1-install">1. Install<a class="anchor" href="#1-install" aria-label="Link to this heading">#</a></h2>
+<p>You need <a href="https://nodejs.org">Node.js</a> 20 or later. For the printed book you also need <a href="https://typst.app">Typst</a> 0.13 or later.</p>
+<pre class="code"><code>npm install -g github:zeruhur/turnto
+turnto --version</code></pre>
+<p>To work on Turnto itself, clone the repository and run <code>npm install</code>, then <code>npm run turnto -- &lt;command&gt;</code>.</p>
+<p>If Typst is not on your path, set the <code>TURNTO_TYPST</code> environment variable to the full path of the <code>typst</code> program.</p>
+<h2 id="2-your-first-book">2. Your first book<a class="anchor" href="#2-your-first-book" aria-label="Link to this heading">#</a></h2>
+<p>A book is a folder with a <code>.turn</code> file and, optionally, a <code>turnto.toml</code> file with settings. Create <code>book.turn</code>:</p>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> The Old Mill
+<span class="t-key">author</span><span class="t-punct">:</span> Your Name
+<span class="t-punct">---</span>
+
+<span class="t-hash">#</span> <span class="t-section">start</span>
+<span class="t-directive">@start</span>
+The mill wheel has stopped. The door creaks in the wind.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">inside</span> <span class="t-str">&quot;If you want to go in&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">leave</span> <span class="t-str">&quot;If you want to walk away&quot;</span>
+
+<span class="t-hash">#</span> <span class="t-section">inside</span>
+<span class="t-directive">@end</span> victory
+Inside, a fire is still warm. You are safe for the night.
+
+<span class="t-hash">#</span> <span class="t-section">leave</span>
+<span class="t-directive">@end</span> death
+The storm finds you on the open road.</code></pre>
+<p>Then, from that folder:</p>
+<pre class="code"><code>turnto check book.turn       # look for errors and problems
+turnto play book.turn        # play it in the terminal
+turnto build html book.turn  # build/book.html, playable in a browser
+turnto build pdf book.turn   # build/book.pdf, ready to print</code></pre>
+<p>You never write section numbers. You name sections (<code>start</code>, <code>inside</code>), and Turnto numbers and shuffles them. In the printed book, &quot;If you want to go in&quot; becomes &quot;If you want to go in, turn to <strong>2</strong>.&quot;</p>
+<p>A file has three parts, in this order: the metadata between <code>---</code> lines, an optional state block, and the sections. A long book can span several files: write <code>@include chapter2.turn</code> on its own line between sections. An included file contains only sections.</p>
+<h2 id="3-sections-and-prose">3. Sections and prose<a class="anchor" href="#3-sections-and-prose" aria-label="Link to this heading">#</a></h2>
+<p>A section starts with <code>#</code>, a space and an id, and ends where the next one starts:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">broken_bridge</span><span class="t-punct"> | </span><span class="t-title">The broken bridge</span>
+The bridge has collapsed. The river roars below you.
+
+A ferryman waits on the far bank.</code></pre>
+<ul>
+<li>The <strong>id</strong> has letters, digits and underscores, and starts with a letter. Use lower case for sections.</li>
+<li>The <strong>title</strong> after <code>|</code> is optional. It appears in the web player&#39;s debug mode, not in the printed book.</li>
+<li><strong>Prose</strong> is a small subset of Markdown: paragraphs separated by blank lines, <code>*italic*</code>, <code>**bold**</code>, bulleted lists with <code>*</code>. Write straight quotes: the printed book turns them into curly ones.</li>
+<li><strong>Comments</strong> are lines that start with <code>%</code>. They appear in no output.</li>
+<li><strong>References</strong>: <code>[[broken_bridge]]</code> in the prose prints the number of that section (&quot;the rules of combat are at 12&quot;). In the web player it is a link that shows the section without moving the reader. Use it only for information; the reader moves through choices.</li>
+</ul>
+<p>Some characters at the start of a line have a meaning: <code>#</code>, <code>@</code>, <code>-&gt;</code>, <code>?</code>, <code>+</code>, <code>-</code>, <code>!</code>, <code>else</code>, <code>:::</code> and <code>%</code>. If a line of prose must start with one of them, put a backslash before it: <code>\- Wait!</code>. Dialogue that starts with a hyphen usually needs nothing, because Turnto reads <code>- Who goes there?</code> as prose: see <a href="#19-common-problems">Common problems</a>.</p>
+<p>There is no conditional text in prose: &quot;if you have the lantern, you see a door&quot; cannot be part of a paragraph, because the printed book cannot hide words. Write it as a choice instead.</p>
+<h2 id="4-choices">4. Choices<a class="anchor" href="#4-choices" aria-label="Link to this heading">#</a></h2>
+<pre class="code turn"><code><span class="t-arrow">-&gt;</span> <span class="t-target">ford</span> <span class="t-str">&quot;If you want to wade across the river&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">ferry</span> <span class="t-str">&quot;If you want to call the ferryman&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">camp</span></code></pre>
+<p>A choice is <code>-&gt;</code>, the target id and an optional text. The printed book adds &quot;, turn to N.&quot; to the text. A choice without text is a forced move: &quot;Turn to N.&quot;</p>
+<p>A <strong>condition</strong> with <code>?</code> makes a choice available only to some readers:</p>
+<pre class="code turn"><code><span class="t-cond">?</span> rope <span class="t-arrow">-&gt;</span> <span class="t-target">climb</span> <span class="t-str">&quot;If you have a rope&quot;</span>
+<span class="t-cond">?</span> gold <span class="t-op">&gt;=</span> 5 <span class="t-op">and</span> <span class="t-op">not</span> WET <span class="t-arrow">-&gt;</span> <span class="t-target">ferry</span> <span class="t-str">&quot;If you pay the ferryman&quot;</span>
+<span class="t-cond">else</span> <span class="t-arrow">-&gt;</span> <span class="t-target">ford</span> <span class="t-str">&quot;Otherwise&quot;</span></code></pre>
+<ul>
+<li>An item or codeword on its own is true if the reader has it.</li>
+<li>Stats and counters are compared with <code>&lt;</code>, <code>&lt;=</code>, <code>=</code>, <code>&gt;=</code>, <code>&gt;</code>, against a number or another stat.</li>
+<li>Conditions combine with <code>not</code>, <code>and</code>, <code>or</code> and parentheses.</li>
+<li><code>else</code> is available only when none of the conditional choices before it is; it must be the last choice. Use it whenever all choices have conditions, or a reader may get stuck.</li>
+</ul>
+<p>On paper, the reader checks the condition. In the web player, a choice that is not available is hidden (or shown disabled, if you prefer: see <a href="#17-configuration">Configuration</a>).</p>
+<h2 id="5-game-state">5. Game state<a class="anchor" href="#5-game-state" aria-label="Link to this heading">#</a></h2>
+<p>Everything the reader tracks on the character sheet is declared in the state block, after the metadata:</p>
+<pre class="code turn"><code><span class="t-fence">:::</span> <span class="t-fence">state</span>
+<span class="t-keyword">stat</span>      <span class="t-name">SKILL</span>    <span class="t-str">&quot;SKILL&quot;</span>      <span class="t-dice">1d6+6</span>
+<span class="t-keyword">stat</span>      <span class="t-name">STAMINA</span>  <span class="t-str">&quot;STAMINA&quot;</span>    <span class="t-dice">2d6+12</span>
+<span class="t-keyword">counter</span>   <span class="t-name">gold</span>     <span class="t-str">&quot;gold piece&quot;</span> <span class="t-str">&quot;gold pieces&quot;</span>  0..50  start 10
+<span class="t-keyword">item</span>      <span class="t-name">rope</span>     <span class="t-str">&quot;the rope&quot;</span>
+<span class="t-keyword">item</span>      <span class="t-name">lantern</span>  <span class="t-str">&quot;the lantern&quot;</span>
+<span class="t-keyword">codeword</span>  <span class="t-name">WET</span>
+<span class="t-keyword">inventory</span> <span class="t-name">max</span> 4
+<span class="t-keyword">choose</span> <span class="t-name">2</span> of [rope, lantern]
+<span class="t-keyword">rule</span>      <span class="t-name">STAMINA</span> <span class="t-op">&lt;=</span> 0 <span class="t-arrow">-&gt;</span> <span class="t-target">death</span>
+<span class="t-fence">:::</span></code></pre>
+<div class="table"><table><thead><tr><th>Line</th><th>Meaning</th></tr></thead><tbody><tr><td><code>stat ID &quot;Name&quot; VALUE</code></td><td>A score. The value is a number or dice the reader rolls at the start. It cannot go below 0 or above its starting value, unless you add <code>min N</code>, <code>max N</code> or <code>max none</code>.</td></tr>
+<tr><td><code>counter ID &quot;singular&quot; &quot;plural&quot; MIN..MAX</code></td><td>A number with a range, such as money or days. <code>start N</code> sets its first value (default: the minimum).</td></tr>
+<tr><td><code>item ID &quot;name&quot;</code></td><td>Something the reader carries. The name includes its article, as it should appear in a sentence: &quot;the rope&quot;.</td></tr>
+<tr><td><code>codeword ID</code></td><td>A word the reader ticks on the sheet, to remember an event.</td></tr>
+<tr><td><code>inventory max N</code></td><td>The most items the reader can carry.</td></tr>
+<tr><td><code>choose N of [...]</code></td><td>The reader picks N items at the start.</td></tr>
+<tr><td><code>rule CONDITION -&gt; ID</code></td><td>A global rule, checked after every change: when the condition is true, the reader goes at once to the target.</td></tr></tbody></table></div>
+<p>All state ids share one namespace, and they are case-sensitive. Write stats and codewords in upper case, by convention.</p>
+<p>The printed book needs to say every rule in words. A rule with a single comparison gets its sentence automatically (&quot;If your STAMINA drops to 0 or less, turn to 33 at once.&quot;). Any other rule needs a text:</p>
+<pre class="code"><code>rule WET and STAMINA &lt;= 2 -&gt; collapse &quot;If you are wet and weak&quot;</code></pre>
+<p>Turnto writes the rules page of the printed book and the character sheet from these declarations.</p>
+<h2 id="6-effects">6. Effects<a class="anchor" href="#6-effects" aria-label="Link to this heading">#</a></h2>
+<p>Effects change the state when the reader enters a section:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">market</span>
+<span class="t-effect">+</span> rope
+<span class="t-effect">-</span> gold 3
+<span class="t-effect">+</span> WET
+<span class="t-effect">-</span> STAMINA 2
+<span class="t-effect">-</span> lantern lost
+The lamp seller takes your coins.</code></pre>
+<ul>
+<li><code>+</code> gives and <code>-</code> takes away. Stats and counters need a number; items and codewords take none.</li>
+<li><code>lost</code> marks an item lost for good: the printed book adds &quot;This loss is permanent.&quot;, and the validator warns if the book gives it back later.</li>
+<li>Effects apply in the order you write them, and each one prints where you write it: before the paragraph, after it, or between two paragraphs.</li>
+<li>Effects apply on every visit, as they would on paper. To give something only once, guard it with a codeword.</li>
+</ul>
+<p>An effect can have a condition. Because the printed book cannot state a condition by itself, give it a text:</p>
+<pre class="code turn"><code><span class="t-cond">?</span> <span class="t-op">not</span> ROPE_TAKEN + rope <span class="t-str">&quot;If you have not taken it yet&quot;</span>
+<span class="t-cond">?</span> <span class="t-op">not</span> ROPE_TAKEN + ROPE_TAKEN <span class="t-str">&quot;If you have not taken it yet&quot;</span></code></pre>
+<p>This prints &quot;If you have not taken it yet, you take the rope.&quot; Without the text, the validator warns (W116).</p>
+<p>Values stop at their limits: a counter never goes below its minimum, a stat never above its maximum. A cost the reader might not be able to pay is reported by the simulations (W115); guard it with a condition on the choice that leads there.</p>
+<h2 id="7-dice">7. Dice<a class="anchor" href="#7-dice" aria-label="Link to this heading">#</a></h2>
+<p>A roll is the only exit of its section:</p>
+<pre class="code"><code>! roll 2d6 &lt;= SKILL
+  pass -&gt; safe_landing
+  fail -&gt; fall
+
+! roll 1d6
+  1-2 -&gt; ambush
+  3-6 -&gt; quiet_road</code></pre>
+<ul>
+<li>With a test (<code>&lt;=</code> or <code>&gt;=</code>, against a stat or a number) the roll has a <code>pass</code> and a <code>fail</code> branch.</li>
+<li>Without a test it is a table: the ranges must cover every possible total, with no gaps and no overlaps.</li>
+<li>Dice are written <code>NdM</code>, with an optional modifier: <code>2d6</code>, <code>1d6+2</code>.</li>
+</ul>
+<p>The branches are indented under the roll. The printed book writes the sentence (&quot;Roll two dice. If the total is equal to or less than your SKILL score, turn to 45. Otherwise turn to 300.&quot;) or the table.</p>
+<h2 id="8-combat">8. Combat<a class="anchor" href="#8-combat" aria-label="Link to this heading">#</a></h2>
+<p>Turnto 0.1 has one combat system, a duel with two stats. Name the stats in the metadata:</p>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> The Salt Road
+<span class="t-key">duel</span><span class="t-punct">:</span> { attack: SKILL, health: STAMINA, damage: 2, flee_cost: 2 }
+<span class="t-punct">---</span></code></pre>
+<p>A duel is a block, and it is the only exit of its section:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">wolves</span>
+The wolves circle you.
+
+<span class="t-fence">:::</span> <span class="t-fence">duel</span>
+enemy  <span class="t-str">&quot;First wolf&quot;</span>   SKILL 7  STAMINA 6
+enemy  <span class="t-str">&quot;Second wolf&quot;</span>  SKILL 6  STAMINA 5
+win    <span class="t-arrow">-&gt;</span> <span class="t-target">after_the_fight</span>
+flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">run_away</span>
+<span class="t-fence">:::</span></code></pre>
+<p>Each round, the reader rolls two dice and adds their attack, then rolls for the enemy. The higher total wins the round, and the loser loses <code>damage</code> health. Enemies fight one at a time. With <code>flee N</code>, the reader can run after N rounds, at a cost of <code>flee_cost</code> health. A book with duels needs a global rule on the health stat, such as <code>rule STAMINA &lt;= 0 -&gt; death</code>.</p>
+<p>The printed book explains the combat rules once, in the rules page, and shows each duel as a table with boxes to tick off the enemies&#39; health. <code>turnto sim</code> gives the exact odds of winning each duel, for the weakest, average and strongest starting reader: use them to balance your fights.</p>
+<h2 id="9-special-sections">9. Special sections<a class="anchor" href="#9-special-sections" aria-label="Link to this heading">#</a></h2>
+<p>Directives go on the lines right after the section header.</p>
+<div class="table"><table><thead><tr><th>Directive</th><th>Use</th></tr></thead><tbody><tr><td><code>@start</code></td><td>The first section. Exactly one per book. It gets number 1.</td></tr>
+<tr><td><code>@end victory</code>, <code>@end death</code>, <code>@end other</code></td><td>An ending: no exits. If the book has only one victory, it gets the last number, as in classic gamebooks.</td></tr>
+<tr><td><code>@fixed N</code></td><td>Gives the section a fixed number.</td></tr>
+<tr><td><code>@front</code></td><td>An unnumbered section before section 1, for the introduction or the rules of your world.</td></tr>
+<tr><td><code>@generic</code></td><td>A section you reach from several places, which leads back with <code>-&gt; return</code>. See below.</td></tr>
+<tr><td><code>@decoy</code></td><td>A section no choice leads to, for readers who cheat by browsing. The validator does not report it.</td></tr>
+<tr><td><code>@only pdf</code>, <code>@only html</code></td><td>The section exists only in one output. Choices that lead to it disappear from the other.</td></tr>
+<tr><td><code>@tag NAME</code></td><td>A label, for demos and partial builds.</td></tr>
+<tr><td><code>@keep-together</code></td><td>Asks the printed book not to split the section across two pages.</td></tr>
+<tr><td><code>@plate PATH &quot;Caption&quot; [bleed]</code></td><td>A full-page illustration for the section. See <a href="#10-images">Images</a>.</td></tr></tbody></table></div>
+<p><strong>Generic sections.</strong> On paper there is no &quot;go back to where you were&quot;. A generic section solves it: the printed book prints one copy for each section that leads to it, and in each copy <code>return</code> becomes the right number.</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">shrine</span><span class="t-punct"> | </span><span class="t-title">The road shrine</span>
+<span class="t-directive">@generic</span>
+<span class="t-effect">+</span> STAMINA 2
+You rest a while.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">return</span> <span class="t-str">&quot;When you are ready to go on&quot;</span></code></pre>
+<p>Each copy costs a number and space on the page, so the validator warns when a generic section is reached from too many places (W110).</p>
+<h2 id="10-images">10. Images<a class="anchor" href="#10-images" aria-label="Link to this heading">#</a></h2>
+<p><strong>Spot art</strong> goes inside the prose, as a Markdown image with attributes:</p>
+<pre class="code"><code>![An orc with a club](art/orc.png){spot center width=40%}</code></pre>
+<p><code>center</code>, <code>left</code> or <code>right</code>, and a width as a percentage of the text column or a length (<code>40mm</code>). In Turnto 0.1, <code>left</code> and <code>right</code> print as images on their own line. The text in brackets is the alternative text for readers who cannot see the image: write it, except for purely decorative ornaments.</p>
+<p><strong>Plates</strong> fill a whole page:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">dragon</span><span class="t-punct"> | </span><span class="t-title">The dragon</span>
+<span class="t-directive">@plate</span> art/dragon.png <span class="t-str">&quot;The dragon rises from the water&quot;</span> bleed</code></pre>
+<p>The caption gets the section number (&quot;see 147&quot;), because in a shuffled book the plate lands between unrelated sections. A plate goes on the next page with room for it. With <code>bleed</code>, it covers the page past the trim edge.</p>
+<p>The validator checks every image: missing files (E008), resolution below 300 dpi at the printed size (W111), plates that will be cropped because their shape differs from the page (W112), and missing alternative text (W113). Use PNG or JPEG files, inside the book folder.</p>
+<h2 id="11-checking-a-book">11. Checking a book<a class="anchor" href="#11-checking-a-book" aria-label="Link to this heading">#</a></h2>
+<pre class="code"><code>turnto check book.turn</code></pre>
+<p>The report lists errors (E), warnings (W) and statistics. Errors stop the builds; warnings are problems you should look at. Each line gives the code, the file, the line, the section and an explanation. The <a href="../spec/#10-validation">specification</a> lists every code.</p>
+<p>The most useful warnings:</p>
+<div class="table"><table><thead><tr><th>Code</th><th>What it means</th><th>What to do</th></tr></thead><tbody><tr><td>W101</td><td>No path leads to this section</td><td>Add a choice to it, mark it <code>@decoy</code>, or delete it</td></tr>
+<tr><td>W102</td><td>A section with no exits and no <code>@end</code></td><td>Add exits, or make it an ending</td></tr>
+<tr><td>W103</td><td>A choice whose condition is never true (probable)</td><td>Check that the book gives what the condition needs, on a path that leads here</td></tr>
+<tr><td>W104</td><td>Readers get stuck in a loop with no way out (probable)</td><td>Add an exit that every reader can take</td></tr>
+<tr><td>W105</td><td>Something the reader gets, but nothing ever checks</td><td>Use it, or remove it</td></tr>
+<tr><td>W106</td><td>Something checked, but nothing in the book gives it</td><td>Give it somewhere</td></tr>
+<tr><td>W109</td><td>Only conditional choices and no <code>else</code></td><td>Add <code>else</code>, or make sure the conditions cover every reader</td></tr>
+<tr><td>W114</td><td>The reader can collect a counter forever</td><td>Add a cost, or guard the gain with a codeword</td></tr>
+<tr><td>W116</td><td>A condition the printed book cannot state</td><td>Add a text to the conditional effect or the rule</td></tr></tbody></table></div>
+<p>Warnings marked <strong>(probable)</strong> come from simulated games, not from a proof: Turnto plays the book many times and reports what never happened, or what went wrong. They are very likely right, but check them. The others are certain.</p>
+<p><code>turnto check</code> plays 1,500 games. The statistics at the end show how often each kind of player wins, dies or gets stuck, how long a game lasts, which endings are most common, which sections are most and least visited, and the odds of each duel.</p>
+<h2 id="12-playing-and-simulating">12. Playing and simulating<a class="anchor" href="#12-playing-and-simulating" aria-label="Link to this heading">#</a></h2>
+<pre class="code"><code>turnto play book.turn --seed 5</code></pre>
+<p>plays the book in the terminal: the text, the effects, the rolls and the duels round by round. Type <code>s</code> to see your sheet and <code>q</code> to quit. With the same <code>--seed</code>, the dice repeat, so you can replay a game.</p>
+<pre class="code"><code>turnto sim book.turn --runs 20000</code></pre>
+<p>plays more games than <code>turnto check</code> (10,000 by default) and prints the same report, with more reliable statistics and probable warnings. Turnto plays a third of the games with each of three policies: random, cautious (avoids losses, flees when hurt) and greedy (goes for gains). A book that the random player wins much more often than the cautious one may reward reckless play; a book where most games get stuck has a trap.</p>
+<p>The file or folder argument is optional: in a folder with a <code>turnto.toml</code>, <code>turnto check</code> uses its <code>book.entry</code>.</p>
+<h2 id="13-the-web-version">13. The web version<a class="anchor" href="#13-the-web-version" aria-label="Link to this heading">#</a></h2>
+<pre class="code"><code>turnto build html book.turn</code></pre>
+<p>writes <code>build/book.html</code>: one file, with the images inside, that works offline on any device. Send it, put it on a website, or open it from a phone.</p>
+<p>The player shows the introduction and the initial choice of items, then the numbered sections with the same sentences as the printed book. It plays rolls and duels, asks what to drop when the inventory is full, saves the game in the browser, and can save it to a file and load it back. In debug mode (the Debug button, or <code>#debug</code> at the end of the address) it shows the section ids and the state, lets you jump to any section, edit the state and undo.</p>
+<p>In <code>turnto.toml</code> you can choose whether unavailable choices are hidden or disabled, whether the dice roll themselves or the reader types the results of real dice, and whether undo is always available or only in debug mode.</p>
+<h2 id="14-the-printed-book">14. The printed book<a class="anchor" href="#14-the-printed-book" aria-label="Link to this heading">#</a></h2>
+<pre class="code"><code>turnto build pdf book.turn</code></pre>
+<p>writes <code>build/book.typ</code> (the Typst source) and <code>build/book.pdf</code>. The book has a title page, the <code>@front</code> sections, a rules page written from your declarations, the character sheet with a codeword grid, and the numbered sections in order.</p>
+<p>Set the page in the metadata:</p>
+<pre class="code"><code>page: { size: a5, bleed: 3mm }</code></pre>
+<p>Known sizes: <code>a4</code>, <code>a5</code>, <code>a6</code>, <code>b5</code>, <code>letter</code>, <code>digest</code> (5.5 x 8.5 in) and <code>6x9in</code>. The default is A5 with 3 mm of bleed, which print-on-demand services such as Lulu and Amazon KDP expect.</p>
+<p>Short sections and sections marked <code>@keep-together</code> never split across two pages. After compiling, Turnto reports the sections that still do (I202).</p>
+<p>The <code>classic</code> template is in <code>templates/classic/lib.typ</code>. To change fonts, sizes or decorations, edit a copy: the <a href="../spec/#typst-template-interface">specification</a> lists the functions a template must provide.</p>
+<h2 id="15-numbers-editions-and-the-lock-file">15. Numbers, editions and the lock file<a class="anchor" href="#15-numbers-editions-and-the-lock-file" aria-label="Link to this heading">#</a></h2>
+<p>Turnto numbers the sections every time you build: the start is 1, the only victory is the last, <code>@fixed</code> sections keep their number, and the rest are shuffled so that no choice leads to the next or previous number. The same book with the same <code>build.seed</code> always gets the same numbers, and the PDF and the web version always share them.</p>
+<p>While you write, let Turnto renumber freely. When the book is ready to print, lock the numbers:</p>
+<pre class="code"><code>turnto lock book.turn</code></pre>
+<p>This writes <code>book.numbers.lock</code> next to the book. From then on, sections keep their numbers, and new sections get new ones. A corrected second edition keeps the numbers of the first, so errata, reviews and walkthroughs stay valid. Keep the lock file with your book, in version control.</p>
+<p>If you rename a section after locking, tell the lock file:</p>
+<pre class="code"><code>turnto lock rename old_id new_id</code></pre>
+<p>Otherwise the validator reports the lock file entry as stale (E007).</p>
+<h2 id="16-demos-and-partial-builds">16. Demos and partial builds<a class="anchor" href="#16-demos-and-partial-builds" aria-label="Link to this heading">#</a></h2>
+<p>Tag the sections of a free preview with <code>@tag demo</code>, then:</p>
+<pre class="code"><code>turnto build pdf book.turn --demo
+turnto build html book.turn --demo</code></pre>
+<p>The demo contains only the tagged sections (and the <code>@front</code> ones). Every choice that leads out of the demo goes to a final section with the text you set in the metadata:</p>
+<pre class="code"><code>demo: { ending: &quot;The story goes on in the full book.&quot; }</code></pre>
+<p>The demo keeps the numbers of the full book, so a reader who buys it finds the same numbers. <code>--only TAG</code> and <code>--exclude TAG</code> make other partial builds. Turnto checks the filtered book as a book of its own before building it.</p>
+<h2 id="17-configuration">17. Configuration<a class="anchor" href="#17-configuration" aria-label="Link to this heading">#</a></h2>
+<p><code>turnto.toml</code>, next to the book, holds the settings of the build. Every key is optional.</p>
+<pre class="code"><code>[book]
+entry = &quot;book.turn&quot;        # the file to use when no file is given
+
+[build]
+out = &quot;build/&quot;             # where outputs go
+seed = 42                  # the seed of the shuffle and of the simulations
+template = &quot;classic&quot;
+
+[validate]
+check_runs = 1500          # games played by turnto check
+sim_runs = 10000           # games played by turnto sim
+generic_copies = 5         # W110 above this many copies of a generic section
+min_dpi = 300              # W111 below this resolution
+
+[player]
+unavailable_choices = &quot;hidden&quot;   # or &quot;disabled&quot;
+dice = &quot;auto&quot;                    # or &quot;manual&quot;
+undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
+<h2 id="18-language">18. Language<a class="anchor" href="#18-language" aria-label="Link to this heading">#</a></h2>
+<p>Set <code>lang: en</code> or <code>lang: it</code> in the metadata. Every sentence that Turnto writes (choices, effects, rolls, rules, the sheet, the player&#39;s buttons) comes from a catalogue in that language. Your prose stays as you wrote it.</p>
+<p>To change a sentence, override its key in the metadata:</p>
+<pre class="code"><code>messages:
+  goto: &quot;Go to {n}.&quot;
+  item.gain: &quot;You pick up {item}.&quot;</code></pre>
+<p>The keys and their placeholders are in the <a href="../spec/#7-printed-text-and-language">specification</a> and in <code>src/messages.ts</code>.</p>
+<h2 id="19-common-problems">19. Common problems<a class="anchor" href="#19-common-problems" aria-label="Link to this heading">#</a></h2>
+<p><strong>A line of dialogue became an effect, or E003 says an id is not declared.</strong> A line that starts with <code>+</code> or <code>-</code> is an effect only if it is exactly one id with an optional number. <code>- Who goes there?</code> is prose, but <code>- Wait</code> looks like an effect. Write <code>\- Wait</code>.</p>
+<p><strong>W109 on a section where every reader has one of the conditions.</strong> The validator cannot always see that your conditions cover every case. Add <code>else</code> to the last one, or rewrite them as one condition and <code>else</code>.</p>
+<p><strong>W103 on a choice you know is possible.</strong> Probable warnings come from simulations: a path that is very rare may never be played. Raise <code>check_runs</code>, or check that the path is not blocked by an earlier condition.</p>
+<p><strong>The printed book shows a number with no section (W117).</strong> A <code>[[reference]]</code> points to a section that exists only in the other output. Move the reference into a section with the same <code>@only</code>.</p>
+<p><strong>Typst was not found.</strong> Install Typst, or set <code>TURNTO_TYPST</code> to its path.</p>
+<h2 id="versioning">Versioning<a class="anchor" href="#versioning" aria-label="Link to this heading">#</a></h2>
+<p>Turnto has two version numbers.</p>
+<ul>
+<li><strong>The tool</strong> (<code>turnto --version</code>, <code>package.json</code>) follows <a href="https://semver.org/">Semantic Versioning</a>. Before 1.0, a minor version (0.2.0) can change behaviour; a patch version (0.1.1) only fixes bugs.</li>
+<li><strong>The format</strong> (<code>turnto: 0.1</code> in every book, and the version of the IR schema) has a major and a minor number. A compiler accepts books of its own format version and older ones, and refuses newer ones (E012). A new minor format version only adds; a new major one may change the meaning of existing books.</li>
+</ul>
+<p>Turnto 0.1 implements format 0.1. Every release is listed in the <a href="../changelog/">CHANGELOG</a>. To make a release, raise the version in <code>package.json</code>, add its section to the CHANGELOG and merge the change into <code>main</code>: the release workflow sees a version with no tag, tests the code, creates the tag <code>vX.Y.Z</code> and publishes a GitHub release with the package. A tag <code>vX.Y.Z</code> pushed by hand also starts a release, if it matches <code>package.json</code>.</p>
+
+  </article>
+</div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
+</main>
+<footer class="colophon">
+  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
+</footer>
+</body>
+</html>

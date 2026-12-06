@@ -1,0 +1,73 @@
+---
+turnto: 0.1
+title: The Bridge over the Varno
+lang: en
+shuffle: jukebox
+---
+
+::: state
+stat      SKILL    "SKILL"      1d6+6
+stat      STAMINA  "STAMINA"    2d6+12
+counter   gold     "gold piece" "gold pieces"  0..50  start 5
+item      rope     "the rope"
+item      lantern  "the lantern"
+codeword  WET
+rule      STAMINA <= 0 -> drowned
+:::
+
+# road | The road
+@start
+The road runs down to the Varno. An abandoned rope lies by the wayside.
+
+-> take_rope "If you want to take the rope"
+-> broken_bridge "If you want to go on"
+
+# take_rope
++ rope
+The rope is old, but it holds.
+
+-> broken_bridge
+
+# broken_bridge | The broken bridge
+The bridge has collapsed. The river roars below you.
+A ferryman waits on the far bank.
+
+? rope -> climb "If you have a rope"
+? lantern -> cave "If you have a lantern"
+? gold >= 5 -> ferry "If you want to pay the ferryman"
+-> ford "If you want to wade across the river"
+
+# climb
+You tie the rope to a pier and climb down the rocks.
+
+-> far_bank
+
+# cave
+@end other
+A cave opens beneath the bridge.
+
+# ford
++ WET
+! roll 2d6 <= SKILL
+  pass -> far_bank
+  fail -> current
+
+# current
+- STAMINA 4
+The current throws you against the rocks.
+
+-> ford "If you want to try again"
+
+# ferry
+- gold 5
+The ferryman takes the coins without a word.
+
+-> far_bank
+
+# far_bank | The far bank
+@end victory
+You are across.
+
+# drowned
+@end death
+The Varno closes over you.
