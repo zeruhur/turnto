@@ -41,6 +41,8 @@ turnto lock book.turn         # freeze the section numbers before printing
 
 ## Documentation
 
+The website, **[zeruhur.github.io/turnto](https://zeruhur.github.io/turnto/)**, has the manual, the specification and the example books, which you can play in the browser or download as PDF.
+
 - **[Manual](docs/manual.md)**: how to write, check, play and publish a book.
 - **[Specification](docs/spec.md)**: the complete reference of the format, the validation codes and the outputs.
 - **[Example book](examples/varno.turn)**, and the [gamebookformat examples](examples/gamebookformat) rewritten in Turnto.
@@ -61,6 +63,8 @@ npm run turnto -- check tests/books/salt-road
 npm run turnto -- build html tests/books/salt-road
 npm run turnto -- build pdf tests/books/salt-road
 ```
+
+The website is built with `npm run site` into `_site/`, from the documents and the example books; the `site` workflow publishes it on the `gh-pages` branch at every push to `main`.
 
 The tests use *The Salt Road* (36 sections with 15 planted problems, in [`tests/books/salt-road`](tests/books/salt-road)), *The Long Road* (400 generated sections, in [`tests/books/large`](tests/books/large)), the gamebookformat examples and one file per error code. See [tests/README.md](tests/README.md).
 
