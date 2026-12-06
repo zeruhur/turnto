@@ -3,3 +3,4 @@ dist/
 /build/
 tests/books/*/build/
 *.log
+_site/
