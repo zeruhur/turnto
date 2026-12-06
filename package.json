@@ -1,6 +1,6 @@
 {
   "name": "turnto",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Markup language and compiler for gamebooks: print and playable HTML from one source",
   "license": "MIT",
   "author": "Roberto Bisceglie",
@@ -12,7 +12,8 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
-    "schema"
+    "schema",
+    "templates"
   ],
   "engines": {
     "node": ">=20"

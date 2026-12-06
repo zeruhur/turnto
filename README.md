@@ -56,7 +56,7 @@ Version **0.1.0**, the MVP, implementing format 0.1. Every acceptance criterion 
 git clone https://github.com/zeruhur/turnto
 cd turnto
 npm install
-npm test                                         # 145 tests; the PDF tests need Typst
+npm test                                         # 146 tests; the PDF tests need Typst
 npm run turnto -- check tests/books/salt-road
 npm run turnto -- build html tests/books/salt-road
 npm run turnto -- build pdf tests/books/salt-road
