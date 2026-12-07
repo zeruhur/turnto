@@ -41,9 +41,18 @@
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li><strong><code>turnto map</code></strong>: the map of a book in one HTML file, with pan and zoom, search, the details of each section, its problems, and the visits of the simulated games. <code>--format dot</code> and <code>--format mermaid</code> write the graph as text.</li>
+<li><strong>Layout loop</strong> in <code>turnto build pdf</code>: it measures every section in the compiled book and renumbers the free sections so that fewer of them split across two pages (I202) and fewer choices show their target on the same spread (I203). It keeps the start, the victory, <code>@fixed</code> and locked numbers, and never adds references between adjacent numbers. Its numbers are shared with the web version, demos and <code>turnto lock</code> through <code>build/NAME.layout.json</code>. <code>--no-layout</code> and <code>build.layout = false</code> turn it off; <code>build.layout_iterations</code> sets its limit.</li>
+<li><strong><code>pocket</code> template</strong>: a 4.25 x 6.87 in paperback with 9 pt type and the range of sections at the top of each page.</li>
+<li><strong>Custom templates</strong>: <code>build.template</code> can be the path of a folder with <code>lib.typ</code> and <code>template.json</code>. <code>--template</code> chooses the template for one build.</li>
+<li>Page sizes <code>5x8in</code> and <code>pocket</code>.</li>
+</ul>
+<h3 id="changed">Changed<a class="anchor" href="#changed" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li>A section number is never left alone at the foot of a page. I202 now counts that case as a split section.</li>
+<li>The template interface: <code>section</code> takes the unit key and places the start marker on the line of the number; <code>marker</code> records the vertical position; a template can declare its page and margin in <code>template.json</code>. The image checks use the margin of the template.</li>
 </ul>
 <h2 id="011---2026-12-06"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.1.1">0.1.1</a> - 2026-12-06<a class="anchor" href="#011---2026-12-06" aria-label="Link to this heading">#</a></h2>
-<h3 id="changed">Changed<a class="anchor" href="#changed" aria-label="Link to this heading">#</a></h3>
+<h3 id="changed-1">Changed<a class="anchor" href="#changed-1" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li>A release now starts when a version bump reaches <code>main</code>: the release workflow creates the tag and publishes the release. A tag pushed by hand still works.</li>
 </ul>

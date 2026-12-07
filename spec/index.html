@@ -369,7 +369,7 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
 <tr><td>I205</td><td>Info</td><td>Blank page left without a filler image</td></tr></tbody></table></div>
 <p><strong>Static analysis</strong> (all E codes, W101, W102, W105, W106, W107, W109 to W114). W105 and W106 look at every <code>+</code> effect, the <code>choose</code> list and every condition in the book. W114 follows the section graph, including <code>return</code> from generic sections. It needs only the section graph and the declarations, not the state. It is fast and runs on every save.</p>
 <p><strong>State exploration</strong> (W103, W104, W108, W115; after the MVP). The validator visits pairs of (section, state) starting from <code>@start</code>. Dice become branches with a probability. To avoid a state explosion, <code>stat</code> and <code>counter</code> values become abstract intervals (for example STAMINA &quot;0&quot;, &quot;1 to 4&quot;, &quot;5 or more&quot;), defined by the thresholds that the book actually checks. Above a configurable number of states, the validator falls back to simulations and says so in the report.</p>
-<p><strong>How the image checks measure.</strong> W111 and W112 use the page size and bleed from the metadata (default A5 with 3 mm bleed) and the margins of the <code>classic</code> template (15 mm on each side). Known page sizes: <code>a4</code>, <code>a5</code>, <code>a6</code>, <code>b5</code>, <code>letter</code>, <code>digest</code> (5.5 x 8.5 in), <code>6x9in</code>. Spot art prints at its <code>width</code>, as a percentage of the text column or as a length; an image without <code>width</code> takes the whole column. A plate with <code>bleed</code> covers the page plus bleed, so its resolution is measured on the side that needs more pixels. A plate without <code>bleed</code> fits inside the margins. W112 fires when the aspect ratio of a bleed plate differs from the page with bleed by more than 2%.</p>
+<p><strong>How the image checks measure.</strong> W111 and W112 use the page size and bleed from the metadata (by default the page of the template, with 3 mm bleed) and the margin of the template (15 mm on each side for <code>classic</code>, 11 mm for <code>pocket</code>). Known page sizes: <code>a4</code>, <code>a5</code>, <code>a6</code>, <code>b5</code>, <code>letter</code>, <code>digest</code> (5.5 x 8.5 in), <code>6x9in</code>, <code>5x8in</code>, <code>pocket</code> (4.25 x 6.87 in). Spot art prints at its <code>width</code>, as a percentage of the text column or as a length; an image without <code>width</code> takes the whole column. A plate with <code>bleed</code> covers the page plus bleed, so its resolution is measured on the side that needs more pixels. A plate without <code>bleed</code> fits inside the margins. W112 fires when the aspect ratio of a bleed plate differs from the page with bleed by more than 2%.</p>
 <p><strong>Simulations.</strong> The validator plays N games through the shared evaluator, a third with each choice policy:</p>
 <ul>
 <li><strong>random:</strong> picks any available choice, sometimes flees, keeps or leaves a new item at random;</li>
@@ -392,7 +392,7 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
   num --&gt; typ[&quot;Typeset in Typst&quot;] --&gt; pdf[&quot;PDF and sheet&quot;]
   typ -- &quot;measure pages, renumber&quot; --&gt; num
   val -- &quot;no errors&quot; --&gt; rt[Web runtime] --&gt; html[Playable HTML]</pre>
-<p>The validator blocks the backends if it finds errors. Only the print backend has a loop: it renumbers until sections no longer split across pages, within an iteration limit.</p>
+<p>The validator blocks the backends if it finds errors. Only the print backend has a loop: it renumbers to reduce the sections split across pages, within an iteration limit.</p>
 <div class="table"><table><thead><tr><th>Component</th><th>Choice</th><th>Reason</th></tr></thead><tbody><tr><td>Language</td><td>TypeScript, on Node or Bun</td><td>One semantics for compiler, validator and player</td></tr>
 <tr><td>Parser</td><td>Hand-written, line by line</td><td>The format is simple. Precise errors with line and column.</td></tr>
 <tr><td>IR</td><td>JSON with a versioned schema</td><td>Stable contract between parser and backends, easy to test</td></tr>
@@ -401,25 +401,29 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
 <tr><td>Digital</td><td>A single HTML file with the runtime included</td><td>Works offline and can be distributed like a PDF</td></tr>
 <tr><td>Map</td><td>An HTML page laid out with dagre, and DOT and Mermaid</td><td>Visual review of the structure</td></tr>
 <tr><td>Editor (after the MVP)</td><td>Language server, then an Obsidian plugin</td><td>Id completion and errors while writing</td></tr></tbody></table></div>
-<h3 id="the-layout-loop-after-the-mvp">The layout loop (after the MVP)<a class="anchor" href="#the-layout-loop-after-the-mvp" aria-label="Link to this heading">#</a></h3>
+<h3 id="the-layout-loop">The layout loop<a class="anchor" href="#the-layout-loop" aria-label="Link to this heading">#</a></h3>
 <ol>
 <li>The numbering assigns numbers under the constraints (<code>@fixed</code>, minimum distance, jukebox shuffle).</li>
-<li>Typst compiles the book and marks the start and end of each section with metadata.</li>
-<li><code>typst query</code> returns the page of each marker.</li>
-<li>The cost counts sections split across two pages (I202) and targets visible on the same spread as their choice (I203).</li>
-<li>The numbering swaps the numbers of nearby sections and repeats, until it reaches the tolerance or the iteration limit. The report says where it stopped.</li>
+<li>Typst compiles the book. The template marks the start of each section on the line of its number, and its end, with metadata that records the page and the vertical position.</li>
+<li><code>typst query</code> returns the markers. From them, Turnto measures the height of every section and the spacing between sections.</li>
+<li>The cost counts sections split across two pages (I202), ten times, and links from a section to a target that starts on the same spread as the end of the section (I203), once. Page 1 is a right-hand page; pages 2 and 3 face each other, and so on. Sections taller than the text area of a page are split wherever they go and are left out of the cost.</li>
+<li>A model of the page flow, fed with the measured heights, tries swaps of the numbers of movable sections (not locked, not <code>@fixed</code>, not the start at 1, not the only victory at the last number) and keeps those that lower the modelled cost without adding references between adjacent numbers (I201).</li>
+<li>Typst compiles the book with the new numbers and the cost is measured again. The new numbers are kept only if the measured cost is lower. The loop repeats from step 3, with the new measurements, up to <code>build.layout_iterations</code> times (default 4), and stops early when nothing is left to improve.</li>
 </ol>
+<p>The loop runs for the full book only, and not with <code>shuffle: none</code> (the order belongs to the author), <code>--no-layout</code> or <code>build.layout = false</code>. Its numbers go to <code>build/book.layout.json</code>, with a fingerprint of the book (without source positions), the seed and the lock file, and the name of the template for the record. The fingerprint leaves the template out on purpose: the numbers of the last PDF are the numbers of the printed book, whatever template printed it. Every other build of the same book (<code>build html</code>, <code>--demo</code>, <code>--only</code>, <code>--exclude</code>) and <code>turnto lock</code> read the numbers from that file when the fingerprint matches, so all outputs share the numbers; when it does not match, they use the shuffled numbers and print a note to build the PDF first. <code>turnto build pdf</code> reports the costs before and after the loop, and I202 says how many of the split sections are taller than a page.</p>
 <h3 id="numbering">Numbering<a class="anchor" href="#numbering" aria-label="Link to this heading">#</a></h3>
 <p><strong>Section count.</strong> The total number of sections includes every generic copy, every <code>@decoy</code> section and every ending. <code>@front</code> sections have no number.</p>
 <p><strong>Order of assignment.</strong> Locked numbers come first, then <code>@fixed</code> numbers. The <code>@start</code> section takes number 1 if it has no other number and 1 is still free. If the book has exactly one <code>@end victory</code> section, it takes the last printed number, as in classic gamebooks, unless it has another number; with several victory endings, the author places them with <code>@fixed</code>. The remaining sections take the free numbers, shuffled with <code>build.seed</code>; with <code>jukebox</code>, a local search then swaps them to avoid references between adjacent numbers, and <code>turnto build</code> reports the pairs it could not separate (I201).</p>
 <p><strong>Build map and lock file.</strong> Every build writes the map from ids to numbers it used, in <code>build/book.numbers.json</code>. This file is only a record: the next build is free to renumber. A copy of a generic section appears as <code>generic@caller</code>, for example <code>shrine@market</code>. When the book is ready for its first printing, <code>turnto lock</code> copies the map to a lock file next to the entry file, with the same name and the extension <code>.numbers.lock</code> (<code>book.turn</code> gives <code>book.numbers.lock</code>). From then on, the numbering keeps the locked numbers and assigns new numbers only to new sections. This way a corrected edition keeps the numbers of the first printing, while drafts can be renumbered freely. A renamed id is updated with <code>turnto lock rename</code>. The layout loop moves only sections that are not locked, so after the first printing it has less room to work.</p>
 <p><strong>Numbers shared between outputs.</strong> The PDF and the HTML version use the same numbers. Sections with <code>@only html</code> get numbers after the highest printed number, so the printed book has no gaps. Sections with <code>@only pdf</code> are numbered as usual and are simply missing from the HTML version. In each output, a choice whose target does not exist in that output is removed. If this leaves a section with no exits and no <code>@end</code>, the build fails with E009.</p>
 <p><strong>Filtered builds.</strong> <code>--only</code> and <code>--exclude</code> make partial builds by tag. <code>--demo</code> uses the sections tagged <code>demo</code>. Every exit or rule that leaves a filtered build leads to one generated ending, with the text set in <code>demo.ending</code> (for example an invitation to buy the full book), numbered after the last section. <code>@front</code> sections are always kept. A demo build keeps the numbers of the full book, with gaps, so a reader who later buys the book finds the same numbers. The validator checks the demo build as a book of its own.</p>
-<p><strong>Keeping sections together in the MVP.</strong> Without the layout loop, the <code>classic</code> template prints every <code>@keep-together</code> section, and every section shorter than a configurable number of lines, as an unbreakable Typst block. This avoids most split sections at the cost of some white space at the bottom of pages.</p>
+<p><strong>Keeping sections together.</strong> Every template prints every <code>@keep-together</code> section, and every section shorter than its <code>keep_chars</code> (see the template interface), as an unbreakable Typst block, and keeps the number of a section on the same page as its first lines. This avoids most split sections at the cost of some white space at the bottom of pages; the layout loop handles the longer sections.</p>
 <h3 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this heading">#</a></h3>
 <pre class="code"><code>turnto check book.turn
 turnto build pdf book.turn
 turnto build pdf --demo book.turn
+turnto build pdf --template pocket book.turn
+turnto build pdf --no-layout book.turn
 turnto build html book.turn
 turnto map book.turn [--format html|dot|mermaid]
 turnto sim book.turn --runs 10000
@@ -447,7 +451,9 @@ entry = &quot;book.turn&quot;
 [build]
 out = &quot;build/&quot;
 seed = 42
-template = &quot;classic&quot;
+template = &quot;classic&quot;       # a built-in template, or the path to a template folder
+layout = true              # run the layout loop in turnto build pdf
+layout_iterations = 4
 
 [validate]
 check_runs = 1500
@@ -478,14 +484,20 @@ undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
 }</code></pre>
 <p><code>exit</code> has one of four types: <code>choices</code> (a list of choices, with <code>else</code>), <code>roll</code>, <code>duel</code>, <code>end</code>. It is <code>null</code> for a section with no exits and no <code>@end</code> (W102) and for <code>@front</code> sections. The IR keeps generic sections as they are written, with <code>return</code> as a target: the print backend makes the copies. Section numbers are not part of the IR; they come from the numbering step.</p>
 <h3 id="typst-template-interface">Typst template interface<a class="anchor" href="#typst-template-interface" aria-label="Link to this heading">#</a></h3>
-<p>The compiler writes a <code>.typ</code> file that calls only these functions, with every sentence already written in the language of the book. A template is a Typst file that implements all of them; <code>turnto build pdf</code> copies <code>templates/classic/lib.typ</code> into <code>build/_turnto/</code> and compiles with the folder of the book as the Typst root.</p>
+<p>The compiler writes a <code>.typ</code> file that calls only these functions, with every sentence already written in the language of the book. A template is a folder with <code>lib.typ</code>, a Typst file that implements all of them, and an optional <code>template.json</code>. <code>turnto build pdf</code> copies the folder into <code>build/_turnto/</code>, with <code>lib.typ</code> as <code>template.typ</code>, and compiles with the folder of the book as the Typst root. <code>build.template</code> (or <code>--template</code>) names a built-in template (<code>classic</code>, <code>pocket</code>) or gives the path of a folder, relative to the book.</p>
+<p><code>template.json</code> describes the page the template is made for:</p>
+<div class="table"><table><thead><tr><th>Key</th><th>Meaning</th><th>Default</th></tr></thead><tbody><tr><td><code>name</code></td><td>The name in reports</td><td>the folder name</td></tr>
+<tr><td><code>description</code></td><td>One line for people</td><td>none</td></tr>
+<tr><td><code>page</code></td><td>Page size used when the book has no <code>page</code> metadata</td><td><code>a5</code></td></tr>
+<tr><td><code>margin</code></td><td>Margin on every side, as a length. The image checks and the layout loop use it.</td><td><code>15mm</code></td></tr>
+<tr><td><code>keep_chars</code></td><td>Sections whose body is shorter than this, in characters of the IR, are unbreakable blocks</td><td><code>1400</code></td></tr></tbody></table></div>
 <div class="table"><table><thead><tr><th>Function</th><th>What it prints</th></tr></thead><tbody><tr><td><code>book(title, author, lang, width, height, bleed, margin, body)</code></td><td>Page size with bleed, margins, fonts, page numbers</td></tr>
 <tr><td><code>title-page(title, author)</code></td><td>The title page</td></tr>
 <tr><td><code>front(title, body)</code></td><td>An unnumbered <code>@front</code> section</td></tr>
 <tr><td><code>rules(title, body)</code></td><td>The rules generated from the declarations: starting scores, inventory, initial choice, global rules, duel rules, first section</td></tr>
 <tr><td><code>sheet(...)</code></td><td>Character sheet: stats with initial and current boxes, counters, inventory lines, codeword grid, notes</td></tr>
 <tr><td><code>sections-start()</code></td><td>The break before section 1</td></tr>
-<tr><td><code>section(n, keep, body)</code></td><td>A numbered section; <code>keep</code> makes it an unbreakable block</td></tr>
+<tr><td><code>section(n, keep, key, body)</code></td><td>A numbered section; <code>keep</code> makes it an unbreakable block. The template calls <code>marker(key, &quot;start&quot;)</code> on the line of the number, and keeps the number with the first lines of the text</td></tr>
 <tr><td><code>effect(body)</code></td><td>One effect, already as a sentence</td></tr>
 <tr><td><code>choice(body)</code></td><td>A choice</td></tr>
 <tr><td><code>roll(body)</code>, <code>roll-table(rows)</code></td><td>A roll with a test, or a dice table</td></tr>
@@ -493,8 +505,8 @@ undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
 <tr><td><code>spot(path, width, position, alt)</code></td><td>Spot art</td></tr>
 <tr><td><code>plate(path, caption, bleed, ...)</code></td><td>Full-page plate</td></tr>
 <tr><td><code>ending(body)</code></td><td>The closing line of an ending section</td></tr>
-<tr><td><code>marker(id, edge)</code></td><td>Invisible start and end marker of a section, with its page, for <code>typst query</code></td></tr></tbody></table></div>
-<p><strong>Keeping sections together.</strong> The <code>classic</code> template keeps every <code>@keep-together</code> section, and every section shorter than about a third of an A5 page, as an unbreakable block. After compiling, <code>turnto build pdf</code> reads the markers with <code>typst query</code> and lists the sections that still run across two pages (I202).</p>
+<tr><td><code>marker(id, edge)</code></td><td>Invisible start and end marker of a section, as <code>metadata((id, edge, page, y))</code> with the label <code>&lt;turnto-start&gt;</code> or <code>&lt;turnto-end&gt;</code>; <code>y</code> is the vertical position in points. Read by <code>typst query</code> for I202, I203 and the layout loop</td></tr></tbody></table></div>
+<p><strong>After compiling</strong>, <code>turnto build pdf</code> reads the markers with <code>typst query</code> and lists the sections that still run across two pages (I202), including a number left alone at the foot of a page, and counts the choices whose target is visible on the same spread (I203).</p>
 <p><strong>Typst.</strong> <code>turnto build pdf</code> needs Typst 0.13 or later. It runs <code>typst</code> from the path, or the program named in the <code>TURNTO_TYPST</code> environment variable.</p>
 <h3 id="report">Report<a class="anchor" href="#report" aria-label="Link to this heading">#</a></h3>
 <p><code>turnto check</code> prints readable text, or JSON with <code>--format json</code>: a list of objects with <code>code</code>, <code>level</code>, <code>message</code>, <code>file</code>, <code>line</code>, <code>col</code>, <code>section</code>. Exit codes: 0 no errors, 1 errors, 2 warnings with <code>--strict</code>.</p>

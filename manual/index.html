@@ -267,13 +267,27 @@ turnto map book.turn --format dot | dot -Tsvg &gt; map.svg</code></pre>
 <p>writes <code>build/book.typ</code> (the Typst source) and <code>build/book.pdf</code>. The book has a title page, the <code>@front</code> sections, a rules page written from your declarations, the character sheet with a codeword grid, and the numbered sections in order.</p>
 <p>Set the page in the metadata:</p>
 <pre class="code"><code>page: { size: a5, bleed: 3mm }</code></pre>
-<p>Known sizes: <code>a4</code>, <code>a5</code>, <code>a6</code>, <code>b5</code>, <code>letter</code>, <code>digest</code> (5.5 x 8.5 in) and <code>6x9in</code>. The default is A5 with 3 mm of bleed, which print-on-demand services such as Lulu and Amazon KDP expect.</p>
-<p>Short sections and sections marked <code>@keep-together</code> never split across two pages. After compiling, Turnto reports the sections that still do (I202).</p>
-<p>The <code>classic</code> template is in <code>templates/classic/lib.typ</code>. To change fonts, sizes or decorations, edit a copy: the <a href="../spec/#typst-template-interface">specification</a> lists the functions a template must provide.</p>
+<p>Known sizes: <code>a4</code>, <code>a5</code>, <code>a6</code>, <code>b5</code>, <code>letter</code>, <code>digest</code> (5.5 x 8.5 in), <code>6x9in</code>, <code>5x8in</code> and <code>pocket</code> (4.25 x 6.87 in, the mass-market paperback). Without <code>page</code>, the book takes the size of its template, with 3 mm of bleed, which print-on-demand services such as Lulu and Amazon KDP expect.</p>
+<h3 id="templates">Templates<a class="anchor" href="#templates" aria-label="Link to this heading">#</a></h3>
+<p>A template decides how the book looks. Turnto has two:</p>
+<div class="table"><table><thead><tr><th>Template</th><th>Page</th><th>Look</th></tr></thead><tbody><tr><td><code>classic</code></td><td>A5</td><td>10 pt type, centred section numbers, page numbers at the foot. The default.</td></tr>
+<tr><td><code>pocket</code></td><td>4.25 x 6.87 in</td><td>9 pt type, and at the top outer corner of each page the range of sections on it, such as <strong>12–15</strong>, so the reader finds a number by flipping through the book, as in the paperback gamebooks of the 1980s.</td></tr></tbody></table></div>
+<p>Choose one in <code>turnto.toml</code>:</p>
+<pre class="code"><code>[build]
+template = &quot;pocket&quot;</code></pre>
+<p>or for one build: <code>turnto build pdf book.turn --template pocket</code>.</p>
+<p>To change fonts, sizes or decorations, copy a template folder (<code>templates/classic</code> in the Turnto package) next to your book, edit <code>lib.typ</code>, and give its path: <code>template = &quot;./my-template&quot;</code>. The <code>template.json</code> in the folder sets the default page size, the margin, and how long a section can be before it may break across pages. The <a href="../spec/#typst-template-interface">specification</a> lists the functions a template must provide.</p>
+<h3 id="sections-across-pages">Sections across pages<a class="anchor" href="#sections-across-pages" aria-label="Link to this heading">#</a></h3>
+<p>A section number never stays alone at the foot of a page: it moves to the next page with its text. Short sections and sections marked <code>@keep-together</code> never split across two pages. Longer ones can, and a reader who turns to a section and finds it continues overleaf loses the flow.</p>
+<p>So <code>turnto build pdf</code> runs a <strong>layout loop</strong>. It compiles the book, measures where every section falls, and renumbers the free sections so that fewer of them run across two pages, and fewer choices show their target on the same spread, where the reader could read ahead. It never moves the start, the victory, <code>@fixed</code> or locked numbers, and it never puts a choice and its target at adjacent numbers. Then it compiles again and keeps the new numbers only if the book is really better. A typical report:</p>
+<pre class="code"><code>Layout: split sections 23 -&gt; 0, targets visible on the same spread 7 -&gt; 0 (4 compilations)</code></pre>
+<p>Sections longer than a page always split; the report says how many (<code>I202  7 sections are split across two pages ... (7 of them longer than a page)</code>). Shorten them, or accept it.</p>
+<p>The loop writes its numbers to <code>build/book.layout.json</code>. The web version, demos and <code>turnto lock</code> use them, so every output has the same numbers: <strong>build the PDF first</strong>, then the rest. If the book has changed since the last PDF, the other builds say so. To keep the shuffled numbers, use <code>--no-layout</code> or set <code>layout = false</code> in <code>[build]</code>. With <code>shuffle: none</code>, the loop does not run: the order is yours.</p>
 <h2 id="15-numbers-editions-and-the-lock-file">15. Numbers, editions and the lock file<a class="anchor" href="#15-numbers-editions-and-the-lock-file" aria-label="Link to this heading">#</a></h2>
 <p>Turnto numbers the sections every time you build: the start is 1, the only victory is the last, <code>@fixed</code> sections keep their number, and the rest are shuffled so that no choice leads to the next or previous number. The same book with the same <code>build.seed</code> always gets the same numbers, and the PDF and the web version always share them.</p>
-<p>While you write, let Turnto renumber freely. When the book is ready to print, lock the numbers:</p>
-<pre class="code"><code>turnto lock book.turn</code></pre>
+<p>While you write, let Turnto renumber freely. When the book is ready to print, build the PDF one last time, so that the layout loop has its say, then lock the numbers:</p>
+<pre class="code"><code>turnto build pdf book.turn
+turnto lock book.turn</code></pre>
 <p>This writes <code>book.numbers.lock</code> next to the book. From then on, sections keep their numbers, and new sections get new ones. A corrected second edition keeps the numbers of the first, so errata, reviews and walkthroughs stay valid. Keep the lock file with your book, in version control.</p>
 <p>If you rename a section after locking, tell the lock file:</p>
 <pre class="code"><code>turnto lock rename old_id new_id</code></pre>
@@ -293,7 +307,9 @@ entry = &quot;book.turn&quot;        # the file to use when no file is given
 [build]
 out = &quot;build/&quot;             # where outputs go
 seed = 42                  # the seed of the shuffle and of the simulations
-template = &quot;classic&quot;
+template = &quot;classic&quot;       # or &quot;pocket&quot;, or the path to a template folder
+layout = true              # the layout loop of turnto build pdf
+layout_iterations = 4      # compilations the loop may try
 
 [validate]
 check_runs = 1500          # games played by turnto check
