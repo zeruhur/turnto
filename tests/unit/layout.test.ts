@@ -162,6 +162,12 @@ describe.skipIf(!hasTypst)("layout loop with Typst", () => {
     expect(layout.numbers.s39).toBe(40);
     run(["build", "html", file], dir);
     expect(JSON.parse(readFileSync(join(dir, "build/long.numbers.json"), "utf8"))).toEqual(layout.numbers);
+    // A PDF with another template is still the printed book: the other builds follow its numbers.
+    run(["build", "pdf", "--template", "pocket", file], dir);
+    const pocket = JSON.parse(readFileSync(join(dir, "build/long.layout.json"), "utf8")) as { template: string; numbers: Record<string, number> };
+    expect(pocket.template).toBe("pocket");
+    expect(run(["build", "html", file], dir)).not.toContain("Note:");
+    expect(JSON.parse(readFileSync(join(dir, "build/long.numbers.json"), "utf8"))).toEqual(pocket.numbers);
     // A comment does not change the book, so the layout still applies; a new sentence does.
     writeFileSync(file, longBook(40, (i) => [1, 3, 5, 2, 4][i % 5]!) + "\n% a comment\n");
     expect(run(["build", "html", file], dir)).not.toContain("Note:");
