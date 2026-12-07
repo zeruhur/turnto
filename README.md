@@ -25,9 +25,11 @@ In the printed book: "If you have a rope, turn to **212**."
 You need [Node.js](https://nodejs.org) 20 or later, and [Typst](https://typst.app) 0.13 or later for the PDF.
 
 ```
-npm install -g github:zeruhur/turnto
+npm install -g turnto
 turnto --version
 ```
+
+To update, run the same command again. To try the latest changes before a release, install from GitHub: `npm install -g github:zeruhur/turnto`.
 
 ## Use
 

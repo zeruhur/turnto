@@ -11,6 +11,7 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 - **`pocket` template**: a 4.25 x 6.87 in paperback with 9 pt type and the range of sections at the top of each page.
 - **Custom templates**: `build.template` can be the path of a folder with `lib.typ` and `template.json`. `--template` chooses the template for one build.
 - Page sizes `5x8in` and `pocket`.
+- **npm**: Turnto installs with `npm install -g turnto`. The release workflow publishes every release on npm, with provenance, when the repository has an `NPM_TOKEN` secret, and can be run by hand to publish a version that is not there yet.
 
 ### Changed
 

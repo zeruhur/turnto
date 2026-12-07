@@ -1,19 +1,25 @@
 name: release
 
-# A release starts in two ways:
+# A release starts in three ways:
 # - a push to main where package.json has a version with no tag yet:
 #   merging a pull request that bumps the version is enough;
-# - a tag vX.Y.Z pushed by hand, which must match package.json.
-# The workflow tests the code, packs it, creates the tag (if needed) and
-# publishes a GitHub release with the notes from CHANGELOG.md.
+# - a tag vX.Y.Z pushed by hand, which must match package.json;
+# - by hand (Actions > release > Run workflow), to publish on npm a version
+#   that already has its GitHub release, for example after adding NPM_TOKEN.
+# The workflow tests the code, packs it, creates the tag and the GitHub release
+# with the notes from CHANGELOG.md (if needed), and publishes the same package
+# on npm when the repository has an NPM_TOKEN secret.
 
 on:
   push:
     branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
+  # For npm provenance: the registry links each version to this workflow run.
+  id-token: write
 
 concurrency:
   group: release
@@ -26,39 +32,48 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Decide whether to release
+      - name: Decide what to do
         id: decide
         run: |
           version="$(node -p "require('./package.json').version")"
           tag="v${version}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          has_tag=false
+          git rev-parse -q --verify "refs/tags/${tag}" >/dev/null && has_tag=true
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             if [ "${GITHUB_REF_NAME}" != "${tag}" ]; then
               echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
               exit 1
             fi
+            echo "build=true" >> "$GITHUB_OUTPUT"
             echo "release=true" >> "$GITHUB_OUTPUT"
-          elif git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+          elif [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "release=$([ "$has_tag" = true ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+          elif [ "$has_tag" = true ]; then
             echo "Tag ${tag} already exists: nothing to release."
+            echo "build=false" >> "$GITHUB_OUTPUT"
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
+            echo "build=true" >> "$GITHUB_OUTPUT"
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@v4
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.build == 'true'
         with:
           node-version: 22
           cache: npm
+          registry-url: https://registry.npmjs.org
       - uses: typst-community/setup-typst@v4
-        if: steps.decide.outputs.release == 'true'
-      - if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.build == 'true'
+      - if: steps.decide.outputs.build == 'true'
         run: npm ci
-      - if: steps.decide.outputs.release == 'true'
+      - if: steps.decide.outputs.build == 'true'
         run: npm run typecheck
-      - if: steps.decide.outputs.release == 'true'
+      - if: steps.decide.outputs.build == 'true'
         run: npm test
-      - if: steps.decide.outputs.release == 'true'
+      - if: steps.decide.outputs.build == 'true'
         run: npm pack
       - name: Release notes from CHANGELOG.md
         if: steps.decide.outputs.release == 'true'
@@ -73,3 +88,20 @@ jobs:
           name: Turnto ${{ steps.decide.outputs.version }}
           body_path: notes.md
           files: turnto-*.tgz
+      - name: Publish on npm
+        if: steps.decide.outputs.build == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version="${{ steps.decide.outputs.version }}"
+          if [ -z "${NODE_AUTH_TOKEN}" ]; then
+            echo "::notice::No NPM_TOKEN secret in the repository: turnto ${version} is not published on npm."
+            exit 0
+          fi
+          if npm view "turnto@${version}" version >/dev/null 2>&1; then
+            echo "turnto ${version} is already on npm."
+            exit 0
+          fi
+          # The same tarball as the GitHub release, with provenance.
+          npm publish "turnto-${version}.tgz" --provenance --access public
+          echo "::notice::Published turnto ${version} on npm: https://www.npmjs.com/package/turnto"
