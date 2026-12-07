@@ -1,0 +1,7 @@
+{
+  "name": "pocket",
+  "description": "Mass-market paperback (4.25 x 6.87 in), small type, the section range at the top of each page.",
+  "page": "pocket",
+  "margin": "11mm",
+  "keep_chars": 900
+}

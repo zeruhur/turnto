@@ -29,7 +29,9 @@ describe("Typst source", () => {
   it("prints every numbered section once, in order, with start and end markers", () => {
     const numbers = [...src.typst.matchAll(/#section\((\d+),/g)].map((m) => Number(m[1]));
     expect(numbers).toEqual(Array.from({ length: 36 }, (_, i) => i + 1));
-    expect(src.typst.match(/#marker\(/g)).toHaveLength(72);
+    // The start marker is placed by the template, on the line of the number: the source passes the key.
+    expect(src.typst.match(/#section\(\d+, keep: (true|false), key: "[^"]+"\)/g)).toHaveLength(36);
+    expect(src.typst.match(/#marker\(/g)).toHaveLength(36);
   });
   it("prints effects where they are written and section numbers in bold", () => {
     const start = sectionSource(src.typst, 1);

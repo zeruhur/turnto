@@ -5,12 +5,16 @@ import { relative } from "node:path";
 import { formatReport } from "./analysis/simulate.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { buildHtml } from "./build/html.js";
-import { buildTypst, compilePdf } from "./build/pdf.js";
 import { buildMapHtml } from "./build/map-html.js";
 import { bookMap, layoutMap, toDot, toMermaid } from "./map.js";
-import { checkBook, loadConfig, lockPath } from "./check.js";
+import { bookGeometry, buildTypst, compilePdf, keptTogether } from "./build/pdf.js";
+import { layoutFile, layoutKey, layoutLoop, measuredCost, readLayout, textArea, writeLayout } from "./build/layout.js";
+import { loadTemplate, type TemplateInfo } from "./templates.js";
+import { checkBook, loadConfig, lockPath, type Config } from "./check.js";
+import type { Book } from "./ir.js";
+import type { Numbering } from "./numbering.js";
 import { readLock, renameInLock, writeLock } from "./lock.js";
-import { numberSections } from "./numbering.js";
+import { adjacentPairs, layoutUnits, numberSections } from "./numbering.js";
 import { analyze } from "./analysis/static.js";
 import { Diagnostics } from "./diagnostics.js";
 import { FILTER_END, filterBook, isFiltered } from "./filter.js";
@@ -30,6 +34,7 @@ const USAGE = `Usage:
   turnto build html [file]        build the playable HTML file in build/
   turnto build pdf [file]         build the printable PDF in build/ (needs Typst)
       build options: --demo, --only TAG[,TAG], --exclude TAG[,TAG]
+      pdf options:   --template NAME|PATH, --no-layout (keep the shuffled numbers)
   turnto map [file] [--format html|dot|mermaid] [--runs N]
                                   draw the graph of the sections: build/NAME.map.html,
                                   or DOT or Mermaid on the standard output
@@ -40,7 +45,7 @@ const USAGE = `Usage:
 [file] can be a .turn file or a folder with a turnto.toml. If it is missing, the\nentry of turnto.toml in the current folder is used.`;
 
 function entryFrom(args: string[]): string | null {
-  const file = args.find((a, i) => !a.startsWith("--") && !["--seed", "--format", "--runs", "--only", "--exclude"].includes(args[i - 1] ?? ""));
+  const file = args.find((a, i) => !a.startsWith("--") && !["--seed", "--format", "--runs", "--only", "--exclude", "--template"].includes(args[i - 1] ?? ""));
   // A folder, or no argument at all, means: the entry of the turnto.toml in that folder.
   const dir = file === undefined ? process.cwd() : existsSync(file) && statSync(file).isDirectory() ? file : null;
   if (dir === null) return file ?? null;
@@ -101,6 +106,9 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     const cfg = loadConfig(dirname(entry));
+    // --template overrides build.template of turnto.toml for this build.
+    const ti = rest.indexOf("--template");
+    if (ti >= 0) cfg.build = { ...(cfg.build ?? {}), template: rest[ti + 1] };
     const { book: full, diagnostics } = checkBook(entry, cfg, 0);
     printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
     if (diagnostics.hasErrors) return 1;
@@ -110,14 +118,29 @@ async function main(argv: string[]): Promise<number> {
     };
     const filters = { only: [...listArg("--only"), ...(rest.includes("--demo") ? ["demo"] : [])], exclude: listArg("--exclude") };
     // Numbers come from the full book, so a demo or partial build keeps the numbers of the full one.
-    const numbering = numberSections(full, { seed: cfg.build?.seed ?? 1, lock: readLock(lockPath(entry)) });
+    const lock = readLock(lockPath(entry));
+    const seed = cfg.build?.seed ?? 1;
+    let numbered: ReturnType<typeof bookNumbers>;
+    try {
+      numbered = bookNumbers(entry, cfg, full, lock, rest.includes("--no-layout"));
+    } catch (e) {
+      console.error((e as Error).message);
+      return 1;
+    }
+    const template = numbered.template;
+    const loop = numbered.laid !== null && sub === "pdf" && !isFiltered(filters);
+    // The loop starts from the shuffled numbers; every other build takes the numbers of the last loop.
+    let numbering = loop ? numberSections(full, { seed, lock }) : numbered.numbering;
+    if (!loop && numbered.laid === false) {
+      console.log("Note: no layout for this version of the book yet. Build the PDF first: its layout loop may renumber sections, and every output must use the same numbers.");
+    }
     let book = full;
     if (isFiltered(filters)) {
       book = filterBook(full, filters, full.meta.demo?.ending ?? new Messages(full).t("demo.ending"));
       if (book.sections.some((s) => s.id === FILTER_END)) numbering.numbers[FILTER_END] = Math.max(...Object.values(numbering.numbers)) + 1;
       // The filtered build is checked as a book of its own.
       const d = new Diagnostics();
-      analyze(book, d, { genericCopies: cfg.validate?.generic_copies ?? 5, minDpi: cfg.validate?.min_dpi ?? 300, lock: null, readBinary: (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null) });
+      analyze(book, d, { template, genericCopies: cfg.validate?.generic_copies ?? 5, minDpi: cfg.validate?.min_dpi ?? 300, lock: null, readBinary: (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null) });
       const errors = d.items.filter((x) => x.level === "error");
       printText(errors, process.stderr);
       if (errors.length) {
@@ -132,9 +155,39 @@ async function main(argv: string[]): Promise<number> {
     const name = basename(entry).replace(/\.turn$/, "") + suffix;
     if (sub === "pdf") {
       try {
-        const { pdf, split } = compilePdf(buildTypst(book, numbering, { root }), out, name, root);
-        if (split.length) console.log(`I202  ${split.length} sections are split across two pages: ${split.map((k) => numbering.numbers[k]).sort((a, b) => (a ?? 0) - (b ?? 0)).join(", ")}`);
-        console.log(`Wrote ${relative(process.cwd(), pdf)} (${numbering.printed} numbered sections)`);
+        const compile = (numbers: Record<string, number>) => compilePdf(buildTypst(book, { ...numbering, numbers }, { root, template }), out, name, root, template);
+        const units = layoutUnits(book, numbering, lock);
+        let marks;
+        let tall = new Set<number>();
+        if (loop) {
+          const result = layoutLoop({
+            units,
+            numbering,
+            area: textArea(bookGeometry(book, template)),
+            keep: (u) => keptTogether(u.section, template),
+            compile: (numbers) => compile(numbers).marks,
+            iterations: cfg.build?.layout_iterations ?? 4,
+            seed,
+          });
+          numbering = result.numbering;
+          marks = result.marks;
+          const { before, after, compilations } = result.report;
+          tall = new Set(result.report.tall.map((k) => numbering.numbers[k] ?? 0));
+          if (before.split !== after.split || before.visible !== after.visible) {
+            console.log(`Layout: split sections ${before.split} -> ${after.split}, targets visible on the same spread ${before.visible} -> ${after.visible} (${compilations} compilations)`);
+          }
+          writeLayout(numbered.path, numbered.key, numbering.numbers, template.name);
+        } else {
+          marks = compile(numbering.numbers).marks;
+        }
+        const split = marks.filter((m) => m.startPage !== m.endPage).map((m) => numbering.numbers[m.key] ?? 0);
+        if (split.length) {
+          const long = split.filter((n) => tall.has(n)).length;
+          console.log(`I202  ${split.length} sections are split across two pages: ${split.sort((a, b) => a - b).join(", ")}${long ? ` (${long} of them longer than a page)` : ""}`);
+        }
+        const visible = measuredCost(units, marks).visible;
+        if (visible) console.log(`I203  ${visible} choices have their target on the same spread`);
+        console.log(`Wrote ${relative(process.cwd(), join(out, name + ".pdf"))} (${numbering.printed} numbered sections, template ${template.name})`);
       } catch (e) {
         console.error((e as Error).message);
         return 1;
@@ -165,7 +218,15 @@ async function main(argv: string[]): Promise<number> {
     const { book, diagnostics } = checkBook(entry, cfg, 0);
     printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
     if (diagnostics.hasErrors) return 1;
-    const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(path) });
+    let numbered: ReturnType<typeof bookNumbers>;
+    try {
+      numbered = bookNumbers(entry, cfg, book, readLock(path));
+    } catch (e) {
+      console.error((e as Error).message);
+      return 1;
+    }
+    const { numbering, laid } = numbered;
+    if (laid === false) console.log("Note: no layout for this version of the book yet. Build the PDF first, so that the lock keeps the numbers of the printed book.");
     writeLock(path, numbering);
     console.log(`Locked ${Object.keys(numbering.numbers).length} numbers in ${relative(process.cwd(), path)}`);
     return 0;
@@ -185,7 +246,14 @@ async function main(argv: string[]): Promise<number> {
     const errors = diagnostics.items.filter((d) => d.level === "error");
     printText(errors, process.stderr);
     if (errors.length) return 1;
-    const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(lockPath(entry)) });
+    // The map shows the numbers of the printed book: those of the last layout loop, when there is one.
+    let numbering: Numbering;
+    try {
+      numbering = bookNumbers(entry, cfg, book, readLock(lockPath(entry))).numbering;
+    } catch (e) {
+      console.error((e as Error).message);
+      return 1;
+    }
     const map = bookMap(book, numbering, diagnostics.items, sim);
     if (format === "dot") {
       process.stdout.write(toDot(map));
@@ -228,6 +296,25 @@ async function main(argv: string[]): Promise<number> {
   }
   console.error(`Unknown command '${cmd}'.\n\n${USAGE}`);
   return 1;
+}
+
+/**
+ * The numbers of a book: the shuffled numbering, replaced by the numbers of the last layout loop
+ * (build/NAME.layout.json) when that loop ran on this same book, seed and lock, with any template.
+ * `laid` is null when the layout loop does not apply (shuffle: none, or layout = false).
+ */
+function bookNumbers(entry: string, cfg: Config, full: Book, lock: Record<string, number> | undefined, noLayout = false): { numbering: Numbering; laid: boolean | null; key: string; path: string; template: TemplateInfo } {
+  const seed = cfg.build?.seed ?? 1;
+  const template = loadTemplate(cfg.build?.template, dirname(entry));
+  const numbering = numberSections(full, { seed, lock });
+  const key = layoutKey(full, seed, lock);
+  const out = join(dirname(resolve(entry)), cfg.build?.out ?? "build");
+  const path = layoutFile(out, basename(entry).replace(/\.turn$/, ""));
+  if (full.meta.shuffle === "none" || cfg.build?.layout === false || noLayout) return { numbering, laid: null, key, path, template };
+  const laid = readLayout(path, key);
+  if (!laid) return { numbering, laid: false, key, path, template };
+  const numbers = { ...numbering.numbers, ...laid };
+  return { numbering: { ...numbering, numbers, adjacent: adjacentPairs(layoutUnits(full, numbering, lock), numbers) }, laid: true, key, path, template };
 }
 
 function printText(items: Diagnostic[], out: NodeJS.WriteStream): void {

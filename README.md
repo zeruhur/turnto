@@ -5,8 +5,8 @@ Turnto is a markup language and a compiler for gamebooks. You write the book onc
 - **checks** the book: unreachable sections, choices that can never open, dead ends, items nobody checks, unpayable costs, images too small to print;
 - **draws** the map of the book: every section and choice, the problems, and how often the simulated games pass there;
 - **simulates** thousands of games, and gives the odds of winning, the length of a game and the exact odds of every fight;
-- **numbers and shuffles** the sections, with the start at 1 and the victory at the end, and keeps the numbers stable across editions;
-- **typesets** a printable PDF through [Typst](https://typst.app), with the rules, the character sheet and the codeword grid;
+- **numbers and shuffles** the sections, with the start at 1 and the victory at the end, renumbers them so that they do not split across pages, and keeps the numbers stable across editions;
+- **typesets** a printable PDF through [Typst](https://typst.app), with the rules, the character sheet and the codeword grid, in A5 (`classic`) or as a pocket paperback (`pocket`), or with your own template;
 - **builds** a single-file web version that anyone can play offline, in a browser.
 
 ```

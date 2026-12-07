@@ -3,7 +3,7 @@ import type { Diagnostics } from "../diagnostics.js";
 import type { Book, Cond, Image, Operand, Section, SourceLoc, StateDecl } from "../ir.js";
 import { condIds } from "../parser/conditions.js";
 import { imageSize } from "./images.js";
-import { CLASSIC_MARGIN_MM, KNOWN_PAGE_SIZES, lengthMm, type PageGeometry, pageGeometry } from "./page.js";
+import { KNOWN_PAGE_SIZES, lengthMm, type PageGeometry, pageGeometry } from "./page.js";
 
 export interface AnalysisOptions {
   /** W110 fires when a generic section would be copied more times than this. */
@@ -14,6 +14,8 @@ export interface AnalysisOptions {
   readBinary: (path: string) => Uint8Array | null;
   /** The number lock file, if there is one. */
   lock: { path: string; numbers: Record<string, unknown> } | null;
+  /** Default page size and margin of the print template (classic when missing). */
+  template?: { page: string; margin: number };
 }
 
 export const DEFAULT_OPTIONS: Omit<AnalysisOptions, "readBinary"> = { genericCopies: 5, minDpi: 300, lock: null };
@@ -370,7 +372,7 @@ class Analyzer {
 
   private checkImages(): void {
     const page = this.book.meta.page;
-    const geo = pageGeometry(page);
+    const geo = pageGeometry(page, this.opts.template);
     if (!geo) {
       const known = KNOWN_PAGE_SIZES.join(", ");
       this.add("E015", `unknown page size or bleed in 'page' (sizes: ${known}; bleed as a length such as 3mm)`, this.book.sections[0]?.src ?? { file: "", line: 1, col: 1 });
@@ -421,8 +423,8 @@ class Analyzer {
   }
 
   private checkPlate(path: string, size: { width: number; height: number }, bleed: boolean, at: SourceLoc, section: string, geo: PageGeometry): void {
-    const boxW = bleed ? geo.width + 2 * geo.bleed : geo.width - 2 * CLASSIC_MARGIN_MM;
-    const boxH = bleed ? geo.height + 2 * geo.bleed : geo.height - 2 * CLASSIC_MARGIN_MM;
+    const boxW = bleed ? geo.width + 2 * geo.bleed : geo.width - 2 * geo.margin;
+    const boxH = bleed ? geo.height + 2 * geo.bleed : geo.height - 2 * geo.margin;
     // A bleed plate covers the box (and may be cropped); a plate inside the margins fits in it.
     const mmPerPx = bleed ? Math.max(boxW / size.width, boxH / size.height) : Math.min(boxW / size.width, boxH / size.height);
     const dpi = 25.4 / mmPerPx;
