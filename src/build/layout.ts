@@ -287,14 +287,14 @@ export function layoutLoop(opts: {
 // ---------------------------------------------------------------- shared with the web build
 
 /**
- * A fingerprint of everything that decides the numbers: the book, the template, the seed and the lock.
- * The web build reuses the numbers of the layout loop only when the fingerprint matches,
- * so the PDF and the HTML version always have the same numbers.
+ * A fingerprint of the book, the seed and the lock. Every build of this same book reuses the
+ * numbers of the last layout loop, whatever template that PDF used, so all the outputs share
+ * the numbers of the printed book.
  */
-export function layoutKey(book: Book, template: string, seed: number, lock: Record<string, number> | undefined): string {
+export function layoutKey(book: Book, seed: number, lock: Record<string, number> | undefined): string {
   const strip = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (k, x) => (k === "src" ? undefined : x)));
   return createHash("sha256")
-    .update(JSON.stringify({ book: strip({ meta: book.meta, state: book.state, rules: book.rules, sections: book.sections }), template, seed, lock: lock ?? null }))
+    .update(JSON.stringify({ book: strip({ meta: book.meta, state: book.state, rules: book.rules, sections: book.sections }), seed, lock: lock ?? null }))
     .digest("hex")
     .slice(0, 16);
 }
@@ -303,8 +303,9 @@ export function layoutFile(outDir: string, name: string): string {
   return `${outDir}/${name}.layout.json`;
 }
 
-export function writeLayout(path: string, key: string, numbers: Record<string, number>): void {
-  writeFileSync(path, JSON.stringify({ key, numbers }, null, 2) + "\n");
+/** Writes the numbers of a layout loop; the template is recorded for people, not compared. */
+export function writeLayout(path: string, key: string, numbers: Record<string, number>, template?: string): void {
+  writeFileSync(path, JSON.stringify({ key, template, numbers }, null, 2) + "\n");
 }
 
 /** The numbers of the last layout loop, if they were made for this fingerprint. */
