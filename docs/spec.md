@@ -537,7 +537,7 @@ The validator blocks the backends if it finds errors. Only the print backend has
 | Numbering | Local search with constraints and a fixed seed | Fixed sections, minimum distance between references, repeatable results |
 | Print | Typst, with a `turnto` template package | Fast compilation. `typst query` reads the page of each section. |
 | Digital | A single HTML file with the runtime included | Works offline and can be distributed like a PDF |
-| Graph | DOT and Mermaid | Visual review of the structure |
+| Map | An HTML page laid out with dagre, and DOT and Mermaid | Visual review of the structure |
 | Editor (after the MVP) | Language server, then an Obsidian plugin | Id completion and errors while writing |
 
 ### The layout loop (after the MVP)
@@ -569,7 +569,7 @@ turnto check book.turn
 turnto build pdf book.turn
 turnto build pdf --demo book.turn
 turnto build html book.turn
-turnto graph book.turn
+turnto map book.turn [--format html|dot|mermaid]
 turnto sim book.turn --runs 10000
 turnto lock
 turnto lock rename old_id new_id
@@ -577,6 +577,24 @@ turnto import old.gamebook        # after the MVP
 ```
 
 If a `turnto.toml` file is in the current folder, the source file argument is optional: its `book.entry` is used. An argument on the command line always wins.
+
+### The map
+
+`turnto map` draws the graph of the book. Each section except `@front` is a node, labelled with its number, its id and its title. A generic section is one node with all its numbers. The edges are:
+
+| Edge | From | Drawn as |
+| --- | --- | --- |
+| choice | `->` without a condition | solid line |
+| conditional | `? cond ->`, labelled with the condition as source text | dashed line |
+| else | `else ->` | dashed line, labelled `else` |
+| roll | a roll branch, labelled `pass`, `fail` or the range | thick line |
+| win, flee | the exits of a duel | thick line |
+| return | `-> return` in a generic section, one edge to each caller | dotted line |
+| reference | a `[[id]]` in the prose | dotted line |
+
+Node colours show the start, the three kinds of ending, generic and decoy sections, and unreachable sections (W101). Each node carries the number of warnings about it. Global rules are not edges: the target of a rule lists the rule, and the layout puts it at the bottom.
+
+The default output is `build/book.map.html`: one file with no external resources, laid out at build time from top to bottom with the start at the top. The page pans and zooms, finds a section by number, id or title, and shows for the selected section its text, exits, entries, problems and source line. It runs `validate.check_runs` simulated games (or `--runs N`) and can colour each section by how often the games entered it. `--format dot` and `--format mermaid` write the graph to the standard output instead, with no simulation.
 
 ## 12. Contracts between components
 

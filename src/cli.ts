@@ -6,6 +6,8 @@ import { formatReport } from "./analysis/simulate.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { buildHtml } from "./build/html.js";
 import { buildTypst, compilePdf } from "./build/pdf.js";
+import { buildMapHtml } from "./build/map-html.js";
+import { bookMap, layoutMap, toDot, toMermaid } from "./map.js";
 import { checkBook, loadConfig, lockPath } from "./check.js";
 import { readLock, renameInLock, writeLock } from "./lock.js";
 import { numberSections } from "./numbering.js";
@@ -28,6 +30,9 @@ const USAGE = `Usage:
   turnto build html [file]        build the playable HTML file in build/
   turnto build pdf [file]         build the printable PDF in build/ (needs Typst)
       build options: --demo, --only TAG[,TAG], --exclude TAG[,TAG]
+  turnto map [file] [--format html|dot|mermaid] [--runs N]
+                                  draw the graph of the sections: build/NAME.map.html,
+                                  or DOT or Mermaid on the standard output
   turnto lock [file]              lock the current section numbers before printing
   turnto lock rename OLD NEW      rename a section id in the lock file
   turnto play [file] [--seed N]   play the book in the terminal
@@ -163,6 +168,38 @@ async function main(argv: string[]): Promise<number> {
     const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(path) });
     writeLock(path, numbering);
     console.log(`Locked ${Object.keys(numbering.numbers).length} numbers in ${relative(process.cwd(), path)}`);
+    return 0;
+  }
+  if (cmd === "map") {
+    const cfg = loadConfig(dirname(entry));
+    const fi = rest.indexOf("--format");
+    const format = fi >= 0 ? rest[fi + 1] : "html";
+    if (format !== "html" && format !== "dot" && format !== "mermaid") {
+      console.error(`Unknown map format '${format ?? ""}': use html, dot or mermaid.`);
+      return 1;
+    }
+    const ri = rest.indexOf("--runs");
+    // The HTML map shows how often the simulated games entered each section; text formats need no simulation.
+    const runs = ri >= 0 ? Number(rest[ri + 1]) : format === "html" ? undefined : 0;
+    const { book, diagnostics, sim } = checkBook(entry, cfg, runs);
+    const errors = diagnostics.items.filter((d) => d.level === "error");
+    printText(errors, process.stderr);
+    if (errors.length) return 1;
+    const numbering = numberSections(book, { seed: cfg.build?.seed ?? 1, lock: readLock(lockPath(entry)) });
+    const map = bookMap(book, numbering, diagnostics.items, sim);
+    if (format === "dot") {
+      process.stdout.write(toDot(map));
+      return 0;
+    }
+    if (format === "mermaid") {
+      process.stdout.write(toMermaid(map));
+      return 0;
+    }
+    const out = join(dirname(resolve(entry)), cfg.build?.out ?? "build");
+    mkdirSync(out, { recursive: true });
+    const file = join(out, `${basename(entry).replace(/\.turn$/, "")}.map.html`);
+    writeFileSync(file, buildMapHtml(map, layoutMap(map)));
+    console.log(`Wrote ${relative(process.cwd(), file)} (${map.nodes.length} sections, ${map.edges.length} links)`);
     return 0;
   }
   if (cmd === "sim") {

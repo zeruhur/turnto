@@ -15,3 +15,5 @@ export { readLock, writeLock, renameInLock } from "./lock.js";
 export { buildTypst, compilePdf, templatePath, typographic, type PdfSource } from "./build/pdf.js";
 export { filterBook, isFiltered, FILTER_END, type FilterOptions } from "./filter.js";
 export { toolVersion, versionLine } from "./version.js";
+export { bookMap, condSource, layoutMap, toDot, toMermaid, type BookMap, type MapNode, type MapEdge, type MapLayout } from "./map.js";
+export { buildMapHtml } from "./build/map-html.js";
