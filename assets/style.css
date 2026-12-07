@@ -185,10 +185,6 @@ pre {
 .masthead nav a[aria-current="page"] {
   border-bottom-color: var(--spine);
 }
-.masthead nav a.lang {
-  color: var(--spine);
-  font-weight: 700;
-}
 
 main {
   max-width: var(--wide);

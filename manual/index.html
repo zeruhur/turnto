@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turnto manual | Turnto</title>
 <meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
-<link rel="alternate" hreflang="en" href="../manual/">
-<link rel="alternate" hreflang="it" href="../it/manuale/">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
@@ -22,7 +20,6 @@
     <a href="../examples/">Examples</a>
     <a href="../changelog/">Changelog</a>
     <a href="https://github.com/zeruhur/turnto">GitHub</a>
-    <a class="lang" href="../it/manuale/" hreflang="it" lang="it">Italiano</a>
   </nav>
 </header>
 <main id="main">
@@ -54,8 +51,9 @@
     <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/docs/manual.md">Source on GitHub</a></p>
   </nav>
   <article class="prose">
+    
     <h1 id="turnto-manual">Turnto manual</h1>
-<p>This manual explains how to write, check, play and publish a gamebook with Turnto 0.2. The <a href="../spec/">specification</a> is the complete reference: this manual is the path through it.</p>
+<p>This manual explains how to write, check, play and publish a gamebook with Turnto 0.1. The <a href="../spec/">specification</a> is the complete reference: this manual is the path through it.</p>
 <p>This manual is licensed under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. The examples in it are <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>: copy them freely into your books.</p>
 <h2 id="1-install">1. Install<a class="anchor" href="#1-install" aria-label="Link to this heading">#</a></h2>
 <p>You need <a href="https://nodejs.org">Node.js</a> 20 or later. For the printed book you also need <a href="https://typst.app">Typst</a> 0.13 or later.</p>
@@ -326,8 +324,6 @@ dice = &quot;auto&quot;                    # or &quot;manual&quot;
 undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
 <h2 id="18-language">18. Language<a class="anchor" href="#18-language" aria-label="Link to this heading">#</a></h2>
 <p>Set <code>lang: en</code> or <code>lang: it</code> in the metadata. Every sentence that Turnto writes (choices, effects, rolls, rules, the sheet, the player&#39;s buttons) comes from a catalogue in that language. Your prose stays as you wrote it.</p>
-<p>In Italian, Turnto elides the preposition before numbers read with a vowel (&quot;vai al 12&quot; but &quot;vai all&#39;8&quot;, &quot;vai all&#39;11&quot;, &quot;vai all&#39;80&quot;) and joins a preposition with an article (&quot;a il&quot; becomes &quot;al&quot;), in every sentence of the catalogue, including those you override.</p>
-<p>There is also an <a href="../it/manuale/">Italian translation of this manual</a>.</p>
 <p>To change a sentence, override its key in the metadata:</p>
 <pre class="code"><code>messages:
   goto: &quot;Go to {n}.&quot;
@@ -345,13 +341,13 @@ undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
 <li><strong>The tool</strong> (<code>turnto --version</code>, <code>package.json</code>) follows <a href="https://semver.org/">Semantic Versioning</a>. Before 1.0, a minor version (0.2.0) can change behaviour; a patch version (0.1.1) only fixes bugs.</li>
 <li><strong>The format</strong> (<code>turnto: 0.1</code> in every book, and the version of the IR schema) has a major and a minor number. A compiler accepts books of its own format version and older ones, and refuses newer ones (E012). A new minor format version only adds; a new major one may change the meaning of existing books.</li>
 </ul>
-<p>Turnto 0.2 implements format 0.1. Every release is listed in the <a href="../changelog/">CHANGELOG</a>. To make a release, raise the version in <code>package.json</code>, add its section to the CHANGELOG and merge the change into <code>main</code>: the release workflow sees a version with no tag, tests the code, creates the tag <code>vX.Y.Z</code>, publishes a GitHub release with the package, and publishes the same package <a href="https://www.npmjs.com/package/turnto">on npm</a>, with provenance. A tag <code>vX.Y.Z</code> pushed by hand also starts a release, if it matches <code>package.json</code>.</p>
+<p>Turnto 0.1 implements format 0.1. Every release is listed in the <a href="../changelog/">CHANGELOG</a>. To make a release, raise the version in <code>package.json</code>, add its section to the CHANGELOG and merge the change into <code>main</code>: the release workflow sees a version with no tag, tests the code, creates the tag <code>vX.Y.Z</code>, publishes a GitHub release with the package, and publishes the same package <a href="https://www.npmjs.com/package/turnto">on npm</a>, with provenance. A tag <code>vX.Y.Z</code> pushed by hand also starts a release, if it matches <code>package.json</code>.</p>
 
   </article>
 </div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
 </main>
 <footer class="colophon">
-  <p>Turnto 0.2.0, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
   <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
 </footer>
 </body>
