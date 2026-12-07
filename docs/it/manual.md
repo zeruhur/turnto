@@ -32,9 +32,11 @@ Questo manuale è distribuito con licenza [CC BY-SA 4.0](../LICENSE.md). Gli ese
 Ti serve [Node.js](https://nodejs.org) 20 o successivo. Per il libro stampato ti serve anche [Typst](https://typst.app) 0.13 o successivo.
 
 ```
-npm install -g turnto
+npm install -g @zeruhur/turnto
 turnto --version
 ```
+
+Il pacchetto si chiama `@zeruhur/turnto` (npm non accetta il nome semplice `turnto`); il comando che installa è `turnto`.
 
 Per aggiornare, esegui di nuovo lo stesso comando. Per provare le ultime modifiche prima di una release, installa da GitHub: `npm install -g github:zeruhur/turnto`.
 
@@ -524,4 +526,4 @@ Turnto ha due numeri di versione.
 - **Lo strumento** (`turnto --version`, `package.json`) segue il [Versionamento Semantico](https://semver.org/lang/it/). Prima della 1.0, una versione minore (0.2.0) può cambiare il comportamento; una versione patch (0.1.1) corregge solo errori.
 - **Il formato** (`turnto: 0.1` in ogni libro, e la versione dello schema dell'IR) ha un numero maggiore e uno minore. Un compilatore accetta i libri della sua versione di formato e di quelle precedenti, e rifiuta quelli più recenti (E012). Una nuova versione minore del formato aggiunge soltanto; una nuova versione maggiore può cambiare il significato dei libri esistenti.
 
-Turnto 0.2 implementa il formato 0.1. Ogni release è elencata nel [CHANGELOG](../../CHANGELOG.md) (in inglese). Per fare una release, aumenta la versione in `package.json`, aggiungi la sua sezione al CHANGELOG e unisci la modifica in `main`: il workflow di release vede una versione senza tag, prova il codice, crea il tag `vX.Y.Z`, pubblica una release su GitHub con il pacchetto e pubblica lo stesso pacchetto [su npm](https://www.npmjs.com/package/turnto), con la provenienza. Anche un tag `vX.Y.Z` inviato a mano avvia una release, se corrisponde a `package.json`.
+Turnto 0.2 implementa il formato 0.1. Ogni release è elencata nel [CHANGELOG](../../CHANGELOG.md) (in inglese). Per fare una release, aumenta la versione in `package.json`, aggiungi la sua sezione al CHANGELOG e unisci la modifica in `main`: il workflow di release vede una versione senza tag, prova il codice, crea il tag `vX.Y.Z`, pubblica una release su GitHub con il pacchetto e pubblica lo stesso pacchetto [su npm](https://www.npmjs.com/package/@zeruhur/turnto), con la provenienza. Anche un tag `vX.Y.Z` inviato a mano avvia una release, se corrisponde a `package.json`.

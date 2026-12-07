@@ -573,7 +573,7 @@ ${h.jobs.map(([dt, dd]) => `    <div>\n      <dt>${dt}</dt>\n      <dd>${dd}</dd
   <ol class="steps">
     <li>
       <p>${h.step1}</p>
-      <pre class="code"><code>npm install -g turnto
+      <pre class="code"><code>npm install -g @zeruhur/turnto
 turnto --version</code></pre>
     </li>
     <li>
