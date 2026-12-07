@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turnto: write gamebooks, print them and play them</title>
 <meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
+<link rel="alternate" hreflang="en" href="./">
+<link rel="alternate" hreflang="it" href="./it/">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="./assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./assets/style.css">
@@ -20,6 +22,7 @@
     <a href="./examples/">Examples</a>
     <a href="./changelog/">Changelog</a>
     <a href="https://github.com/zeruhur/turnto">GitHub</a>
+    <a class="lang" href="./it/" hreflang="it" lang="it">Italiano</a>
   </nav>
 </header>
 <main id="main">
@@ -28,7 +31,7 @@
   <h1>Write the gamebook once.<br>Print it, and play it.</h1>
   <p class="lede">Turnto is a markup language for gamebooks and a compiler for it. You write named sections, the game state and the prose. Turnto checks the book, numbers and shuffles the sections, typesets the printed volume and builds a web version that anyone can play offline.</p>
   <div class="actions">
-    <a class="button" href="manual/">Read the manual</a>
+    <a class="button" href="./manual/">Read the manual</a>
     <a class="button secondary" href="salt-road/">Play The Salt Road</a>
   </div>
 </section>
@@ -113,9 +116,9 @@ The Varno closes over you.
 
 </span></code></pre>
   </figure>
-  <figure class="pane page-pane" data-start="1">
+  <figure class="pane page-pane" data-start="1" data-restart="Start again">
     <figcaption>The printed book</figcaption>
-    <div class="paper" aria-live="polite">
+    <div class="paper" aria-live="polite" lang="en">
 <section class="leaf" data-n="1" data-id="road">
   <h3 class="number">1</h3>
   <p>The road runs down to the Varno. An abandoned rope lies by the wayside.</p>
@@ -195,11 +198,11 @@ The Varno closes over you.
     </div>
     <div>
       <dt>Numbers</dt>
-      <dd>The start is 1 and the victory is the last number. The rest are shuffled so that the next section is never next on the page. A lock file keeps the numbers stable from one edition to the next.</dd>
+      <dd>The start is 1 and the victory is the last number. The rest are shuffled so that the next section is never next on the page, then renumbered so that sections do not run across two pages. A lock file keeps the numbers stable from one edition to the next.</dd>
     </div>
     <div>
       <dt>Typesets</dt>
-      <dd>A PDF through <a href="https://typst.app">Typst</a>, ready for print: the rules written from your declarations, the character sheet, the codeword grid, the fights with boxes to tick, full-page plates.</dd>
+      <dd>A PDF through <a href="https://typst.app">Typst</a>, ready for print, in A5 or as a pocket paperback: the rules written from your declarations, the character sheet, the codeword grid, the fights with boxes to tick, full-page plates.</dd>
     </div>
     <div>
       <dt>Builds</dt>
@@ -209,14 +212,14 @@ The Varno closes over you.
   <div class="terminal-pair">
     <figure class="terminal">
       <figcaption>turnto check varno.turn</figcaption>
-      <pre><code>W106  varno.turn:13:1  item 'lantern' is checked, but nothing in the book gives it
+      <pre lang="en"><code>W106  varno.turn:13:1  item 'lantern' is checked, but nothing in the book gives it
 W105  varno.turn:14:1  codeword 'WET' can be obtained, but no condition ever checks it
 W103  varno.turn:36:1 [broken_bridge]  the condition of this choice was never true in 1500 visits (probable)
 10 sections, 0 errors, 3 warnings</code></pre>
     </figure>
     <figure class="terminal">
       <figcaption>turnto sim varno.turn --runs 3000</figcaption>
-      <pre><code>SIM   1000 games, random policy: victory 100.0%, death 0.0%, other 0.0%, stuck 0.0%, average length 4.7
+      <pre lang="en"><code>SIM   1000 games, random policy: victory 100.0%, death 0.0%, other 0.0%, stuck 0.0%, average length 4.7
 SIM   1000 games, cautious policy: victory 99.9%, death 0.1%, other 0.0%, stuck 0.0%, average length 5.0
 SIM   1000 games, greedy policy: victory 99.9%, death 0.1%, other 0.0%, stuck 0.0%, average length 5.4
 ENDS  far_bank 2998, drowned 2</code></pre>
@@ -230,25 +233,25 @@ ENDS  far_bank 2998, drowned 2</code></pre>
   <p>Each one was built by the same compiler from one source file. The Salt Road has 37 sections and 15 problems planted for the checker.</p>
   <ul class="shelf">
   <li>
-    <h3><a href="salt-road/">The Salt Road</a></h3>
+    <h3><a href="./salt-road/">The Salt Road</a></h3>
     <p class="facts">37 numbered sections, 15 warnings</p>
     <p>The test book of the MVP. A salt caravan, a witch, a bridge, wolves and a duel with a bandit chief. It uses almost every construct of the format, and fifteen problems are planted in it on purpose, so the checker has something to find.</p>
-    <p class="links"><a href="salt-road/">Play in the browser</a> <a href="salt-road/salt-road.pdf">Printed book (PDF)</a> <a href="salt-road/map.html">Map</a> <a href="salt-road/salt-road.turn" download>Source</a></p>
+    <p class="links"><a href="./salt-road/">Play in the browser</a> <a href="./salt-road/salt-road.pdf">Printed book (PDF)</a> <a href="./salt-road/map.html">Map</a> <a href="./salt-road/salt-road.turn" download>Source</a></p>
   </li>
   <li>
-    <h3><a href="varno/">The Bridge over the Varno</a></h3>
+    <h3><a href="./varno/">The Bridge over the Varno</a></h3>
     <p class="facts">10 numbered sections, 3 warnings</p>
     <p>Ten sections and a river to cross. The example of the specification: short enough to read in one sitting, with three deliberate defects.</p>
-    <p class="links"><a href="varno/">Play in the browser</a> <a href="varno/varno.pdf">Printed book (PDF)</a> <a href="varno/map.html">Map</a> <a href="varno/varno.turn" download>Source</a></p>
+    <p class="links"><a href="./varno/">Play in the browser</a> <a href="./varno/varno.pdf">Printed book (PDF)</a> <a href="./varno/map.html">Map</a> <a href="./varno/varno.turn" download>Source</a></p>
   </li>
   <li>
-    <h3><a href="long-road/">The Long Road</a></h3>
+    <h3><a href="./long-road/">The Long Road</a></h3>
     <p class="facts">400 numbered sections, no warnings</p>
     <p>Four hundred sections made by a generator, to test the compiler at the size of a real gamebook. It has no warnings, and the victory is at 400.</p>
-    <p class="links"><a href="long-road/">Play in the browser</a> <a href="long-road/long-road.pdf">Printed book (PDF)</a> <a href="long-road/map.html">Map</a> <a href="long-road/large.turn" download>Source</a></p>
+    <p class="links"><a href="./long-road/">Play in the browser</a> <a href="./long-road/long-road.pdf">Printed book (PDF)</a> <a href="./long-road/map.html">Map</a> <a href="./long-road/large.turn" download>Source</a></p>
   </li>
 </ul>
-  <p><a href="examples/">All examples</a></p>
+  <p><a href="./examples/">All examples</a></p>
 </section>
 
 <section class="start">
@@ -256,26 +259,26 @@ ENDS  far_bank 2998, drowned 2</code></pre>
   <ol class="steps">
     <li>
       <p>Install <a href="https://nodejs.org">Node.js</a> 20 or later and, for the PDF, <a href="https://typst.app">Typst</a> 0.13 or later. Then install Turnto:</p>
-      <pre class="code"><code>npm install -g turnto
+      <pre class="code"><code>npm install -g @zeruhur/turnto
 turnto --version</code></pre>
     </li>
     <li>
       <p>Write a book in a <code>.turn</code> file. The <a href="manual/#2-your-first-book">first chapter of the manual</a> has one of three sections to copy.</p>
     </li>
     <li>
-      <p>Check it, play it in the terminal, then build it:</p>
+      <p>Check it, play it in the terminal, then build it, the PDF first:</p>
       <pre class="code"><code>turnto check book.turn
 turnto play book.turn
-turnto build html book.turn
-turnto build pdf book.turn</code></pre>
+turnto build pdf book.turn
+turnto build html book.turn</code></pre>
     </li>
   </ol>
 </section>
-<script src="assets/desk.js" defer></script>
+<script src="./assets/desk.js" defer></script>
 
 </main>
 <footer class="colophon">
-  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Turnto 0.2.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
   <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
 </footer>
 </body>

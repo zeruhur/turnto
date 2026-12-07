@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuale di Turnto | Turnto</title>
+<meta name="description" content="Turnto è un linguaggio di markup per librogame, con il suo compilatore: da un solo sorgente, un PDF da stampare e una versione web che chiunque può giocare.">
+<link rel="alternate" hreflang="en" href="../../manual/">
+<link rel="alternate" hreflang="it" href="../../it/manuale/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="masthead">
+  <a class="wordmark" href="../../it/">Turnto</a>
+  <nav aria-label="Main">
+    <a href="../../it/manuale/" aria-current="page">Manuale</a>
+    <a href="../../spec/" hreflang="en">Specifica (EN)</a>
+    <a href="../../it/esempi/">Esempi</a>
+    <a href="../../changelog/" hreflang="en">Novità (EN)</a>
+    <a href="https://github.com/zeruhur/turnto">GitHub</a>
+    <a class="lang" href="../../manual/" hreflang="en" lang="en">English</a>
+  </nav>
+</header>
+<main id="main">
+<div class="doc">
+  <nav class="toc" aria-label="In questa pagina">
+    <details open>
+      <summary>Indice</summary>
+      <ol><li><a href="#1-installazione">1. Installazione</a></li>
+<li><a href="#2-il-primo-libro">2. Il primo libro</a></li>
+<li><a href="#3-sezioni-e-testo">3. Sezioni e testo</a></li>
+<li><a href="#4-scelte">4. Scelte</a></li>
+<li><a href="#5-stato-del-gioco">5. Stato del gioco</a></li>
+<li><a href="#6-effetti">6. Effetti</a></li>
+<li><a href="#7-dadi">7. Dadi</a></li>
+<li><a href="#8-combattimento">8. Combattimento</a></li>
+<li><a href="#9-sezioni-speciali">9. Sezioni speciali</a></li>
+<li><a href="#10-immagini">10. Immagini</a></li>
+<li><a href="#11-controllare-un-libro">11. Controllare un libro</a></li>
+<li><a href="#12-giocare-e-simulare">12. Giocare e simulare</a></li>
+<li><a href="#13-la-versione-web">13. La versione web</a></li>
+<li><a href="#14-il-libro-stampato">14. Il libro stampato</a></li>
+<li><a href="#15-numeri-edizioni-e-file-di-blocco">15. Numeri, edizioni e file di blocco</a></li>
+<li><a href="#16-demo-e-build-parziali">16. Demo e build parziali</a></li>
+<li><a href="#17-configurazione">17. Configurazione</a></li>
+<li><a href="#18-lingua">18. Lingua</a></li>
+<li><a href="#19-problemi-comuni">19. Problemi comuni</a></li>
+<li><a href="#versioni">Versioni</a></li></ol>
+    </details>
+    <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/docs/it/manual.md">Sorgente su GitHub</a></p>
+  </nav>
+  <article class="prose">
+    <h1 id="manuale-di-turnto">Manuale di Turnto</h1>
+<p>Questo manuale spiega come scrivere, controllare, giocare e pubblicare un librogame con Turnto 0.2. La <a href="../../spec/">specifica</a> (in inglese) è il riferimento completo: questo manuale è il percorso per attraversarla.</p>
+<p>Questo manuale è distribuito con licenza <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Gli esempi che contiene sono <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>: copiali liberamente nei tuoi libri. È la traduzione del <a href="../../manual/">manuale inglese</a>; se le due versioni non coincidono, vale quella inglese.</p>
+<h2 id="1-installazione">1. Installazione<a class="anchor" href="#1-installazione" aria-label="Link a questo titolo">#</a></h2>
+<p>Ti serve <a href="https://nodejs.org">Node.js</a> 20 o successivo. Per il libro stampato ti serve anche <a href="https://typst.app">Typst</a> 0.13 o successivo.</p>
+<pre class="code"><code>npm install -g @zeruhur/turnto
+turnto --version</code></pre>
+<p>Il pacchetto si chiama <code>@zeruhur/turnto</code> (npm non accetta il nome semplice <code>turnto</code>); il comando che installa è <code>turnto</code>.</p>
+<p>Per aggiornare, esegui di nuovo lo stesso comando. Per provare le ultime modifiche prima di una release, installa da GitHub: <code>npm install -g github:zeruhur/turnto</code>.</p>
+<p>Per lavorare su Turnto stesso, clona il repository ed esegui <code>npm install</code>, poi <code>npm run turnto -- &lt;comando&gt;</code>.</p>
+<p>Se Typst non è nel percorso dei programmi, imposta la variabile d&#39;ambiente <code>TURNTO_TYPST</code> con il percorso completo del programma <code>typst</code>.</p>
+<p>I messaggi della riga di comando (errori, avvisi, rapporti) sono in inglese. Le frasi che Turnto scrive nei libri, invece, sono nella lingua del libro: vedi <a href="#18-lingua">Lingua</a>.</p>
+<h2 id="2-il-primo-libro">2. Il primo libro<a class="anchor" href="#2-il-primo-libro" aria-label="Link a questo titolo">#</a></h2>
+<p>Un libro è una cartella con un file <code>.turn</code> e, se vuoi, un file <code>turnto.toml</code> con le impostazioni. Crea <code>libro.turn</code>:</p>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> Il vecchio mulino
+<span class="t-key">author</span><span class="t-punct">:</span> Il tuo nome
+<span class="t-key">lang</span><span class="t-punct">:</span> it
+<span class="t-punct">---</span>
+
+<span class="t-hash">#</span> <span class="t-section">inizio</span>
+<span class="t-directive">@start</span>
+La ruota del mulino è ferma. La porta cigola nel vento.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">dentro</span> <span class="t-str">&quot;Se vuoi entrare&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">via</span> <span class="t-str">&quot;Se vuoi andartene&quot;</span>
+
+<span class="t-hash">#</span> <span class="t-section">dentro</span>
+<span class="t-directive">@end</span> victory
+Dentro, il fuoco è ancora caldo. Per stanotte sei al sicuro.
+
+<span class="t-hash">#</span> <span class="t-section">via</span>
+<span class="t-directive">@end</span> death
+La tempesta ti sorprende sulla strada aperta.</code></pre>
+<p>Poi, da quella cartella:</p>
+<pre class="code"><code>turnto check libro.turn       # cerca errori e problemi
+turnto play libro.turn        # giocalo nel terminale
+turnto build html libro.turn  # build/libro.html, da giocare nel browser
+turnto build pdf libro.turn   # build/libro.pdf, pronto per la stampa</code></pre>
+<p>Non scrivi mai i numeri delle sezioni. Dai un nome alle sezioni (<code>inizio</code>, <code>dentro</code>) e Turnto le numera e le mescola. Nel libro stampato, &quot;Se vuoi entrare&quot; diventa &quot;Se vuoi entrare, vai al <strong>2</strong>.&quot;</p>
+<p>Un file ha tre parti, in quest&#39;ordine: i metadati tra le righe <code>---</code>, un blocco di stato facoltativo e le sezioni. Un libro lungo può stare in più file: scrivi <code>@include capitolo2.turn</code> su una riga a sé, tra una sezione e l&#39;altra. Un file incluso contiene solo sezioni.</p>
+<h2 id="3-sezioni-e-testo">3. Sezioni e testo<a class="anchor" href="#3-sezioni-e-testo" aria-label="Link a questo titolo">#</a></h2>
+<p>Una sezione comincia con <code>#</code>, uno spazio e un id, e finisce dove comincia la successiva:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">ponte_crollato</span><span class="t-punct"> | </span><span class="t-title">Il ponte crollato</span>
+Il ponte è crollato. Sotto di te il fiume ruggisce.
+
+Sull'altra riva aspetta un traghettatore.</code></pre>
+<ul>
+<li>L&#39;<strong>id</strong> contiene lettere, cifre e trattini bassi, e comincia con una lettera. Per le sezioni usa le minuscole.</li>
+<li>Il <strong>titolo</strong> dopo <code>|</code> è facoltativo. Compare nella modalità debug del lettore web, non nel libro stampato.</li>
+<li>Il <strong>testo</strong> usa una piccola parte di Markdown: paragrafi separati da righe vuote, <code>*corsivo*</code>, <code>**grassetto**</code>, elenchi puntati con <code>*</code>. Scrivi le virgolette dritte: il libro stampato le trasforma in virgolette tipografiche.</li>
+<li>I <strong>commenti</strong> sono righe che cominciano con <code>%</code>. Non compaiono in nessun output.</li>
+<li><strong>Rimandi</strong>: <code>[[ponte_crollato]]</code> nel testo stampa il numero di quella sezione (&quot;le regole del combattimento sono al 12&quot;). Nel lettore web è un link che mostra la sezione senza spostare il lettore. Usalo solo per informazioni; il lettore si sposta con le scelte.</li>
+</ul>
+<p>Alcuni caratteri all&#39;inizio di una riga hanno un significato: <code>#</code>, <code>@</code>, <code>-&gt;</code>, <code>?</code>, <code>+</code>, <code>-</code>, <code>!</code>, <code>else</code>, <code>:::</code> e <code>%</code>. Se una riga di testo deve cominciare con uno di questi, mettici davanti una barra rovesciata: <code>\- Aspetta!</code>. Un dialogo che comincia con un trattino di solito non ha bisogno di nulla, perché Turnto legge <code>- Chi va là?</code> come testo: vedi <a href="#19-problemi-comuni">Problemi comuni</a>.</p>
+<p>Nel testo non esistono parti condizionate: &quot;se hai la lanterna, vedi una porta&quot; non può stare in un paragrafo, perché il libro stampato non può nascondere le parole. Scrivilo invece come una scelta.</p>
+<h2 id="4-scelte">4. Scelte<a class="anchor" href="#4-scelte" aria-label="Link a questo titolo">#</a></h2>
+<pre class="code turn"><code><span class="t-arrow">-&gt;</span> <span class="t-target">guado</span> <span class="t-str">&quot;Se vuoi attraversare il fiume a guado&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">traghetto</span> <span class="t-str">&quot;Se vuoi chiamare il traghettatore&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">accampamento</span></code></pre>
+<p>Una scelta è <code>-&gt;</code>, l&#39;id di destinazione e un testo facoltativo. Il libro stampato aggiunge al testo &quot;, vai al N.&quot; Una scelta senza testo è un passaggio obbligato: &quot;Vai al N.&quot;</p>
+<p>Una <strong>condizione</strong> con <code>?</code> rende una scelta disponibile solo ad alcuni lettori:</p>
+<pre class="code turn"><code><span class="t-cond">?</span> corda <span class="t-arrow">-&gt;</span> <span class="t-target">discesa</span> <span class="t-str">&quot;Se hai una corda&quot;</span>
+<span class="t-cond">?</span> oro <span class="t-op">&gt;=</span> 5 <span class="t-op">and</span> <span class="t-op">not</span> BAGNATO <span class="t-arrow">-&gt;</span> <span class="t-target">traghetto</span> <span class="t-str">&quot;Se paghi il traghettatore&quot;</span>
+<span class="t-cond">else</span> <span class="t-arrow">-&gt;</span> <span class="t-target">guado</span> <span class="t-str">&quot;Altrimenti&quot;</span></code></pre>
+<ul>
+<li>Un oggetto o una parola chiave da soli sono veri se il lettore li ha.</li>
+<li>Punteggi e contatori si confrontano con <code>&lt;</code>, <code>&lt;=</code>, <code>=</code>, <code>&gt;=</code>, <code>&gt;</code>, con un numero o con un altro punteggio.</li>
+<li>Le condizioni si combinano con <code>not</code>, <code>and</code>, <code>or</code> e le parentesi.</li>
+<li><code>else</code> è disponibile solo quando nessuna delle scelte condizionate che lo precedono lo è; deve essere l&#39;ultima scelta. Usalo ogni volta che tutte le scelte hanno una condizione, altrimenti un lettore può restare bloccato.</li>
+</ul>
+<p>Sulla carta, il lettore controlla la condizione da solo. Nel lettore web, una scelta non disponibile è nascosta (o mostrata disattivata, se preferisci: vedi <a href="#17-configurazione">Configurazione</a>).</p>
+<h2 id="5-stato-del-gioco">5. Stato del gioco<a class="anchor" href="#5-stato-del-gioco" aria-label="Link a questo titolo">#</a></h2>
+<p>Tutto ciò che il lettore segna sulla scheda del personaggio si dichiara nel blocco di stato, dopo i metadati:</p>
+<pre class="code turn"><code><span class="t-fence">:::</span> <span class="t-fence">state</span>
+<span class="t-keyword">stat</span>      <span class="t-name">ABILITA</span>     <span class="t-str">&quot;ABILITÀ&quot;</span>      <span class="t-dice">1d6+6</span>
+<span class="t-keyword">stat</span>      <span class="t-name">RESISTENZA</span>  <span class="t-str">&quot;RESISTENZA&quot;</span>   <span class="t-dice">2d6+12</span>
+<span class="t-keyword">counter</span>   <span class="t-name">oro</span>         <span class="t-str">&quot;moneta d'oro&quot;</span> <span class="t-str">&quot;monete d'oro&quot;</span>  0..50  start 10
+<span class="t-keyword">item</span>      <span class="t-name">corda</span>       <span class="t-str">&quot;la corda&quot;</span>
+<span class="t-keyword">item</span>      <span class="t-name">lanterna</span>    <span class="t-str">&quot;la lanterna&quot;</span>
+<span class="t-keyword">codeword</span>  <span class="t-name">BAGNATO</span>
+<span class="t-keyword">inventory</span> <span class="t-name">max</span> 4
+<span class="t-keyword">choose</span> <span class="t-name">2</span> of [corda, lanterna]
+<span class="t-keyword">rule</span>      <span class="t-name">RESISTENZA</span> <span class="t-op">&lt;=</span> 0 <span class="t-arrow">-&gt;</span> <span class="t-target">morte</span>
+<span class="t-fence">:::</span></code></pre>
+<div class="table"><table><thead><tr><th>Riga</th><th>Significato</th></tr></thead><tbody><tr><td><code>stat ID &quot;Nome&quot; VALORE</code></td><td>Un punteggio. Il valore è un numero, o dei dadi che il lettore tira all&#39;inizio. Non può scendere sotto 0 né superare il valore iniziale, a meno che tu non aggiunga <code>min N</code>, <code>max N</code> o <code>max none</code>.</td></tr>
+<tr><td><code>counter ID &quot;singolare&quot; &quot;plurale&quot; MIN..MAX</code></td><td>Un numero con un intervallo, come il denaro o i giorni. <code>start N</code> dà il primo valore (predefinito: il minimo).</td></tr>
+<tr><td><code>item ID &quot;nome&quot;</code></td><td>Qualcosa che il lettore porta con sé. Il nome comprende l&#39;articolo, come deve comparire in una frase: &quot;la corda&quot;.</td></tr>
+<tr><td><code>codeword ID</code></td><td>Una parola che il lettore spunta sulla scheda, per ricordare un evento.</td></tr>
+<tr><td><code>inventory max N</code></td><td>Il numero massimo di oggetti che il lettore può portare.</td></tr>
+<tr><td><code>choose N of [...]</code></td><td>All&#39;inizio il lettore sceglie N oggetti.</td></tr>
+<tr><td><code>rule CONDIZIONE -&gt; ID</code></td><td>Una regola globale, controllata dopo ogni cambiamento: quando la condizione è vera, il lettore va subito alla destinazione.</td></tr></tbody></table></div>
+<p>Tutti gli id dello stato condividono un unico spazio di nomi e distinguono maiuscole e minuscole. Per convenzione, scrivi punteggi e parole chiave in maiuscolo. Gli id usano solo lettere senza accenti: l&#39;accento va nel nome tra virgolette (<code>ABILITA</code>, &quot;ABILITÀ&quot;).</p>
+<p>Il libro stampato deve esprimere ogni regola a parole. Una regola con un solo confronto ha la sua frase automatica (&quot;Se RESISTENZA scende a 0 o meno, vai subito al 33.&quot;). Ogni altra regola ha bisogno di un testo:</p>
+<pre class="code"><code>rule BAGNATO and RESISTENZA &lt;= 2 -&gt; crollo &quot;Se sei bagnato e debole&quot;</code></pre>
+<p>Turnto scrive la pagina delle regole del libro stampato e la scheda del personaggio a partire da queste dichiarazioni.</p>
+<h2 id="6-effetti">6. Effetti<a class="anchor" href="#6-effetti" aria-label="Link a questo titolo">#</a></h2>
+<p>Gli effetti cambiano lo stato quando il lettore entra in una sezione:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">mercato</span>
+<span class="t-effect">+</span> corda
+<span class="t-effect">-</span> oro 3
+<span class="t-effect">+</span> BAGNATO
+<span class="t-effect">-</span> RESISTENZA 2
+<span class="t-effect">-</span> lanterna lost
+Il venditore di lanterne prende le tue monete.</code></pre>
+<ul>
+<li><code>+</code> dà e <code>-</code> toglie. Punteggi e contatori vogliono un numero; oggetti e parole chiave no.</li>
+<li><code>lost</code> segna un oggetto perso per sempre: il libro stampato aggiunge &quot;Questa perdita è definitiva.&quot;, e il validatore avvisa se più avanti il libro lo restituisce.</li>
+<li>Gli effetti si applicano nell&#39;ordine in cui li scrivi, e ognuno si stampa dove lo scrivi: prima del paragrafo, dopo, o tra due paragrafi.</li>
+<li>Gli effetti si applicano a ogni visita, come sulla carta. Per dare qualcosa una volta sola, proteggilo con una parola chiave.</li>
+</ul>
+<p>Un effetto può avere una condizione. Poiché il libro stampato non sa esprimere una condizione da solo, dagli un testo:</p>
+<pre class="code turn"><code><span class="t-cond">?</span> <span class="t-op">not</span> CORDA_PRESA + corda <span class="t-str">&quot;Se non l'hai ancora presa&quot;</span>
+<span class="t-cond">?</span> <span class="t-op">not</span> CORDA_PRESA + CORDA_PRESA <span class="t-str">&quot;Se non l'hai ancora presa&quot;</span></code></pre>
+<p>Questo stampa &quot;Se non l&#39;hai ancora presa, prendi la corda.&quot; Senza il testo, il validatore avvisa (W116).</p>
+<p>I valori si fermano ai loro limiti: un contatore non scende mai sotto il minimo, un punteggio non supera mai il massimo. Un costo che il lettore potrebbe non poter pagare viene segnalato dalle simulazioni (W115); proteggilo con una condizione sulla scelta che porta lì.</p>
+<h2 id="7-dadi">7. Dadi<a class="anchor" href="#7-dadi" aria-label="Link a questo titolo">#</a></h2>
+<p>Un tiro di dadi è l&#39;unica uscita della sua sezione:</p>
+<pre class="code"><code>! roll 2d6 &lt;= ABILITA
+  pass -&gt; atterraggio
+  fail -&gt; caduta
+
+! roll 1d6
+  1-2 -&gt; imboscata
+  3-6 -&gt; strada_tranquilla</code></pre>
+<ul>
+<li>Con una prova (<code>&lt;=</code> o <code>&gt;=</code>, contro un punteggio o un numero) il tiro ha un ramo <code>pass</code> (riuscito) e un ramo <code>fail</code> (fallito).</li>
+<li>Senza prova è una tabella: gli intervalli devono coprire ogni totale possibile, senza vuoti e senza sovrapposizioni.</li>
+<li>I dadi si scrivono <code>NdM</code>, con un modificatore facoltativo: <code>2d6</code>, <code>1d6+2</code>.</li>
+</ul>
+<p>I rami vanno rientrati sotto il tiro. Il libro stampato scrive la frase (&quot;Tira due dadi. Se il risultato è minore o uguale al tuo punteggio di ABILITÀ, vai al 45. Altrimenti vai all&#39;8.&quot;) oppure la tabella. Se la frase non ti piace, puoi cambiarla: vedi <a href="#18-lingua">Lingua</a>.</p>
+<h2 id="8-combattimento">8. Combattimento<a class="anchor" href="#8-combattimento" aria-label="Link a questo titolo">#</a></h2>
+<p>Turnto 0.1 ha un solo sistema di combattimento, un duello con due punteggi. Indica i punteggi nei metadati:</p>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> La strada del sale
+<span class="t-key">lang</span><span class="t-punct">:</span> it
+<span class="t-key">duel</span><span class="t-punct">:</span> { attack: ABILITA, health: RESISTENZA, damage: 2, flee_cost: 2 }
+<span class="t-punct">---</span></code></pre>
+<p>Un duello è un blocco, ed è l&#39;unica uscita della sua sezione:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">lupi</span>
+I lupi ti girano intorno.
+
+<span class="t-fence">:::</span> <span class="t-fence">duel</span>
+enemy  <span class="t-str">&quot;Primo lupo&quot;</span>    ABILITA 7  RESISTENZA 6
+enemy  <span class="t-str">&quot;Secondo lupo&quot;</span>  ABILITA 6  RESISTENZA 5
+win    <span class="t-arrow">-&gt;</span> <span class="t-target">dopo_lo_scontro</span>
+flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">fuga</span>
+<span class="t-fence">:::</span></code></pre>
+<p>A ogni round il lettore tira due dadi e aggiunge il suo punteggio di attacco, poi tira per l&#39;avversario. Il totale più alto vince il round, e chi perde perde <code>damage</code> punti di salute. Gli avversari combattono uno alla volta. Con <code>flee N</code>, il lettore può fuggire dopo N round, pagando <code>flee_cost</code> punti di salute. Un libro con duelli ha bisogno di una regola globale sul punteggio di salute, come <code>rule RESISTENZA &lt;= 0 -&gt; morte</code>.</p>
+<p>Il libro stampato spiega le regole del combattimento una volta sola, nella pagina delle regole, e mostra ogni duello come una tabella con le caselle per spuntare la salute degli avversari. <code>turnto sim</code> dà le probabilità esatte di vincere ogni duello, per il lettore iniziale più debole, medio e più forte: usale per bilanciare gli scontri.</p>
+<h2 id="9-sezioni-speciali">9. Sezioni speciali<a class="anchor" href="#9-sezioni-speciali" aria-label="Link a questo titolo">#</a></h2>
+<p>Le direttive vanno nelle righe subito dopo l&#39;intestazione della sezione.</p>
+<div class="table"><table><thead><tr><th>Direttiva</th><th>Uso</th></tr></thead><tbody><tr><td><code>@start</code></td><td>La prima sezione. Una sola per libro. Prende il numero 1.</td></tr>
+<tr><td><code>@end victory</code>, <code>@end death</code>, <code>@end other</code></td><td>Un finale: vittoria, morte o altro. Nessuna uscita. Se il libro ha una sola vittoria, prende l&#39;ultimo numero, come nei librogame classici.</td></tr>
+<tr><td><code>@fixed N</code></td><td>Dà alla sezione un numero fisso.</td></tr>
+<tr><td><code>@front</code></td><td>Una sezione senza numero prima della sezione 1, per l&#39;introduzione o le regole del tuo mondo.</td></tr>
+<tr><td><code>@generic</code></td><td>Una sezione raggiungibile da più punti, che riporta indietro con <code>-&gt; return</code>. Vedi sotto.</td></tr>
+<tr><td><code>@decoy</code></td><td>Una sezione a cui non porta nessuna scelta, per i lettori che barano sfogliando. Il validatore non la segnala.</td></tr>
+<tr><td><code>@only pdf</code>, <code>@only html</code></td><td>La sezione esiste in un solo output. Le scelte che portano lì spariscono dall&#39;altro.</td></tr>
+<tr><td><code>@tag NOME</code></td><td>Un&#39;etichetta, per le demo e le build parziali.</td></tr>
+<tr><td><code>@keep-together</code></td><td>Chiede al libro stampato di non dividere la sezione su due pagine.</td></tr>
+<tr><td><code>@plate PERCORSO &quot;Didascalia&quot; [bleed]</code></td><td>Un&#39;illustrazione a piena pagina per la sezione. Vedi <a href="#10-immagini">Immagini</a>.</td></tr></tbody></table></div>
+<p><strong>Sezioni generiche.</strong> Sulla carta non esiste &quot;torna dove eri&quot;. Una sezione generica risolve il problema: il libro stampato ne stampa una copia per ogni sezione che porta lì, e in ogni copia <code>return</code> diventa il numero giusto.</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">tempietto</span><span class="t-punct"> | </span><span class="t-title">Il tempietto sulla strada</span>
+<span class="t-directive">@generic</span>
+<span class="t-effect">+</span> RESISTENZA 2
+Ti riposi un poco.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">return</span> <span class="t-str">&quot;Quando sei pronto a ripartire&quot;</span></code></pre>
+<p>Ogni copia costa un numero e spazio sulla pagina, quindi il validatore avvisa quando una sezione generica si raggiunge da troppi punti (W110).</p>
+<h2 id="10-immagini">10. Immagini<a class="anchor" href="#10-immagini" aria-label="Link a questo titolo">#</a></h2>
+<p>Le <strong>illustrazioni nel testo</strong> (spot art) vanno dentro il testo, come un&#39;immagine Markdown con attributi:</p>
+<pre class="code"><code>![Un orco con una clava](art/orco.png){spot center width=40%}</code></pre>
+<p><code>center</code>, <code>left</code> o <code>right</code>, e una larghezza in percentuale della colonna di testo o come lunghezza (<code>40mm</code>). In Turnto 0.1, <code>left</code> e <code>right</code> si stampano come immagini su una riga a sé. Il testo tra parentesi quadre è il testo alternativo per chi non vede l&#39;immagine: scrivilo, tranne che per gli ornamenti puramente decorativi.</p>
+<p>Le <strong>tavole</strong> occupano una pagina intera:</p>
+<pre class="code turn"><code><span class="t-hash">#</span> <span class="t-section">drago</span><span class="t-punct"> | </span><span class="t-title">Il drago</span>
+<span class="t-directive">@plate</span> art/drago.png <span class="t-str">&quot;Il drago emerge dall'acqua&quot;</span> bleed</code></pre>
+<p>La didascalia riceve il numero della sezione (&quot;vedi 147&quot;), perché in un libro mescolato la tavola cade tra sezioni che non c&#39;entrano. Una tavola va nella prima pagina successiva che ha spazio. Con <code>bleed</code> copre la pagina fino oltre il bordo di rifilo, cioè nell&#39;abbondanza.</p>
+<p>Il validatore controlla ogni immagine: file mancanti (E008), risoluzione sotto i 300 dpi alla dimensione di stampa (W111), tavole che verranno tagliate perché hanno una forma diversa dalla pagina (W112), testo alternativo mancante (W113). Usa file PNG o JPEG, dentro la cartella del libro.</p>
+<h2 id="11-controllare-un-libro">11. Controllare un libro<a class="anchor" href="#11-controllare-un-libro" aria-label="Link a questo titolo">#</a></h2>
+<pre class="code"><code>turnto check libro.turn</code></pre>
+<p>Il rapporto elenca errori (E), avvisi (W) e statistiche. Gli errori bloccano le build; gli avvisi sono problemi da guardare. Ogni riga dà il codice, il file, la riga, la sezione e una spiegazione. La <a href="../../spec/#10-validation">specifica</a> elenca tutti i codici.</p>
+<p>Gli avvisi più utili:</p>
+<div class="table"><table><thead><tr><th>Codice</th><th>Cosa significa</th><th>Cosa fare</th></tr></thead><tbody><tr><td>W101</td><td>Nessun percorso porta a questa sezione</td><td>Aggiungi una scelta che porti lì, segnala con <code>@decoy</code>, oppure eliminala</td></tr>
+<tr><td>W102</td><td>Una sezione senza uscite e senza <code>@end</code></td><td>Aggiungi uscite, oppure falla diventare un finale</td></tr>
+<tr><td>W103</td><td>Una scelta la cui condizione non è mai vera (probabile)</td><td>Controlla che il libro dia ciò che la condizione chiede, su un percorso che arriva lì</td></tr>
+<tr><td>W104</td><td>I lettori restano chiusi in un ciclo senza uscita (probabile)</td><td>Aggiungi un&#39;uscita che ogni lettore può prendere</td></tr>
+<tr><td>W105</td><td>Qualcosa che il lettore ottiene, ma che nulla controlla mai</td><td>Usalo, oppure toglilo</td></tr>
+<tr><td>W106</td><td>Qualcosa che viene controllato, ma che nessuna parte del libro dà</td><td>Dallo da qualche parte</td></tr>
+<tr><td>W109</td><td>Solo scelte condizionate e nessun <code>else</code></td><td>Aggiungi <code>else</code>, oppure assicurati che le condizioni coprano ogni lettore</td></tr>
+<tr><td>W114</td><td>Il lettore può accumulare un contatore all&#39;infinito</td><td>Aggiungi un costo, oppure proteggi il guadagno con una parola chiave</td></tr>
+<tr><td>W116</td><td>Una condizione che il libro stampato non sa esprimere</td><td>Aggiungi un testo all&#39;effetto condizionato o alla regola</td></tr></tbody></table></div>
+<p>Gli avvisi segnati <strong>(probable)</strong> vengono dalle partite simulate, non da una dimostrazione: Turnto gioca il libro molte volte e segnala ciò che non è mai successo, o ciò che è andato storto. Quasi sempre hanno ragione, ma controllali. Gli altri sono certi.</p>
+<p><code>turnto check</code> gioca 1.500 partite. Le statistiche alla fine mostrano quanto spesso ogni tipo di giocatore vince, muore o resta bloccato, quanto dura una partita, quali finali sono più frequenti, quali sezioni sono più e meno visitate, e le probabilità di ogni duello.</p>
+<h3 id="la-mappa-del-libro">La mappa del libro<a class="anchor" href="#la-mappa-del-libro" aria-label="Link a questo titolo">#</a></h3>
+<pre class="code"><code>turnto map libro.turn</code></pre>
+<p>scrive <code>build/libro.map.html</code>, una mappa di tutto il libro. Aprila nel browser. Ogni riquadro è una sezione, con il numero, l&#39;id e il titolo; ogni freccia è un&#39;uscita. Le frecce tratteggiate hanno una condizione, quelle spesse sono dadi e combattimenti, quelle punteggiate sono i ritorni dalle sezioni generiche e i <code>[[rimandi]]</code> nel testo. La partenza ha il bordo verde, i finali sono pieni, le sezioni irraggiungibili hanno il bordo ocra, e un piccolo contrassegno conta gli avvisi di una sezione.</p>
+<p>Trascina per spostarti, usa la rotella o due dita per ingrandire, scrivi un numero o un id nella casella di ricerca per andare a una sezione. Fai clic su una sezione per vederne il testo, dove porta, cosa porta lì, i problemi e la riga nel sorgente. Il pulsante <strong>Visits</strong> colora ogni sezione in base a quanto spesso le partite simulate ci sono entrate: una sezione pallida che dovrebbe contare è una sezione che i lettori vedono di rado.</p>
+<p>Per mettere il grafo in un documento, scrivilo come testo:</p>
+<pre class="code"><code>turnto map libro.turn --format mermaid &gt; mappa.mmd
+turnto map libro.turn --format dot | dot -Tsvg &gt; mappa.svg</code></pre>
+<p>Mermaid si visualizza su GitHub e in molti editor; DOT ha bisogno di <a href="https://graphviz.org">Graphviz</a>.</p>
+<h2 id="12-giocare-e-simulare">12. Giocare e simulare<a class="anchor" href="#12-giocare-e-simulare" aria-label="Link a questo titolo">#</a></h2>
+<pre class="code"><code>turnto play libro.turn --seed 5</code></pre>
+<p>gioca il libro nel terminale: il testo, gli effetti, i tiri e i duelli round per round. Scrivi <code>s</code> per vedere la scheda e <code>q</code> per uscire. Con lo stesso <code>--seed</code> i dadi si ripetono, così puoi rigiocare una partita.</p>
+<pre class="code"><code>turnto sim libro.turn --runs 20000</code></pre>
+<p>gioca più partite di <code>turnto check</code> (10.000 se non indichi altro) e stampa lo stesso rapporto, con statistiche e avvisi probabili più affidabili. Turnto gioca un terzo delle partite con ognuna di tre strategie: a caso, prudente (evita le perdite, fugge quando è ferito) e avida (cerca i guadagni). Un libro che il giocatore a caso vince molto più spesso di quello prudente forse premia l&#39;avventatezza; un libro in cui la maggior parte delle partite resta bloccata ha una trappola.</p>
+<p>Il file o la cartella sono facoltativi: in una cartella con un <code>turnto.toml</code>, <code>turnto check</code> usa il suo <code>book.entry</code>.</p>
+<h2 id="13-la-versione-web">13. La versione web<a class="anchor" href="#13-la-versione-web" aria-label="Link a questo titolo">#</a></h2>
+<pre class="code"><code>turnto build html libro.turn</code></pre>
+<p>scrive <code>build/libro.html</code>: un solo file, con le immagini dentro, che funziona offline su qualsiasi dispositivo. Mandalo, mettilo su un sito, o aprilo da un telefono.</p>
+<p>Il lettore mostra l&#39;introduzione e la scelta iniziale degli oggetti, poi le sezioni numerate con le stesse frasi del libro stampato. Gioca i tiri e i duelli, chiede cosa lasciare quando l&#39;inventario è pieno, salva la partita nel browser, e può salvarla su file e ricaricarla. In modalità debug (il pulsante Debug, o <code>#debug</code> alla fine dell&#39;indirizzo) mostra gli id delle sezioni e lo stato, permette di saltare a qualsiasi sezione, modificare lo stato e annullare.</p>
+<p>In <code>turnto.toml</code> puoi scegliere se le scelte non disponibili sono nascoste o disattivate, se i dadi si tirano da soli o se il lettore scrive i risultati dei suoi dadi veri, e se l&#39;annullamento è sempre disponibile o solo in debug.</p>
+<h2 id="14-il-libro-stampato">14. Il libro stampato<a class="anchor" href="#14-il-libro-stampato" aria-label="Link a questo titolo">#</a></h2>
+<pre class="code"><code>turnto build pdf libro.turn</code></pre>
+<p>scrive <code>build/libro.typ</code> (il sorgente Typst) e <code>build/libro.pdf</code>. Il libro ha un frontespizio, le sezioni <code>@front</code>, una pagina di regole scritta a partire dalle tue dichiarazioni, la scheda del personaggio con la griglia delle parole chiave, e le sezioni numerate in ordine.</p>
+<p>Imposta la pagina nei metadati:</p>
+<pre class="code"><code>page: { size: a5, bleed: 3mm }</code></pre>
+<p>Formati conosciuti: <code>a4</code>, <code>a5</code>, <code>a6</code>, <code>b5</code>, <code>letter</code>, <code>digest</code> (5,5 x 8,5 pollici), <code>6x9in</code>, <code>5x8in</code> e <code>pocket</code> (4,25 x 6,87 pollici, il tascabile da edicola). Senza <code>page</code>, il libro prende il formato del suo template, con 3 mm di abbondanza, come chiedono i servizi di stampa su richiesta come Lulu e Amazon KDP.</p>
+<h3 id="template">Template<a class="anchor" href="#template" aria-label="Link a questo titolo">#</a></h3>
+<p>Il template decide l&#39;aspetto del libro. Turnto ne ha due:</p>
+<div class="table"><table><thead><tr><th>Template</th><th>Pagina</th><th>Aspetto</th></tr></thead><tbody><tr><td><code>classic</code></td><td>A5</td><td>Corpo 10, numeri delle sezioni centrati, numeri di pagina in basso. È il predefinito.</td></tr>
+<tr><td><code>pocket</code></td><td>4,25 x 6,87 pollici</td><td>Corpo 9, e nell&#39;angolo esterno in alto di ogni pagina l&#39;intervallo delle sezioni che contiene, per esempio <strong>12–15</strong>, così il lettore trova un numero sfogliando, come nei librogame tascabili degli anni Ottanta.</td></tr></tbody></table></div>
+<p>Sceglilo in <code>turnto.toml</code>:</p>
+<pre class="code"><code>[build]
+template = &quot;pocket&quot;</code></pre>
+<p>oppure per una sola build: <code>turnto build pdf libro.turn --template pocket</code>.</p>
+<p>Per cambiare caratteri, dimensioni o decorazioni, copia la cartella di un template (<code>templates/classic</code> nel pacchetto di Turnto) accanto al tuo libro, modifica <code>lib.typ</code> e indica il percorso: <code>template = &quot;./il-mio-template&quot;</code>. Il file <code>template.json</code> nella cartella stabilisce il formato di pagina predefinito, il margine e quanto può essere lunga una sezione prima di potersi dividere tra due pagine. La <a href="../../spec/#typst-template-interface">specifica</a> elenca le funzioni che un template deve avere.</p>
+<h3 id="sezioni-divise-tra-due-pagine">Sezioni divise tra due pagine<a class="anchor" href="#sezioni-divise-tra-due-pagine" aria-label="Link a questo titolo">#</a></h3>
+<p>Il numero di una sezione non resta mai da solo in fondo a una pagina: passa alla pagina successiva insieme al suo testo. Le sezioni brevi e quelle segnate <code>@keep-together</code> non si dividono mai su due pagine. Quelle più lunghe sì, e un lettore che va a una sezione e scopre che continua sul retro perde il filo.</p>
+<p>Per questo <code>turnto build pdf</code> esegue un <strong>ciclo di impaginazione</strong>. Compila il libro, misura dove cade ogni sezione e rinumera le sezioni libere, in modo che meno sezioni si dividano su due pagine e meno scelte mostrino la loro destinazione sulla stessa doppia pagina, dove il lettore potrebbe leggere in anticipo. Non sposta mai la partenza, la vittoria, i numeri <code>@fixed</code> o bloccati, e non mette mai una scelta e la sua destinazione a numeri vicini. Poi compila di nuovo e tiene i nuovi numeri solo se il libro è davvero migliorato. Un rapporto tipico:</p>
+<pre class="code"><code>Layout: split sections 23 -&gt; 0, targets visible on the same spread 7 -&gt; 0 (4 compilations)</code></pre>
+<p>Le sezioni più lunghe di una pagina si dividono sempre; il rapporto dice quante sono (<code>I202  7 sections are split across two pages ... (7 of them longer than a page)</code>). Accorciale, oppure accettalo.</p>
+<p>Il ciclo scrive i suoi numeri in <code>build/libro.layout.json</code>. La versione web, le demo e <code>turnto lock</code> li usano, così ogni output ha gli stessi numeri: <strong>costruisci prima il PDF</strong>, poi il resto. Se il libro è cambiato dall&#39;ultimo PDF, le altre build lo segnalano. Per tenere i numeri mescolati senza ciclo, usa <code>--no-layout</code> oppure imposta <code>layout = false</code> in <code>[build]</code>. Con <code>shuffle: none</code> il ciclo non parte: l&#39;ordine lo decidi tu.</p>
+<h2 id="15-numeri-edizioni-e-file-di-blocco">15. Numeri, edizioni e file di blocco<a class="anchor" href="#15-numeri-edizioni-e-file-di-blocco" aria-label="Link a questo titolo">#</a></h2>
+<p>Turnto numera le sezioni a ogni build: la partenza è 1, l&#39;unica vittoria è l&#39;ultima, le sezioni <code>@fixed</code> tengono il loro numero e le altre vengono mescolate, in modo che nessuna scelta porti al numero successivo o precedente. Lo stesso libro con lo stesso <code>build.seed</code> riceve sempre gli stessi numeri, e il PDF e la versione web li condividono sempre.</p>
+<p>Mentre scrivi, lascia che Turnto rinumeri liberamente. Quando il libro è pronto per la stampa, costruisci il PDF un&#39;ultima volta, così il ciclo di impaginazione dice la sua, poi blocca i numeri:</p>
+<pre class="code"><code>turnto build pdf libro.turn
+turnto lock libro.turn</code></pre>
+<p>Questo scrive <code>libro.numbers.lock</code> accanto al libro. Da quel momento le sezioni tengono i loro numeri, e le sezioni nuove ne ricevono di nuovi. Una seconda edizione corretta tiene i numeri della prima, così errata, recensioni e soluzioni restano valide. Conserva il file di blocco insieme al libro, nel controllo di versione.</p>
+<p>Se rinomini una sezione dopo il blocco, dillo al file di blocco:</p>
+<pre class="code"><code>turnto lock rename vecchio_id nuovo_id</code></pre>
+<p>Altrimenti il validatore segnala la voce del file di blocco come superata (E007).</p>
+<h2 id="16-demo-e-build-parziali">16. Demo e build parziali<a class="anchor" href="#16-demo-e-build-parziali" aria-label="Link a questo titolo">#</a></h2>
+<p>Segna le sezioni di un&#39;anteprima gratuita con <code>@tag demo</code>, poi:</p>
+<pre class="code"><code>turnto build pdf libro.turn --demo
+turnto build html libro.turn --demo</code></pre>
+<p>La demo contiene solo le sezioni segnate (e quelle <code>@front</code>). Ogni scelta che esce dalla demo porta a una sezione finale con il testo che indichi nei metadati:</p>
+<pre class="code"><code>demo: { ending: &quot;La storia continua nel libro completo.&quot; }</code></pre>
+<p>La demo tiene i numeri del libro completo, così chi poi lo compra trova gli stessi numeri. <code>--only ETICHETTA</code> e <code>--exclude ETICHETTA</code> fanno altre build parziali. Prima di costruirlo, Turnto controlla il libro filtrato come un libro a sé.</p>
+<h2 id="17-configurazione">17. Configurazione<a class="anchor" href="#17-configurazione" aria-label="Link a questo titolo">#</a></h2>
+<p><code>turnto.toml</code>, accanto al libro, contiene le impostazioni della build. Ogni chiave è facoltativa.</p>
+<pre class="code"><code>[book]
+entry = &quot;libro.turn&quot;       # il file da usare quando non ne indichi uno
+
+[build]
+out = &quot;build/&quot;             # dove vanno gli output
+seed = 42                  # il seme del mescolamento e delle simulazioni
+template = &quot;classic&quot;       # oppure &quot;pocket&quot;, o il percorso di una cartella
+layout = true              # il ciclo di impaginazione di turnto build pdf
+layout_iterations = 4      # le compilazioni che il ciclo può provare
+
+[validate]
+check_runs = 1500          # partite giocate da turnto check
+sim_runs = 10000           # partite giocate da turnto sim
+generic_copies = 5         # W110 oltre questo numero di copie di una sezione generica
+min_dpi = 300              # W111 sotto questa risoluzione
+
+[player]
+unavailable_choices = &quot;hidden&quot;   # oppure &quot;disabled&quot;
+dice = &quot;auto&quot;                    # oppure &quot;manual&quot;
+undo = &quot;debug&quot;                   # oppure &quot;always&quot;</code></pre>
+<h2 id="18-lingua">18. Lingua<a class="anchor" href="#18-lingua" aria-label="Link a questo titolo">#</a></h2>
+<p>Imposta <code>lang: it</code> o <code>lang: en</code> nei metadati. Ogni frase che Turnto scrive (scelte, effetti, tiri, regole, la scheda, i pulsanti del lettore) viene da un catalogo in quella lingua. Il tuo testo resta come l&#39;hai scritto.</p>
+<p>In italiano Turnto elide la preposizione davanti ai numeri che si leggono con una vocale (&quot;vai al 12&quot; ma &quot;vai all&#39;8&quot;, &quot;vai all&#39;11&quot;, &quot;vai all&#39;80&quot;) e unisce preposizione e articolo (&quot;a il&quot; diventa &quot;al&quot;). Vale per ogni frase del catalogo, anche per quelle che cambi tu.</p>
+<p>Per cambiare una frase, sostituisci la sua chiave nei metadati:</p>
+<pre class="code"><code>messages:
+  goto: &quot;Vai al paragrafo {n}.&quot;
+  item.gain: &quot;Raccogli {item}.&quot;</code></pre>
+<p>Le chiavi e i loro segnaposto sono nella <a href="../../spec/#7-printed-text-and-language">specifica</a> e in <code>src/messages.ts</code>.</p>
+<h2 id="19-problemi-comuni">19. Problemi comuni<a class="anchor" href="#19-problemi-comuni" aria-label="Link a questo titolo">#</a></h2>
+<p><strong>Una riga di dialogo è diventata un effetto, oppure E003 dice che un id non è dichiarato.</strong> Una riga che comincia con <code>+</code> o <code>-</code> è un effetto solo se contiene esattamente un id, con un numero facoltativo. <code>- Chi va là?</code> è testo, ma <code>- Aspetta</code> sembra un effetto. Scrivi <code>\- Aspetta</code>.</p>
+<p><strong>W109 su una sezione dove ogni lettore soddisfa una delle condizioni.</strong> Il validatore non sempre vede che le tue condizioni coprono ogni caso. Aggiungi <code>else</code> all&#39;ultima, oppure riscrivile come una condizione e un <code>else</code>.</p>
+<p><strong>W103 su una scelta che sai essere possibile.</strong> Gli avvisi probabili vengono dalle simulazioni: un percorso molto raro può non essere mai giocato. Aumenta <code>check_runs</code>, oppure controlla che il percorso non sia bloccato da una condizione precedente.</p>
+<p><strong>Il libro stampato mostra un numero senza sezione (W117).</strong> Un <code>[[rimando]]</code> punta a una sezione che esiste solo nell&#39;altro output. Sposta il rimando in una sezione con lo stesso <code>@only</code>.</p>
+<p><strong>Typst non viene trovato.</strong> Installa Typst, oppure imposta <code>TURNTO_TYPST</code> con il suo percorso.</p>
+<h2 id="versioni">Versioni<a class="anchor" href="#versioni" aria-label="Link a questo titolo">#</a></h2>
+<p>Turnto ha due numeri di versione.</p>
+<ul>
+<li><strong>Lo strumento</strong> (<code>turnto --version</code>, <code>package.json</code>) segue il <a href="https://semver.org/lang/it/">Versionamento Semantico</a>. Prima della 1.0, una versione minore (0.2.0) può cambiare il comportamento; una versione patch (0.1.1) corregge solo errori.</li>
+<li><strong>Il formato</strong> (<code>turnto: 0.1</code> in ogni libro, e la versione dello schema dell&#39;IR) ha un numero maggiore e uno minore. Un compilatore accetta i libri della sua versione di formato e di quelle precedenti, e rifiuta quelli più recenti (E012). Una nuova versione minore del formato aggiunge soltanto; una nuova versione maggiore può cambiare il significato dei libri esistenti.</li>
+</ul>
+<p>Turnto 0.2 implementa il formato 0.1. Ogni release è elencata nel <a href="../../changelog/">CHANGELOG</a> (in inglese). Per fare una release, aumenta la versione in <code>package.json</code>, aggiungi la sua sezione al CHANGELOG e unisci la modifica in <code>main</code>: il workflow di release vede una versione senza tag, prova il codice, crea il tag <code>vX.Y.Z</code>, pubblica una release su GitHub con il pacchetto e pubblica lo stesso pacchetto <a href="https://www.npmjs.com/package/@zeruhur/turnto">su npm</a>, con la provenienza. Anche un tag <code>vX.Y.Z</code> inviato a mano avvia una release, se corrisponde a <code>package.json</code>.</p>
+
+  </article>
+</div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
+</main>
+<footer class="colophon">
+  <p>Turnto 0.2.1, formato 0.1. Creato da Roberto Bisceglie per <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Software con licenza <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT</a>. Documentazione con licenza <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Libri d'esempio in <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Diverse idee vengono da <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> di Pelle Nilsson.</p>
+</footer>
+</body>
+</html>
