@@ -441,7 +441,7 @@ ${demo.pages}
   <ol class="steps">
     <li>
       <p>Install <a href="https://nodejs.org">Node.js</a> 20 or later and, for the PDF, <a href="https://typst.app">Typst</a> 0.13 or later. Then install Turnto:</p>
-      <pre class="code"><code>npm install -g github:zeruhur/turnto
+      <pre class="code"><code>npm install -g turnto
 turnto --version</code></pre>
     </li>
     <li>

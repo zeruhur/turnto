@@ -49,11 +49,20 @@
     "vitest": "^5.1.2"
   },
   "keywords": [
+    "choose-your-own-adventure",
+    "cyoa",
     "gamebook",
+    "gamebook-compiler",
     "interactive-fiction",
-    "typst",
     "markup",
-    "cyoa"
+    "pdf",
+    "typst"
   ],
-  "homepage": "https://zeruhur.github.io/turnto/"
+  "homepage": "https://zeruhur.github.io/turnto/",
+  "bugs": {
+    "url": "https://github.com/zeruhur/turnto/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
