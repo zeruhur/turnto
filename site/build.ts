@@ -77,6 +77,7 @@ function buildBook(spec: BookSpec): BuiltBook {
   }
   run(["build", "html", entry], work);
   run(["build", "pdf", entry], work);
+  run(["map", entry], work);
 
   const built = join(work, "build");
   const html = readdirSync(built).find((f) => f.endsWith(".html"))!;
@@ -85,6 +86,7 @@ function buildBook(spec: BookSpec): BuiltBook {
   mkdirSync(dest, { recursive: true });
   cpSync(join(built, html), join(dest, "index.html"));
   cpSync(join(built, pdf), join(dest, `${spec.slug}.pdf`));
+  cpSync(join(built, readdirSync(built).find((f) => f.endsWith(".map.html"))!), join(dest, "map.html"));
   const numbersFile = readdirSync(built).find((f) => f.endsWith(".numbers.json"));
   if (numbersFile) NUMBERS.set(spec.slug, JSON.parse(readFileSync(join(built, numbersFile), "utf8")) as Record<string, number>);
 
@@ -393,6 +395,10 @@ ${demo.pages}
       <dd>Unreachable sections, choices that can never open, items nobody gives, codewords nobody reads, dead ends, images too small to print. Every problem has a code, a line and an explanation.</dd>
     </div>
     <div>
+      <dt>Draws</dt>
+      <dd>A map of the whole book: every section and every way out of it, the problems the checker found, and how often the simulated games passed there. See the <a href="salt-road/map.html">map of The Salt Road</a>.</dd>
+    </div>
+    <div>
       <dt>Simulates</dt>
       <dd>Thousands of games with three kinds of player: one who chooses at random, one who plays safe, one who takes every risk. You get the odds of winning, the length of a game and the exact odds of every fight.</dd>
     </div>
@@ -462,7 +468,7 @@ ${books
     <h3><a href="${up}${b.spec.slug}/">${escapeHtml(b.title)}</a></h3>
     <p class="facts">${b.sections} numbered sections${b.warnings ? `, ${b.warnings} warnings` : ", no warnings"}</p>
     <p>${escapeHtml(b.spec.blurb)}</p>
-    <p class="links"><a href="${up}${b.spec.slug}/">Play in the browser</a> <a href="${up}${b.spec.slug}/${b.spec.slug}.pdf">Printed book (PDF)</a> <a href="${up}${b.spec.slug}/${b.sourceName}" download>Source</a></p>
+    <p class="links"><a href="${up}${b.spec.slug}/">Play in the browser</a> <a href="${up}${b.spec.slug}/${b.spec.slug}.pdf">Printed book (PDF)</a> <a href="${up}${b.spec.slug}/map.html">Map</a> <a href="${up}${b.spec.slug}/${b.sourceName}" download>Source</a></p>
   </li>`,
   )
   .join("\n")}

@@ -321,6 +321,25 @@ Warnings marked **(probable)** come from simulated games, not from a proof: Turn
 
 `turnto check` plays 1,500 games. The statistics at the end show how often each kind of player wins, dies or gets stuck, how long a game lasts, which endings are most common, which sections are most and least visited, and the odds of each duel.
 
+### The map of the book
+
+```
+turnto map book.turn
+```
+
+writes `build/book.map.html`, a map of the whole book. Open it in a browser. Each box is a section, with its number, id and title; each arrow is a way out of it. Dashed arrows have a condition, thick ones are dice and fights, dotted ones are returns from generic sections and `[[references]]` in the text. The start has a green border, endings are filled, unreachable sections have an ochre border, and a small badge counts the warnings of a section.
+
+Drag to move, use the wheel or two fingers to zoom, type a number or an id in the search box to go to a section. Click a section to see its text, where it leads, what leads to it, its problems and its line in the source. The **Visits** button colours each section by how often the simulated games entered it: a pale section that should matter is a section that readers rarely see.
+
+To put the graph in a document, write it as text:
+
+```
+turnto map book.turn --format mermaid > map.mmd
+turnto map book.turn --format dot | dot -Tsvg > map.svg
+```
+
+Mermaid renders on GitHub and in many editors; DOT needs [Graphviz](https://graphviz.org).
+
 ## 12. Playing and simulating
 
 ```

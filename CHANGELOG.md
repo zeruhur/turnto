@@ -2,6 +2,12 @@
 
 All notable changes to Turnto are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the tool follows [Semantic Versioning](https://semver.org/). See [Versioning](docs/manual.md#versioning) for how the tool version and the format version relate.
 
+## [Unreleased]
+
+### Added
+
+- **`turnto map`**: the map of a book in one HTML file, with pan and zoom, search, the details of each section, its problems, and the visits of the simulated games. `--format dot` and `--format mermaid` write the graph as text.
+
 ## [0.1.1] - 2026-12-06
 
 ### Changed

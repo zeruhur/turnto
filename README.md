@@ -3,6 +3,7 @@
 Turnto is a markup language and a compiler for gamebooks. You write the book once, with named sections, a declared game state and plain prose. Turnto then:
 
 - **checks** the book: unreachable sections, choices that can never open, dead ends, items nobody checks, unpayable costs, images too small to print;
+- **draws** the map of the book: every section and choice, the problems, and how often the simulated games pass there;
 - **simulates** thousands of games, and gives the odds of winning, the length of a game and the exact odds of every fight;
 - **numbers and shuffles** the sections, with the start at 1 and the victory at the end, and keeps the numbers stable across editions;
 - **typesets** a printable PDF through [Typst](https://typst.app), with the rules, the character sheet and the codeword grid;
@@ -34,6 +35,7 @@ turnto --version
 turnto check book.turn        # errors, warnings and statistics
 turnto play book.turn         # play in the terminal
 turnto sim book.turn          # simulate 10,000 games
+turnto map book.turn          # build/book.map.html: the map of the sections
 turnto build html book.turn   # build/book.html: the web version
 turnto build pdf book.turn    # build/book.pdf: the printed book
 turnto lock book.turn         # freeze the section numbers before printing

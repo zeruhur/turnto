@@ -1,6 +1,7 @@
 node_modules/
 dist/
-/build/
-tests/books/*/build/
+# Build output next to any book; src/build is source code.
+build/
+!src/build/
 *.log
 _site/
