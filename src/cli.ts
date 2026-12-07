@@ -176,7 +176,7 @@ async function main(argv: string[]): Promise<number> {
           if (before.split !== after.split || before.visible !== after.visible) {
             console.log(`Layout: split sections ${before.split} -> ${after.split}, targets visible on the same spread ${before.visible} -> ${after.visible} (${compilations} compilations)`);
           }
-          writeLayout(numbered.path, numbered.key, numbering.numbers);
+          writeLayout(numbered.path, numbered.key, numbering.numbers, template.name);
         } else {
           marks = compile(numbering.numbers).marks;
         }
@@ -300,14 +300,14 @@ async function main(argv: string[]): Promise<number> {
 
 /**
  * The numbers of a book: the shuffled numbering, replaced by the numbers of the last layout loop
- * (build/NAME.layout.json) when that loop ran on this same book, template, seed and lock.
+ * (build/NAME.layout.json) when that loop ran on this same book, seed and lock, with any template.
  * `laid` is null when the layout loop does not apply (shuffle: none, or layout = false).
  */
 function bookNumbers(entry: string, cfg: Config, full: Book, lock: Record<string, number> | undefined, noLayout = false): { numbering: Numbering; laid: boolean | null; key: string; path: string; template: TemplateInfo } {
   const seed = cfg.build?.seed ?? 1;
   const template = loadTemplate(cfg.build?.template, dirname(entry));
   const numbering = numberSections(full, { seed, lock });
-  const key = layoutKey(full, template.name, seed, lock);
+  const key = layoutKey(full, seed, lock);
   const out = join(dirname(resolve(entry)), cfg.build?.out ?? "build");
   const path = layoutFile(out, basename(entry).replace(/\.turn$/, ""));
   if (full.meta.shuffle === "none" || cfg.build?.layout === false || noLayout) return { numbering, laid: null, key, path, template };
