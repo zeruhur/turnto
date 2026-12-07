@@ -7,6 +7,15 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 ### Added
 
 - **`turnto map`**: the map of a book in one HTML file, with pan and zoom, search, the details of each section, its problems, and the visits of the simulated games. `--format dot` and `--format mermaid` write the graph as text.
+- **Layout loop** in `turnto build pdf`: it measures every section in the compiled book and renumbers the free sections so that fewer of them split across two pages (I202) and fewer choices show their target on the same spread (I203). It keeps the start, the victory, `@fixed` and locked numbers, and never adds references between adjacent numbers. Its numbers are shared with the web version, demos and `turnto lock` through `build/NAME.layout.json`. `--no-layout` and `build.layout = false` turn it off; `build.layout_iterations` sets its limit.
+- **`pocket` template**: a 4.25 x 6.87 in paperback with 9 pt type and the range of sections at the top of each page.
+- **Custom templates**: `build.template` can be the path of a folder with `lib.typ` and `template.json`. `--template` chooses the template for one build.
+- Page sizes `5x8in` and `pocket`.
+
+### Changed
+
+- A section number is never left alone at the foot of a page. I202 now counts that case as a split section.
+- The template interface: `section` takes the unit key and places the start marker on the line of the number; `marker` records the vertical position; a template can declare its page and margin in `template.json`. The image checks use the margin of the template.
 
 ## [0.1.1] - 2026-12-06
 

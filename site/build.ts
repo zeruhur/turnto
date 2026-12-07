@@ -75,12 +75,13 @@ function buildBook(spec: BookSpec): BuiltBook {
     cpSync(src, work, { recursive: true, filter: (p) => !p.split(/[\\/]/).includes("build") || p === src });
     entry = ".";
   }
-  run(["build", "html", entry], work);
+  // The PDF first: its layout loop decides the numbers, and the web version takes the same ones.
   run(["build", "pdf", entry], work);
+  run(["build", "html", entry], work);
   run(["map", entry], work);
 
   const built = join(work, "build");
-  const html = readdirSync(built).find((f) => f.endsWith(".html"))!;
+  const html = readdirSync(built).find((f) => f.endsWith(".html") && !f.endsWith(".map.html"))!;
   const pdf = readdirSync(built).find((f) => f.endsWith(".pdf"))!;
   const dest = join(out, spec.slug);
   mkdirSync(dest, { recursive: true });

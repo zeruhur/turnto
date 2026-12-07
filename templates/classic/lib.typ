@@ -83,13 +83,17 @@
   pagebreak(weak: true)
 }
 
-// Invisible start and end markers of a section, with their page: `typst query` reads them (I202, layout loop).
-#let marker(id, edge) = context [#metadata((id: id, edge: edge, page: here().page()))#label("turnto-" + edge)]
+// Invisible start and end markers of a section, with their page: `typst query` reads them (I202, I203, layout loop).
+// The vertical position (in points from the top of the page) lets the layout loop measure each section.
+#let marker(id, edge) = context [#metadata((id: id, edge: edge, page: here().page(), y: here().position().y / 1pt))#label("turnto-" + edge)]
 
-#let section(n, keep: false, body) = {
+// `key` is the unit key of the section: the start marker sits on the line of the number.
+#let section(n, keep: false, key: none, body) = {
   let content = {
     v(1.6em, weak: true)
-    align(center, text(size: 13pt, weight: "bold", str(n)))
+    if key != none { marker(key, "start") }
+    // Sticky: the number never stays alone at the foot of a page.
+    block(sticky: true, below: 0pt, align(center, text(size: 13pt, weight: "bold", str(n))))
     v(0.3em)
     body
   }

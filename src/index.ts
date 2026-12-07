@@ -17,3 +17,7 @@ export { filterBook, isFiltered, FILTER_END, type FilterOptions } from "./filter
 export { toolVersion, versionLine } from "./version.js";
 export { bookMap, condSource, layoutMap, toDot, toMermaid, type BookMap, type MapNode, type MapEdge, type MapLayout } from "./map.js";
 export { buildMapHtml } from "./build/map-html.js";
+export { loadTemplate, builtinTemplatesDir, DEFAULT_TEMPLATE, type TemplateInfo } from "./templates.js";
+export { layoutLoop, measuredCost, visiblePairs, buildModel, flow, searchNumbers, textArea, layoutKey, type LayoutCost, type LayoutReport } from "./build/layout.js";
+export { readMarks, bookGeometry, keptTogether, type Mark } from "./build/pdf.js";
+export { layoutUnits, adjacentPairs, type LayoutUnit } from "./numbering.js";

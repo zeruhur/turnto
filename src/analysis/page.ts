@@ -1,5 +1,5 @@
-// Page geometry used by the image checks (W111, W112).
-// The classic template uses these sizes and margins; other templates will declare their own.
+// Page geometry: the trim size and bleed come from the book (or the default of the template),
+// the margin comes from the template. Used by the image checks (W111, W112), the PDF and the layout loop.
 
 export interface PageGeometry {
   /** Trim size in millimetres. */
@@ -7,6 +7,8 @@ export interface PageGeometry {
   height: number;
   /** Bleed on each side, in millimetres. */
   bleed: number;
+  /** Margin on every side, in millimetres. */
+  margin: number;
   /** Width of the text column, in millimetres. */
   column: number;
 }
@@ -19,6 +21,9 @@ const SIZES: Record<string, [number, number]> = {
   letter: [215.9, 279.4],
   digest: [139.7, 215.9],
   "6x9in": [152.4, 228.6],
+  "5x8in": [127, 203.2],
+  // Mass-market paperback, 4.25 x 6.87 in: the size of the classic pocket gamebooks.
+  pocket: [108, 174.5],
 };
 
 export const CLASSIC_MARGIN_MM = 15;
@@ -42,14 +47,17 @@ export function lengthMm(text: string): number | null {
   }
 }
 
-/** Returns null if the page size is not known. */
-export function pageGeometry(page: { size?: string; bleed?: string } | undefined): PageGeometry | null {
-  const size = SIZES[(page?.size ?? DEFAULT_PAGE).toLowerCase()];
+/** Returns null if the page size is not known. `template` gives the default page size and the margin. */
+export function pageGeometry(
+  page: { size?: string; bleed?: string } | undefined,
+  template: { page: string; margin: number } = { page: DEFAULT_PAGE, margin: CLASSIC_MARGIN_MM },
+): PageGeometry | null {
+  const size = SIZES[(page?.size ?? template.page).toLowerCase()];
   if (!size) return null;
   const bleed = page?.bleed !== undefined ? lengthMm(page.bleed) : DEFAULT_BLEED_MM;
   if (bleed === null) return null;
   const [width, height] = size;
-  return { width, height, bleed, column: width - 2 * CLASSIC_MARGIN_MM };
+  return { width, height, bleed, margin: template.margin, column: width - 2 * template.margin };
 }
 
 export const KNOWN_PAGE_SIZES = Object.keys(SIZES);

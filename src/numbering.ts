@@ -74,6 +74,46 @@ function units(book: Book): Unit[] {
   return out;
 }
 
+/** A printed unit as the layout loop sees it. */
+export interface LayoutUnit {
+  key: UnitKey;
+  section: Section;
+  /** Keys this unit leads to, including the caller for a generic copy. */
+  links: UnitKey[];
+  /** False for locked and @fixed numbers, the start at 1 and the only victory at the end. */
+  movable: boolean;
+}
+
+/** The printed units of a book with their links, and which ones the layout loop may renumber. */
+export function layoutUnits(book: Book, numbering: Numbering, lock?: Record<string, number>): LayoutUnit[] {
+  const printed = units(book).filter((u) => u.section.directives.only !== "html" && numbering.numbers[u.key] !== undefined);
+  const victories = printed.filter((u) => u.section.directives.end === "victory" && !u.section.directives.generic);
+  return printed.map((u) => {
+    const d = u.section.directives;
+    const n = numbering.numbers[u.key]!;
+    const pinned =
+      lock?.[u.key] !== undefined || d.fixed !== null || (d.start && n === 1) || (victories.length === 1 && victories[0]!.key === u.key && n === numbering.printed);
+    return { key: u.key, section: u.section, links: u.links, movable: !pinned };
+  });
+}
+
+/** Pairs of linked units with adjacent numbers. */
+export function adjacentPairs(list: { key: UnitKey; links: UnitKey[] }[], numbers: Record<UnitKey, number>): [UnitKey, UnitKey][] {
+  const seen = new Set<string>();
+  const out: [UnitKey, UnitKey][] = [];
+  for (const u of list) {
+    for (const l of u.links) {
+      if (l === u.key || numbers[l] === undefined || numbers[u.key] === undefined) continue;
+      if (Math.abs(numbers[u.key]! - numbers[l]!) !== 1) continue;
+      const [a, b] = u.key < l ? [u.key, l] : [l, u.key];
+      if (seen.has(`${a}\u0000${b}`)) continue;
+      seen.add(`${a}\u0000${b}`);
+      out.push([a, b]);
+    }
+  }
+  return out;
+}
+
 export interface NumberingOptions {
   seed: number;
   /** Locked numbers, from the lock file. */

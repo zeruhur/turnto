@@ -4,10 +4,11 @@ import { type SimReport, simulate } from "./analysis/simulate.js";
 import { type AnalysisOptions, DEFAULT_OPTIONS, analyze } from "./analysis/static.js";
 import { parseBook, type ParseResult } from "./parser/parser.js";
 import { parse as parseToml } from "./toml.js";
+import { loadTemplate, type TemplateInfo } from "./templates.js";
 
 export interface Config {
   book?: { entry?: string };
-  build?: { seed?: number; out?: string; template?: string };
+  build?: { seed?: number; out?: string; template?: string; layout?: boolean; layout_iterations?: number };
   player?: { unavailable_choices?: string; dice?: string; undo?: string };
   validate?: { generic_copies?: number; min_dpi?: number; sim_runs?: number; check_runs?: number };
   [key: string]: unknown;
@@ -48,7 +49,14 @@ export function checkBook(entry: string, config: Config = loadConfig(dirname(ent
       result.diagnostics.add("E007", "the number lock file is not valid JSON", { file: lockFile, line: 1 });
     }
   }
+  let template: TemplateInfo | undefined;
+  try {
+    template = loadTemplate(config.build?.template, dirname(entry));
+  } catch (e) {
+    result.diagnostics.add("E015", `turnto.toml: ${(e as Error).message}`, { file: join(dirname(entry), "turnto.toml"), line: 1 });
+  }
   analyze(result.book, result.diagnostics, {
+    template,
     genericCopies: config.validate?.generic_copies ?? DEFAULT_OPTIONS.genericCopies,
     minDpi: config.validate?.min_dpi ?? DEFAULT_OPTIONS.minDpi,
     lock,

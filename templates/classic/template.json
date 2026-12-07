@@ -1,0 +1,7 @@
+{
+  "name": "classic",
+  "description": "A5, one column, centred section numbers. The default.",
+  "page": "a5",
+  "margin": "15mm",
+  "keep_chars": 1400
+}

@@ -382,19 +382,50 @@ Set the page in the metadata:
 page: { size: a5, bleed: 3mm }
 ```
 
-Known sizes: `a4`, `a5`, `a6`, `b5`, `letter`, `digest` (5.5 x 8.5 in) and `6x9in`. The default is A5 with 3 mm of bleed, which print-on-demand services such as Lulu and Amazon KDP expect.
+Known sizes: `a4`, `a5`, `a6`, `b5`, `letter`, `digest` (5.5 x 8.5 in), `6x9in`, `5x8in` and `pocket` (4.25 x 6.87 in, the mass-market paperback). Without `page`, the book takes the size of its template, with 3 mm of bleed, which print-on-demand services such as Lulu and Amazon KDP expect.
 
-Short sections and sections marked `@keep-together` never split across two pages. After compiling, Turnto reports the sections that still do (I202).
+### Templates
 
-The `classic` template is in `templates/classic/lib.typ`. To change fonts, sizes or decorations, edit a copy: the [specification](spec.md#typst-template-interface) lists the functions a template must provide.
+A template decides how the book looks. Turnto has two:
+
+| Template | Page | Look |
+| --- | --- | --- |
+| `classic` | A5 | 10 pt type, centred section numbers, page numbers at the foot. The default. |
+| `pocket` | 4.25 x 6.87 in | 9 pt type, and at the top outer corner of each page the range of sections on it, such as **12–15**, so the reader finds a number by flipping through the book, as in the paperback gamebooks of the 1980s. |
+
+Choose one in `turnto.toml`:
+
+```toml
+[build]
+template = "pocket"
+```
+
+or for one build: `turnto build pdf book.turn --template pocket`.
+
+To change fonts, sizes or decorations, copy a template folder (`templates/classic` in the Turnto package) next to your book, edit `lib.typ`, and give its path: `template = "./my-template"`. The `template.json` in the folder sets the default page size, the margin, and how long a section can be before it may break across pages. The [specification](spec.md#typst-template-interface) lists the functions a template must provide.
+
+### Sections across pages
+
+A section number never stays alone at the foot of a page: it moves to the next page with its text. Short sections and sections marked `@keep-together` never split across two pages. Longer ones can, and a reader who turns to a section and finds it continues overleaf loses the flow.
+
+So `turnto build pdf` runs a **layout loop**. It compiles the book, measures where every section falls, and renumbers the free sections so that fewer of them run across two pages, and fewer choices show their target on the same spread, where the reader could read ahead. It never moves the start, the victory, `@fixed` or locked numbers, and it never puts a choice and its target at adjacent numbers. Then it compiles again and keeps the new numbers only if the book is really better. A typical report:
+
+```
+Layout: split sections 23 -> 0, targets visible on the same spread 7 -> 0 (4 compilations)
+```
+
+Sections longer than a page always split; the report says how many (`I202  7 sections are split across two pages ... (7 of them longer than a page)`). Shorten them, or accept it.
+
+The loop writes its numbers to `build/book.layout.json`. The web version, demos and `turnto lock` use them, so every output has the same numbers: **build the PDF first**, then the rest. If the book has changed since the last PDF, the other builds say so. To keep the shuffled numbers, use `--no-layout` or set `layout = false` in `[build]`. With `shuffle: none`, the loop does not run: the order is yours.
 
 ## 15. Numbers, editions and the lock file
 
 Turnto numbers the sections every time you build: the start is 1, the only victory is the last, `@fixed` sections keep their number, and the rest are shuffled so that no choice leads to the next or previous number. The same book with the same `build.seed` always gets the same numbers, and the PDF and the web version always share them.
 
-While you write, let Turnto renumber freely. When the book is ready to print, lock the numbers:
+While you write, let Turnto renumber freely. When the book is ready to print, build the PDF one last time, so that the layout loop has its say, then lock the numbers:
 
 ```
+turnto build pdf book.turn
 turnto lock book.turn
 ```
 
@@ -436,7 +467,9 @@ entry = "book.turn"        # the file to use when no file is given
 [build]
 out = "build/"             # where outputs go
 seed = 42                  # the seed of the shuffle and of the simulations
-template = "classic"
+template = "classic"       # or "pocket", or the path to a template folder
+layout = true              # the layout loop of turnto build pdf
+layout_iterations = 4      # compilations the loop may try
 
 [validate]
 check_runs = 1500          # games played by turnto check
