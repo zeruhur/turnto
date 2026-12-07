@@ -2,6 +2,12 @@
 
 All notable changes to Turnto are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the tool follows [Semantic Versioning](https://semver.org/). See [Versioning](docs/manual.md#versioning) for how the tool version and the format version relate.
 
+## [0.2.1] - 2026-12-07
+
+### Changed
+
+- The npm package is **`@zeruhur/turnto`**: npm refused the name `turnto` as too similar to an existing package. Install with `npm install -g @zeruhur/turnto`; the command is still `turnto`. The release workflow reads the package name from `package.json`.
+
 ## [0.2.0] - 2026-12-07
 
 The map of the book, the layout loop and the pocket template, publication on npm, and Turnto in Italian. The format is still 0.1: every 0.1 book builds unchanged.
@@ -54,6 +60,7 @@ The MVP: one Turnto source gives a printable PDF and a playable HTML file, with 
 - **Commands**: `check`, `sim`, `play`, `parse`, `build html`, `build pdf`, `lock`, `lock rename`, `--version`.
 - **Test material**: *The Salt Road* (36 sections, 15 planted warnings), *The Long Road* (400 sections, generated), the gamebookformat examples rewritten in Turnto, one fixture per error code.
 
+[0.2.1]: https://github.com/zeruhur/turnto/releases/tag/v0.2.1
 [0.2.0]: https://github.com/zeruhur/turnto/releases/tag/v0.2.0
 [0.1.1]: https://github.com/zeruhur/turnto/releases/tag/v0.1.1
 [0.1.0]: https://github.com/zeruhur/turnto/releases/tag/v0.1.0

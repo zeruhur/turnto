@@ -1,6 +1,6 @@
 {
-  "name": "turnto",
-  "version": "0.2.0",
+  "name": "@zeruhur/turnto",
+  "version": "0.2.1",
   "description": "Markup language and compiler for gamebooks: print and playable HTML from one source",
   "license": "MIT",
   "author": "Roberto Bisceglie",

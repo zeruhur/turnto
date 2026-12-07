@@ -32,9 +32,11 @@ This manual is licensed under [CC BY-SA 4.0](LICENSE.md). The examples in it are
 You need [Node.js](https://nodejs.org) 20 or later. For the printed book you also need [Typst](https://typst.app) 0.13 or later.
 
 ```
-npm install -g turnto
+npm install -g @zeruhur/turnto
 turnto --version
 ```
+
+The package is `@zeruhur/turnto` (npm does not accept the plain name `turnto`); the command it installs is `turnto`.
 
 To update, run the same command again. To try the latest changes before a release, install from GitHub: `npm install -g github:zeruhur/turnto`.
 
@@ -522,4 +524,4 @@ Turnto has two version numbers.
 - **The tool** (`turnto --version`, `package.json`) follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version (0.2.0) can change behaviour; a patch version (0.1.1) only fixes bugs.
 - **The format** (`turnto: 0.1` in every book, and the version of the IR schema) has a major and a minor number. A compiler accepts books of its own format version and older ones, and refuses newer ones (E012). A new minor format version only adds; a new major one may change the meaning of existing books.
 
-Turnto 0.2 implements format 0.1. Every release is listed in the [CHANGELOG](../CHANGELOG.md). To make a release, raise the version in `package.json`, add its section to the CHANGELOG and merge the change into `main`: the release workflow sees a version with no tag, tests the code, creates the tag `vX.Y.Z`, publishes a GitHub release with the package, and publishes the same package [on npm](https://www.npmjs.com/package/turnto), with provenance. A tag `vX.Y.Z` pushed by hand also starts a release, if it matches `package.json`.
+Turnto 0.2 implements format 0.1. Every release is listed in the [CHANGELOG](../CHANGELOG.md). To make a release, raise the version in `package.json`, add its section to the CHANGELOG and merge the change into `main`: the release workflow sees a version with no tag, tests the code, creates the tag `vX.Y.Z`, publishes a GitHub release with the package, and publishes the same package [on npm](https://www.npmjs.com/package/@zeruhur/turnto), with provenance. A tag `vX.Y.Z` pushed by hand also starts a release, if it matches `package.json`.

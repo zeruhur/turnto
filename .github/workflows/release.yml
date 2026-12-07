@@ -36,8 +36,12 @@ jobs:
         id: decide
         run: |
           version="$(node -p "require('./package.json').version")"
+          name="$(node -p "require('./package.json').name")"
           tag="v${version}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+          # npm pack names a scoped package @scope/name as scope-name-X.Y.Z.tgz.
+          echo "tarball=$(echo "${name}" | sed 's/^@//; s#/#-#')-${version}.tgz" >> "$GITHUB_OUTPUT"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           has_tag=false
           git rev-parse -q --verify "refs/tags/${tag}" >/dev/null && has_tag=true
@@ -87,21 +91,22 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Turnto ${{ steps.decide.outputs.version }}
           body_path: notes.md
-          files: turnto-*.tgz
+          files: ${{ steps.decide.outputs.tarball }}
       - name: Publish on npm
         if: steps.decide.outputs.build == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           version="${{ steps.decide.outputs.version }}"
+          name="${{ steps.decide.outputs.name }}"
           if [ -z "${NODE_AUTH_TOKEN}" ]; then
-            echo "::notice::No NPM_TOKEN secret in the repository: turnto ${version} is not published on npm."
+            echo "::notice::No NPM_TOKEN secret in the repository: ${name} ${version} is not published on npm."
             exit 0
           fi
-          if npm view "turnto@${version}" version >/dev/null 2>&1; then
-            echo "turnto ${version} is already on npm."
+          if npm view "${name}@${version}" version >/dev/null 2>&1; then
+            echo "${name} ${version} is already on npm."
             exit 0
           fi
           # The same tarball as the GitHub release, with provenance.
-          npm publish "turnto-${version}.tgz" --provenance --access public
-          echo "::notice::Published turnto ${version} on npm: https://www.npmjs.com/package/turnto"
+          npm publish "${{ steps.decide.outputs.tarball }}" --provenance --access public
+          echo "::notice::Published ${name} ${version} on npm: https://www.npmjs.com/package/${name}"
