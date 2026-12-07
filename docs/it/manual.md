@@ -1,6 +1,6 @@
 # Manuale di Turnto
 
-Questo manuale spiega come scrivere, controllare, giocare e pubblicare un librogame con Turnto 0.1. La [specifica](../spec.md) (in inglese) è il riferimento completo: questo manuale è il percorso per attraversarla.
+Questo manuale spiega come scrivere, controllare, giocare e pubblicare un librogame con Turnto 0.2. La [specifica](../spec.md) (in inglese) è il riferimento completo: questo manuale è il percorso per attraversarla.
 
 Questo manuale è distribuito con licenza [CC BY-SA 4.0](../LICENSE.md). Gli esempi che contiene sono [CC0](../../examples/LICENSE.md): copiali liberamente nei tuoi libri. È la traduzione del [manuale inglese](../manual.md); se le due versioni non coincidono, vale quella inglese.
 
@@ -524,4 +524,4 @@ Turnto ha due numeri di versione.
 - **Lo strumento** (`turnto --version`, `package.json`) segue il [Versionamento Semantico](https://semver.org/lang/it/). Prima della 1.0, una versione minore (0.2.0) può cambiare il comportamento; una versione patch (0.1.1) corregge solo errori.
 - **Il formato** (`turnto: 0.1` in ogni libro, e la versione dello schema dell'IR) ha un numero maggiore e uno minore. Un compilatore accetta i libri della sua versione di formato e di quelle precedenti, e rifiuta quelli più recenti (E012). Una nuova versione minore del formato aggiunge soltanto; una nuova versione maggiore può cambiare il significato dei libri esistenti.
 
-Turnto 0.1 implementa il formato 0.1. Ogni release è elencata nel [CHANGELOG](../../CHANGELOG.md) (in inglese). Per fare una release, aumenta la versione in `package.json`, aggiungi la sua sezione al CHANGELOG e unisci la modifica in `main`: il workflow di release vede una versione senza tag, prova il codice, crea il tag `vX.Y.Z`, pubblica una release su GitHub con il pacchetto e pubblica lo stesso pacchetto [su npm](https://www.npmjs.com/package/turnto), con la provenienza. Anche un tag `vX.Y.Z` inviato a mano avvia una release, se corrisponde a `package.json`.
+Turnto 0.2 implementa il formato 0.1. Ogni release è elencata nel [CHANGELOG](../../CHANGELOG.md) (in inglese). Per fare una release, aumenta la versione in `package.json`, aggiungi la sua sezione al CHANGELOG e unisci la modifica in `main`: il workflow di release vede una versione senza tag, prova il codice, crea il tag `vX.Y.Z`, pubblica una release su GitHub con il pacchetto e pubblica lo stesso pacchetto [su npm](https://www.npmjs.com/package/turnto), con la provenienza. Anche un tag `vX.Y.Z` inviato a mano avvia una release, se corrisponde a `package.json`.

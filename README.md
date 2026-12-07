@@ -54,7 +54,7 @@ The website, **[zeruhur.github.io/turnto](https://zeruhur.github.io/turnto/)**, 
 
 ## Status
 
-Version **0.1.0**, the MVP, implementing format 0.1. Every acceptance criterion of the MVP is met: see [section 14 of the specification](docs/spec.md#14-mvp-acceptance-criteria). Plans after the MVP: a layout loop that renumbers sections to avoid page breaks, external plugins for other combat systems, more print templates, and an editor integration.
+Version **0.2.0**, implementing format 0.1. The MVP (0.1.0) met every acceptance criterion: see [section 14 of the specification](docs/spec.md#14-mvp-acceptance-criteria). 0.2.0 adds the map of the book, the layout loop, the `pocket` template and custom templates, publication on npm, and the manual and website in Italian: see the [CHANGELOG](CHANGELOG.md). Plans: external plugins for other combat systems, an editor integration, and more templates.
 
 ## Development
 

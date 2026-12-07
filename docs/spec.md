@@ -1,6 +1,6 @@
 # Turnto specification, v0.1
 
-Format version 0.1, implemented by Turnto 0.1.0 (the MVP). Author: Roberto Bisceglie. For a guide to writing books, see the [manual](manual.md).
+Format version 0.1, implemented by Turnto 0.2.0. The MVP was Turnto 0.1.0. Author: Roberto Bisceglie. For a guide to writing books, see the [manual](manual.md).
 
 This document is licensed under [CC BY-SA 4.0](LICENSE.md). Code examples in this document and in the `examples/` folder are dedicated to the public domain under [CC0 1.0](../examples/LICENSE.md).
 

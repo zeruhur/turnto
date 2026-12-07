@@ -2,7 +2,9 @@
 
 All notable changes to Turnto are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the tool follows [Semantic Versioning](https://semver.org/). See [Versioning](docs/manual.md#versioning) for how the tool version and the format version relate.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-07
+
+The map of the book, the layout loop and the pocket template, publication on npm, and Turnto in Italian. The format is still 0.1: every 0.1 book builds unchanged.
 
 ### Added
 
@@ -12,7 +14,6 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 - **Custom templates**: `build.template` can be the path of a folder with `lib.typ` and `template.json`. `--template` chooses the template for one build.
 - Page sizes `5x8in` and `pocket`.
 - **npm**: Turnto installs with `npm install -g turnto`. The release workflow publishes every release on npm, with provenance, when the repository has an `NPM_TOKEN` secret, and can be run by hand to publish a version that is not there yet.
-
 - **Italian**: the manual in Italian (`docs/it/manual.md`), the website in Italian under `it/` with a language switch on every page, and *Il ponte sul Varno* (`examples/varno-it.turn`), the Italian version of the Varno example.
 
 ### Changed
@@ -53,5 +54,6 @@ The MVP: one Turnto source gives a printable PDF and a playable HTML file, with 
 - **Commands**: `check`, `sim`, `play`, `parse`, `build html`, `build pdf`, `lock`, `lock rename`, `--version`.
 - **Test material**: *The Salt Road* (36 sections, 15 planted warnings), *The Long Road* (400 sections, generated), the gamebookformat examples rewritten in Turnto, one fixture per error code.
 
+[0.2.0]: https://github.com/zeruhur/turnto/releases/tag/v0.2.0
 [0.1.1]: https://github.com/zeruhur/turnto/releases/tag/v0.1.1
 [0.1.0]: https://github.com/zeruhur/turnto/releases/tag/v0.1.0

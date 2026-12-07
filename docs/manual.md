@@ -1,6 +1,6 @@
 # Turnto manual
 
-This manual explains how to write, check, play and publish a gamebook with Turnto 0.1. The [specification](spec.md) is the complete reference: this manual is the path through it.
+This manual explains how to write, check, play and publish a gamebook with Turnto 0.2. The [specification](spec.md) is the complete reference: this manual is the path through it.
 
 This manual is licensed under [CC BY-SA 4.0](LICENSE.md). The examples in it are [CC0](../examples/LICENSE.md): copy them freely into your books.
 
@@ -522,4 +522,4 @@ Turnto has two version numbers.
 - **The tool** (`turnto --version`, `package.json`) follows [Semantic Versioning](https://semver.org/). Before 1.0, a minor version (0.2.0) can change behaviour; a patch version (0.1.1) only fixes bugs.
 - **The format** (`turnto: 0.1` in every book, and the version of the IR schema) has a major and a minor number. A compiler accepts books of its own format version and older ones, and refuses newer ones (E012). A new minor format version only adds; a new major one may change the meaning of existing books.
 
-Turnto 0.1 implements format 0.1. Every release is listed in the [CHANGELOG](../CHANGELOG.md). To make a release, raise the version in `package.json`, add its section to the CHANGELOG and merge the change into `main`: the release workflow sees a version with no tag, tests the code, creates the tag `vX.Y.Z`, publishes a GitHub release with the package, and publishes the same package [on npm](https://www.npmjs.com/package/turnto), with provenance. A tag `vX.Y.Z` pushed by hand also starts a release, if it matches `package.json`.
+Turnto 0.2 implements format 0.1. Every release is listed in the [CHANGELOG](../CHANGELOG.md). To make a release, raise the version in `package.json`, add its section to the CHANGELOG and merge the change into `main`: the release workflow sees a version with no tag, tests the code, creates the tag `vX.Y.Z`, publishes a GitHub release with the package, and publishes the same package [on npm](https://www.npmjs.com/package/turnto), with provenance. A tag `vX.Y.Z` pushed by hand also starts a release, if it matches `package.json`.
