@@ -243,6 +243,14 @@ You rest a while.
 <tr><td>W116</td><td>A condition the printed book cannot state</td><td>Add a text to the conditional effect or the rule</td></tr></tbody></table></div>
 <p>Warnings marked <strong>(probable)</strong> come from simulated games, not from a proof: Turnto plays the book many times and reports what never happened, or what went wrong. They are very likely right, but check them. The others are certain.</p>
 <p><code>turnto check</code> plays 1,500 games. The statistics at the end show how often each kind of player wins, dies or gets stuck, how long a game lasts, which endings are most common, which sections are most and least visited, and the odds of each duel.</p>
+<h3 id="the-map-of-the-book">The map of the book<a class="anchor" href="#the-map-of-the-book" aria-label="Link to this heading">#</a></h3>
+<pre class="code"><code>turnto map book.turn</code></pre>
+<p>writes <code>build/book.map.html</code>, a map of the whole book. Open it in a browser. Each box is a section, with its number, id and title; each arrow is a way out of it. Dashed arrows have a condition, thick ones are dice and fights, dotted ones are returns from generic sections and <code>[[references]]</code> in the text. The start has a green border, endings are filled, unreachable sections have an ochre border, and a small badge counts the warnings of a section.</p>
+<p>Drag to move, use the wheel or two fingers to zoom, type a number or an id in the search box to go to a section. Click a section to see its text, where it leads, what leads to it, its problems and its line in the source. The <strong>Visits</strong> button colours each section by how often the simulated games entered it: a pale section that should matter is a section that readers rarely see.</p>
+<p>To put the graph in a document, write it as text:</p>
+<pre class="code"><code>turnto map book.turn --format mermaid &gt; map.mmd
+turnto map book.turn --format dot | dot -Tsvg &gt; map.svg</code></pre>
+<p>Mermaid renders on GitHub and in many editors; DOT needs <a href="https://graphviz.org">Graphviz</a>.</p>
 <h2 id="12-playing-and-simulating">12. Playing and simulating<a class="anchor" href="#12-playing-and-simulating" aria-label="Link to this heading">#</a></h2>
 <pre class="code"><code>turnto play book.turn --seed 5</code></pre>
 <p>plays the book in the terminal: the text, the effects, the rolls and the duels round by round. Type <code>s</code> to see your sheet and <code>q</code> to quit. With the same <code>--seed</code>, the dice repeat, so you can replay a game.</p>

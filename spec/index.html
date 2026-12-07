@@ -399,7 +399,7 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
 <tr><td>Numbering</td><td>Local search with constraints and a fixed seed</td><td>Fixed sections, minimum distance between references, repeatable results</td></tr>
 <tr><td>Print</td><td>Typst, with a <code>turnto</code> template package</td><td>Fast compilation. <code>typst query</code> reads the page of each section.</td></tr>
 <tr><td>Digital</td><td>A single HTML file with the runtime included</td><td>Works offline and can be distributed like a PDF</td></tr>
-<tr><td>Graph</td><td>DOT and Mermaid</td><td>Visual review of the structure</td></tr>
+<tr><td>Map</td><td>An HTML page laid out with dagre, and DOT and Mermaid</td><td>Visual review of the structure</td></tr>
 <tr><td>Editor (after the MVP)</td><td>Language server, then an Obsidian plugin</td><td>Id completion and errors while writing</td></tr></tbody></table></div>
 <h3 id="the-layout-loop-after-the-mvp">The layout loop (after the MVP)<a class="anchor" href="#the-layout-loop-after-the-mvp" aria-label="Link to this heading">#</a></h3>
 <ol>
@@ -421,12 +421,23 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
 turnto build pdf book.turn
 turnto build pdf --demo book.turn
 turnto build html book.turn
-turnto graph book.turn
+turnto map book.turn [--format html|dot|mermaid]
 turnto sim book.turn --runs 10000
 turnto lock
 turnto lock rename old_id new_id
 turnto import old.gamebook        # after the MVP</code></pre>
 <p>If a <code>turnto.toml</code> file is in the current folder, the source file argument is optional: its <code>book.entry</code> is used. An argument on the command line always wins.</p>
+<h3 id="the-map">The map<a class="anchor" href="#the-map" aria-label="Link to this heading">#</a></h3>
+<p><code>turnto map</code> draws the graph of the book. Each section except <code>@front</code> is a node, labelled with its number, its id and its title. A generic section is one node with all its numbers. The edges are:</p>
+<div class="table"><table><thead><tr><th>Edge</th><th>From</th><th>Drawn as</th></tr></thead><tbody><tr><td>choice</td><td><code>-&gt;</code> without a condition</td><td>solid line</td></tr>
+<tr><td>conditional</td><td><code>? cond -&gt;</code>, labelled with the condition as source text</td><td>dashed line</td></tr>
+<tr><td>else</td><td><code>else -&gt;</code></td><td>dashed line, labelled <code>else</code></td></tr>
+<tr><td>roll</td><td>a roll branch, labelled <code>pass</code>, <code>fail</code> or the range</td><td>thick line</td></tr>
+<tr><td>win, flee</td><td>the exits of a duel</td><td>thick line</td></tr>
+<tr><td>return</td><td><code>-&gt; return</code> in a generic section, one edge to each caller</td><td>dotted line</td></tr>
+<tr><td>reference</td><td>a <code>[[id]]</code> in the prose</td><td>dotted line</td></tr></tbody></table></div>
+<p>Node colours show the start, the three kinds of ending, generic and decoy sections, and unreachable sections (W101). Each node carries the number of warnings about it. Global rules are not edges: the target of a rule lists the rule, and the layout puts it at the bottom.</p>
+<p>The default output is <code>build/book.map.html</code>: one file with no external resources, laid out at build time from top to bottom with the start at the top. The page pans and zooms, finds a section by number, id or title, and shows for the selected section its text, exits, entries, problems and source line. It runs <code>validate.check_runs</code> simulated games (or <code>--runs N</code>) and can colour each section by how often the games entered it. <code>--format dot</code> and <code>--format mermaid</code> write the graph to the standard output instead, with no simulation.</p>
 <h2 id="12-contracts-between-components">12. Contracts between components<a class="anchor" href="#12-contracts-between-components" aria-label="Link to this heading">#</a></h2>
 <p>Four contracts let the components be developed and tested separately: the configuration, the IR, the template interface and the report.</p>
 <h3 id="configuration-turntotoml">Configuration: <code>turnto.toml</code><a class="anchor" href="#configuration-turntotoml" aria-label="Link to this heading">#</a></h3>

@@ -27,7 +27,8 @@
   <nav class="toc" aria-label="On this page">
     <details open>
       <summary>Contents</summary>
-      <ol><li><a href="#011---2026-12-06">0.1.1 - 2026-12-06</a></li>
+      <ol><li><a href="#unreleased">[Unreleased]</a></li>
+<li><a href="#011---2026-12-06">0.1.1 - 2026-12-06</a></li>
 <li><a href="#010---2026-12-05">0.1.0 - 2026-12-05</a></li></ol>
     </details>
     <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/CHANGELOG.md">Source on GitHub</a></p>
@@ -36,6 +37,11 @@
     
     <h1 id="changelog">Changelog</h1>
 <p>All notable changes to Turnto are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the tool follows <a href="https://semver.org/">Semantic Versioning</a>. See <a href="../manual/#versioning">Versioning</a> for how the tool version and the format version relate.</p>
+<h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this heading">#</a></h2>
+<h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li><strong><code>turnto map</code></strong>: the map of a book in one HTML file, with pan and zoom, search, the details of each section, its problems, and the visits of the simulated games. <code>--format dot</code> and <code>--format mermaid</code> write the graph as text.</li>
+</ul>
 <h2 id="011---2026-12-06"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.1.1">0.1.1</a> - 2026-12-06<a class="anchor" href="#011---2026-12-06" aria-label="Link to this heading">#</a></h2>
 <h3 id="changed">Changed<a class="anchor" href="#changed" aria-label="Link to this heading">#</a></h3>
 <ul>
@@ -47,7 +53,7 @@
 </ul>
 <h2 id="010---2026-12-05"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.1.0">0.1.0</a> - 2026-12-05<a class="anchor" href="#010---2026-12-05" aria-label="Link to this heading">#</a></h2>
 <p>The MVP: one Turnto source gives a printable PDF and a playable HTML file, with validation and simulations. Format version 0.1.</p>
-<h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this heading">#</a></h3>
+<h3 id="added-1">Added<a class="anchor" href="#added-1" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li><strong>Markup</strong> (format 0.1): metadata, typed state (stats, counters, items, codewords, inventory limit, initial choice, global rules), sections with directives (<code>@start</code>, <code>@end</code>, <code>@fixed</code>, <code>@generic</code>, <code>@front</code>, <code>@decoy</code>, <code>@only</code>, <code>@tag</code>, <code>@keep-together</code>, <code>@plate</code>), choices, conditions, <code>else</code>, effects with optional condition text, <code>lost</code>, rolls with tests and dice tables, duels with flee, spot art, <code>[[id]]</code> references, <code>@include</code>.</li>
 <li><strong>Parser and IR</strong>, with a JSON Schema of the IR (<code>schema/ir-0.1.schema.json</code>).</li>

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="Turnto">
+<title>The Bridge over the Varno: map</title>
+<style>
+:root { --paper: #eef1ee; --card: #fbfcfa; --ink: #1d2b27; --muted: #56655f; --rule: #c4cec8; --spine: #23604a; --death: #8c2f2f; --other: #5b6b78; --ochre: #b07a1c; --heat-color: 35, 120, 90; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --paper: #131b18; --card: #1c2622; --ink: #e1e8e4; --muted: #9aaba4; --rule: #3a4a43; --spine: #6cbf98; --death: #d46a6a; --other: #93a4b3; --ochre: #e0a84a; --heat-color: 108, 191, 152; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding: .6rem 1rem; border-bottom: 1px solid var(--rule); background: var(--card); }
+h1 { font: 700 1.15rem/1.2 Georgia, "Iowan Old Style", serif; margin: 0; }
+.stats { color: var(--muted); font-size: .9rem; }
+.tools { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; align-items: center; }
+input[type=search] { font: inherit; padding: .3rem .55rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); color: var(--ink); width: 12rem; }
+button { font: inherit; font-size: .9rem; padding: .3rem .65rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--spine); }
+button[aria-pressed=true] { background: var(--spine); color: var(--card); border-color: var(--spine); }
+:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+.stage { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; min-height: 0; }
+#map { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; }
+#map.dragging { cursor: grabbing; }
+.edge path { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+.edge.conditional path, .edge.else path { stroke-dasharray: 5 4; }
+.edge.roll path, .edge.win path, .edge.flee path { stroke-width: 2.2; }
+.edge.return path, .edge.reference path { stroke-dasharray: 1.5 4; stroke-linecap: round; opacity: .7; }
+.elabel rect { fill: var(--paper); stroke: var(--rule); }
+.elabel text { font-size: 10px; fill: var(--muted); text-anchor: middle; }
+.node { cursor: pointer; }
+.node .box { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
+.node .num { font: 800 15px Georgia, serif; fill: var(--ink); }
+.node .id { font: 600 12px ui-monospace, Menlo, Consolas, monospace; fill: var(--ink); }
+.node .title { font-size: 11.5px; fill: var(--muted); }
+.node.start .box { stroke: var(--spine); stroke-width: 3; }
+.node.victory .box { fill: var(--spine); stroke: var(--spine); }
+.node.death .box { fill: var(--death); stroke: var(--death); }
+.node.other .box { fill: var(--other); stroke: var(--other); }
+.node.victory text, .node.death text, .node.other text { fill: var(--card); }
+.node.generic .box { stroke-dasharray: 5 3; }
+.node.decoy .box { stroke: var(--muted); stroke-dasharray: 2 3; }
+.node.web-only .box { stroke-dasharray: 8 3 2 3; }
+.node.unreachable .box { stroke: var(--ochre); stroke-width: 3; }
+.badge circle { fill: var(--ochre); }
+.badge text { fill: #fff !important; font: 700 10px system-ui, sans-serif; text-anchor: middle; }
+.heat .node:not(.victory):not(.death):not(.other) .box { fill: rgba(var(--heat-color), calc(var(--heat) * .75)); }
+.focus .node, .focus .edge { opacity: .18; }
+.focus .node.lit, .focus .edge.lit { opacity: 1; }
+.node.selected .box { stroke: var(--ochre); stroke-width: 3.5; }
+.edge.lit path { stroke: var(--ink); stroke-width: 2.2; }
+aside { width: min(24rem, 100vw); border-left: 1px solid var(--rule); background: var(--card); overflow: auto; padding: 1rem 1.15rem 2rem; }
+aside[hidden] { display: none; }
+aside h2 { font: 800 2.2rem/1 Georgia, serif; margin: 0 0 .2rem; }
+aside .sid { font-family: ui-monospace, Menlo, monospace; font-size: .9rem; }
+aside h3 { font-size: .95rem; margin: 1.1rem 0 .35rem; }
+aside p { margin: 0 0 .5rem; }
+aside ul { margin: 0; padding-left: 1.1rem; }
+aside li { margin-bottom: .3rem; }
+aside .excerpt { font-family: Georgia, "Iowan Old Style", serif; font-size: 1rem; }
+aside .muted { color: var(--muted); font-size: .9rem; }
+aside a { color: var(--spine); cursor: pointer; }
+.diag { color: var(--ochre); }
+.close { float: right; }
+.legend { position: absolute; left: .75rem; bottom: .75rem; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: .45rem .65rem; font-size: .78rem; line-height: 1.3; display: grid; grid-template-columns: auto auto; gap: .2rem .6rem; align-items: center; max-width: calc(100% - 1.5rem); }
+.legend svg { width: 34px; height: 14px; }
+.legend[hidden] { display: none; }
+@media (max-width: 700px) { .stage { grid-template-columns: 1fr; } aside { position: absolute; inset: auto 0 0 0; width: 100%; max-height: 55%; border-left: 0; border-top: 1px solid var(--rule); } input[type=search] { width: 9rem; } .legend { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Bridge over the Varno</h1>
+  <span class="stats">10 sections, 12 links, 3 endings, 1 with warnings, 1,500 games simulated</span>
+  <div class="tools">
+    <input type="search" id="find" placeholder="Number, id or title" aria-label="Find a section">
+    <button type="button" id="heat" aria-pressed="false" title="Colour sections by how often the simulated games entered them">Visits</button>
+    <button type="button" id="legend-toggle" aria-pressed="true">Legend</button>
+    <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="fit">Fit</button>
+  </div>
+</header>
+<div class="stage">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 804 672" data-width="804" data-height="672" role="group" aria-label="Map of the sections">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<g id="viewport">
+<g class="edges"><g class="edge choice" data-from="road" data-to="take_rope"><path d="M442.5,76L447,80.7C451.5,85.3 460.5,94.7 465,104C469.5,113.3 469.5,122.7 469.5,132" marker-end="url(#arrow)"/></g>
+<g class="edge choice" data-from="road" data-to="broken_bridge"><path d="M392.5,76L388,80.7C383.5,85.3 374.5,94.7 370,108.3C365.5,122 365.5,140 365.5,158C365.5,176 365.5,194 370,207.7C374.5,221.3 383.5,230.7 392.5,240" marker-end="url(#arrow)"/></g>
+<g class="edge choice" data-from="take_rope" data-to="broken_bridge"><path d="M469.5,184L469.5,188.7C469.5,193.3 469.5,202.7 465,212C460.5,221.3 451.5,230.7 442.5,240" marker-end="url(#arrow)"/></g>
+<g class="edge conditional" data-from="broken_bridge" data-to="climb"><path d="M501.5,284.7L533.9,291.9C566.3,299.1 631.2,313.6 663.6,326.8C696,340 696,352 696,364" marker-end="url(#arrow)"/><g class="elabel" transform="translate(696,328)"><rect x="-19" y="-8" width="38" height="16" rx="3"/><text dy="4">rope</text></g></g>
+<g class="edge conditional" data-from="broken_bridge" data-to="cave"><path d="M452.1,292L460.1,298C468.1,304 484,316 492,328C500,340 500,352 500,364" marker-end="url(#arrow)"/><g class="elabel" transform="translate(500,328)"><rect x="-29.5" y="-8" width="59" height="16" rx="3"/><text dy="4">lantern</text></g></g>
+<g class="edge conditional" data-from="broken_bridge" data-to="ferry"><path d="M369.9,292L358.9,298C347.9,304 326,316 315,328C304,340 304,352 304,364" marker-end="url(#arrow)"/><g class="elabel" transform="translate(304,328)"><rect x="-36.5" y="-8" width="73" height="16" rx="3"/><text dy="4">gold &gt;= 5</text></g></g>
+<g class="edge choice" data-from="broken_bridge" data-to="ford"><path d="M333.5,282.8L295.9,290.4C258.3,297.9 183.2,312.9 145.6,326.5C108,340 108,352 108,364" marker-end="url(#arrow)"/></g>
+<g class="edge choice" data-from="climb" data-to="far_bank"><path d="M696,416L696,422C696,428 696,440 644.7,454.1C593.3,468.2 490.7,484.5 388,500.7" marker-end="url(#arrow)"/></g>
+<g class="edge roll" data-from="ford" data-to="far_bank"><path d="M153.1,416L163.5,422C173.9,428 194.7,440 213.7,452C232.6,464 249.8,476 266.9,488" marker-end="url(#arrow)"/><g class="elabel" transform="translate(215.5,452)"><rect x="-19" y="-8" width="38" height="16" rx="3"/><text dy="4">pass</text></g></g>
+<g class="edge roll" data-from="ford" data-to="current"><path d="M114.5,416L116,422C117.5,428 120.5,440 120.5,452C120.5,464 117.5,476 114.5,488" marker-end="url(#arrow)"/><g class="elabel" transform="translate(123.5,452)"><rect x="-19" y="-8" width="38" height="16" rx="3"/><text dy="4">fail</text></g></g>
+<g class="edge choice" data-from="current" data-to="ford"><path d="M101.5,488L100,482C98.5,476 95.5,464 95.5,452C95.5,440 98.5,428 101.5,416" marker-end="url(#arrow)"/></g>
+<g class="edge choice" data-from="ferry" data-to="far_bank"><path d="M304,416L304,422C304,428 304,440 304,452C304,464 304,476 304,488" marker-end="url(#arrow)"/></g></g>
+<g class="nodes"><g class="node start" data-id="road" transform="translate(333.5,24)" tabindex="0" role="button" aria-label="Section 1, road, The road, start" style="--heat:1.000">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">1</text>
+<text class="id" x="46" y="21">road</text>
+<text class="title" x="10" y="40">The road</text>
+
+</g>
+<g class="node section" data-id="take_rope" transform="translate(385.5,132)" tabindex="0" role="button" aria-label="Section 9, take_rope, section" style="--heat:0.964">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">9</text>
+<text class="id" x="46" y="21">take_rope</text>
+<text class="title" x="10" y="40"></text>
+
+</g>
+<g class="node section warned" data-id="broken_bridge" transform="translate(333.5,240)" tabindex="0" role="button" aria-label="Section 4, broken_bridge, The broken bridge, section, 1 warnings" style="--heat:1.000">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">4</text>
+<text class="id" x="46" y="21">broken_bridge</text>
+<text class="title" x="10" y="40">The broken bridge</text>
+<g class="badge" transform="translate(164,4)"><circle r="9"/><text dy="3.5">1</text></g>
+</g>
+<g class="node section" data-id="climb" transform="translate(612,364)" tabindex="0" role="button" aria-label="Section 7, climb, section" style="--heat:0.859">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">7</text>
+<text class="id" x="46" y="21">climb</text>
+<text class="title" x="10" y="40"></text>
+
+</g>
+<g class="node other" data-id="cave" transform="translate(416,364)" tabindex="0" role="button" aria-label="Section 2, cave, other ending" style="--heat:0.000">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">2</text>
+<text class="id" x="46" y="21">cave</text>
+<text class="title" x="10" y="40"></text>
+
+</g>
+<g class="node section" data-id="ford" transform="translate(24,364)" tabindex="0" role="button" aria-label="Section 6, ford, section" style="--heat:0.925">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">6</text>
+<text class="id" x="46" y="21">ford</text>
+<text class="title" x="10" y="40"></text>
+
+</g>
+<g class="node section" data-id="current" transform="translate(24,488)" tabindex="0" role="button" aria-label="Section 3, current, section" style="--heat:0.703">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">3</text>
+<text class="id" x="46" y="21">current</text>
+<text class="title" x="10" y="40"></text>
+
+</g>
+<g class="node section" data-id="ferry" transform="translate(220,364)" tabindex="0" role="button" aria-label="Section 8, ferry, section" style="--heat:0.765">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">8</text>
+<text class="id" x="46" y="21">ferry</text>
+<text class="title" x="10" y="40"></text>
+
+</g>
+<g class="node victory" data-id="far_bank" transform="translate(220,488)" tabindex="0" role="button" aria-label="Section 10, far_bank, The far bank, victory" style="--heat:1.000">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">10</text>
+<text class="id" x="46" y="21">far_bank</text>
+<text class="title" x="10" y="40">The far bank</text>
+
+</g>
+<g class="node death" data-id="drowned" transform="translate(220,596)" tabindex="0" role="button" aria-label="Section 5, drowned, death" style="--heat:0.190">
+<rect class="box" width="168" height="52" rx="6"/>
+<text class="num" x="10" y="21">5</text>
+<text class="id" x="46" y="21">drowned</text>
+<text class="title" x="10" y="40"></text>
+
+</g></g>
+</g>
+</svg>
+  <aside id="panel" hidden aria-live="polite"></aside>
+  <div class="legend" id="legend">
+<svg viewBox="0 0 34 14" aria-hidden="true"><rect class="lg start" x="1" y="1" width="32" height="12" rx="3"/></svg><span>Start</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><rect class="lg victory" x="1" y="1" width="32" height="12" rx="3"/></svg><span>Victory</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><rect class="lg death" x="1" y="1" width="32" height="12" rx="3"/></svg><span>Death</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><rect class="lg other" x="1" y="1" width="32" height="12" rx="3"/></svg><span>Other ending</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><rect class="lg generic" x="1" y="1" width="32" height="12" rx="3"/></svg><span>Generic section</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><rect class="lg unreachable" x="1" y="1" width="32" height="12" rx="3"/></svg><span>Unreachable</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><g class="edge choice"><path d="M2,7H32"/></g></svg><span>Choice</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><g class="edge conditional"><path d="M2,7H32"/></g></svg><span>Choice with a condition</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><g class="edge roll"><path d="M2,7H32"/></g></svg><span>Dice or fight</span>
+<svg viewBox="0 0 34 14" aria-hidden="true"><g class="edge return"><path d="M2,7H32"/></g></svg><span>Return, or a [[reference]] in the text</span>
+</div>
+<style>
+.lg { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
+.lg.start { stroke: var(--spine); stroke-width: 2.5; } .lg.victory { fill: var(--spine); stroke: var(--spine); } .lg.death { fill: var(--death); stroke: var(--death); } .lg.other { fill: var(--other); stroke: var(--other); } .lg.generic { stroke-dasharray: 4 2; } .lg.unreachable { stroke: var(--ochre); stroke-width: 2.5; }
+</style>
+</div>
+<script type="application/json" id="map-data">{"nodes":[{"id":"road","title":"The road","kind":"start","numbers":[1],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"The road runs down to the Varno. An abandoned rope lies by the wayside.","line":18,"file":"varno.turn","visits":1500,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"take_rope","title":null,"kind":"section","numbers":[9],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"The rope is old, but it holds.","line":25,"file":"varno.turn","visits":1156,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"broken_bridge","title":"The broken bridge","kind":"section","numbers":[4],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"The bridge has collapsed. The river roars below you. A ferryman waits on the far bank.","line":31,"file":"varno.turn","visits":1500,"diagnostics":[{"code":"W103","message":"the condition of this choice was never true in 1500 visits","probable":true}],"unreachable":false,"rules":[]},{"id":"climb","title":null,"kind":"section","numbers":[7],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"You tie the rope to a pier and climb down the rocks.","line":40,"file":"varno.turn","visits":533,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"cave","title":null,"kind":"other","numbers":[2],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"A cave opens beneath the bridge.","line":45,"file":"varno.turn","visits":0,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"ford","title":null,"kind":"section","numbers":[6],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"","line":49,"file":"varno.turn","visits":865,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"current","title":null,"kind":"section","numbers":[3],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"The current throws you against the rocks.","line":55,"file":"varno.turn","visits":170,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"ferry","title":null,"kind":"section","numbers":[8],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"The ferryman takes the coins without a word.","line":61,"file":"varno.turn","visits":269,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"far_bank","title":"The far bank","kind":"victory","numbers":[10],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"You are across.","line":67,"file":"varno.turn","visits":1497,"diagnostics":[],"unreachable":false,"rules":[]},{"id":"drowned","title":null,"kind":"death","numbers":[5],"webOnly":false,"pdfOnly":false,"tags":[],"excerpt":"The Varno closes over you.","line":71,"file":"varno.turn","visits":3,"diagnostics":[],"unreachable":false,"rules":["STAMINA \u003c= 0"]}],"edges":[{"from":"road","to":"take_rope","kind":"choice","label":null,"text":"If you want to take the rope"},{"from":"road","to":"broken_bridge","kind":"choice","label":null,"text":"If you want to go on"},{"from":"take_rope","to":"broken_bridge","kind":"choice","label":null,"text":null},{"from":"broken_bridge","to":"climb","kind":"conditional","label":"rope","text":"If you have a rope"},{"from":"broken_bridge","to":"cave","kind":"conditional","label":"lantern","text":"If you have a lantern"},{"from":"broken_bridge","to":"ferry","kind":"conditional","label":"gold >= 5","text":"If you want to pay the ferryman"},{"from":"broken_bridge","to":"ford","kind":"choice","label":null,"text":"If you want to wade across the river"},{"from":"climb","to":"far_bank","kind":"choice","label":null,"text":null},{"from":"ford","to":"far_bank","kind":"roll","label":"pass","text":null},{"from":"ford","to":"current","kind":"roll","label":"fail","text":null},{"from":"current","to":"ford","kind":"choice","label":null,"text":"If you want to try again"},{"from":"ferry","to":"far_bank","kind":"choice","label":null,"text":null}],"games":1500}</script>
+<script>"use strict";(()=>{var g=JSON.parse(document.getElementById("map-data").textContent),S=new Map(g.nodes.map(e=>[e.id,e])),l=document.getElementById("map"),$=document.getElementById("panel"),h={w:Number(l.dataset.width),h:Number(l.dataset.height)},s={x:0,y:0,w:h.w,h:h.h},r=e=>e.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"),z=e=>e.numbers.length?e.numbers.join(", "):"not printed";function x(){l.setAttribute("viewBox",`${s.x} ${s.y} ${s.w} ${s.h}`)}function N(){let e=l.getBoundingClientRect(),n=e.width/Math.max(1,e.height),t=h.w,i=h.h;t/i>n?i=t/n:t=i*n;let d=.45;if(e.width/t<d){t=e.width/d,i=e.height/d;let c=document.querySelector(".node.start"),u=c?A(c):{x:h.w/2,y:i/2};s={x:u.x-t/2,y:Math.max(-20,u.y-i*.15),w:t,h:i}}else s={x:(h.w-t)/2,y:(h.h-i)/2,w:t,h:i};x()}function E(e,n=s.x+s.w/2,t=s.y+s.h/2){let i=Math.min(h.w*4+2e3,Math.max(120,s.w/e)),d=i/s.w;s={x:n-(n-s.x)*d,y:t-(t-s.y)*d,w:i,h:s.h*d},x()}function M(e,n){let t=l.getBoundingClientRect();return{x:s.x+(e-t.left)/t.width*s.w,y:s.y+(n-t.top)/t.height*s.h}}function A(e){let n=/translate\(([-\d.]+),([-\d.]+)\)/.exec(e.getAttribute("transform")??""),t=e.querySelector("rect");return{x:Number(n?.[1]??0)+Number(t.getAttribute("width"))/2,y:Number(n?.[2]??0)+Number(t.getAttribute("height"))/2}}function j(e){let n=L(e);if(!n)return;let t=A(n),i=l.getBoundingClientRect();if(i.width/s.w<.8){let d=i.width/.9/s.w;s.w*=d,s.h*=d}s.x=t.x-s.w/2,s.y=t.y-s.h/2,x()}var a=new Map,f=!1,w=0;l.addEventListener("pointerdown",e=>{if(a.set(e.pointerId,{x:e.clientX,y:e.clientY}),f=!1,a.size===2){let[n,t]=[...a.values()];w=Math.hypot(n.x-t.x,n.y-t.y)}});l.addEventListener("pointermove",e=>{let n=a.get(e.pointerId);if(!n)return;if(a.size===2){a.set(e.pointerId,{x:e.clientX,y:e.clientY});let[c,u]=[...a.values()],y=Math.hypot(c.x-u.x,c.y-u.y),b=M((c.x+u.x)/2,(c.y+u.y)/2);w>0&&E(y/w,b.x,b.y),w=y,f=!0;return}let t=e.clientX-n.x,i=e.clientY-n.y;if(!f&&Math.hypot(t,i)<4)return;f||l.setPointerCapture(e.pointerId),f=!0,l.classList.add("dragging");let d=l.getBoundingClientRect();s.x-=t/d.width*s.w,s.y-=i/d.height*s.h,a.set(e.pointerId,{x:e.clientX,y:e.clientY}),x()});var q=e=>{a.delete(e.pointerId),a.size<2&&(w=0),l.classList.remove("dragging")};l.addEventListener("pointerup",q);l.addEventListener("pointercancel",q);l.addEventListener("wheel",e=>{e.preventDefault();let n=M(e.clientX,e.clientY);E(Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0015)),n.x,n.y)},{passive:!1});document.getElementById("zoom-in").addEventListener("click",()=>E(1.3));document.getElementById("zoom-out").addEventListener("click",()=>E(1/1.3));document.getElementById("fit").addEventListener("click",N);var v=0;new ResizeObserver(()=>{let e=l.getBoundingClientRect();if(!e.width||!e.height)return;if(!v){v=e.width;return}let n=v/s.w,t=s.x+s.w/2,i=s.y+s.h/2;s.w=e.width/n,s.h=e.height/n,s.x=t-s.w/2,s.y=i-s.h/2,v=e.width,x()}).observe(l);var L=e=>l.querySelector(`.node[data-id="${CSS.escape(e)}"]`),R=null;function O(e){let n=S.get(e);if(!n)return r(e);let t=n.numbers[0];return`<a data-go="${r(e)}">${t!==void 0?`${t} `:""}<span class="sid">${r(e)}</span></a>`}function I(e,n){let t=n==="out"?e.to:e.from,i=[];return e.kind==="conditional"?i.push(`if <code>${r(e.label??"")}</code>`):e.kind==="else"?i.push("otherwise"):e.kind==="roll"?i.push(`roll: ${r(e.label??"")}`):e.kind==="win"?i.push("win the fight"):e.kind==="flee"?i.push(r(e.label??"flee")):e.kind==="return"?i.push("return"):e.kind==="reference"&&i.push("reference in the text"),e.text&&i.push(`\u201C${r(e.text)}\u201D`),`<li>${O(t)}${i.length?` <span class="muted">${i.join(", ")}</span>`:""}</li>`}function m(e,n=!1){for(let o of l.querySelectorAll(".lit, .selected"))o.classList.remove("lit","selected");if(R=e,!e){l.classList.remove("focus"),$.hidden=!0;return}let t=S.get(e),i=L(e);l.classList.add("focus"),i.classList.add("lit","selected");let d=g.edges.filter(o=>o.from===e),c=g.edges.filter(o=>o.to===e);for(let o of l.querySelectorAll(".edge"))(o.dataset.from===e||o.dataset.to===e)&&(o.classList.add("lit"),L(o.dataset.from===e?o.dataset.to:o.dataset.from)?.classList.add("lit"));let y=[{start:"Start",victory:"Victory",death:"Death",other:"Other ending",generic:"Generic section",decoy:"Decoy"}[t.kind],t.webOnly?"web only":"",t.pdfOnly?"print only":"",...t.tags.map(o=>`#${o}`)].filter(o=>!!o),b=t.visits!==null&&g.games?`<p class="muted">Entered ${t.visits.toLocaleString("en")} times in ${g.games.toLocaleString("en")} simulated games.</p>`:"";$.innerHTML=`
+    <button type="button" class="close" aria-label="Close the details">Close</button>
+    <h2>${r(z(t))}</h2>
+    <p><span class="sid">${r(t.id)}</span>${t.title?`: ${r(t.title)}`:""}</p>
+    ${y.length?`<p class="muted">${y.map(r).join(", ")}</p>`:""}
+    ${t.excerpt?`<p class="excerpt">${r(t.excerpt)}</p>`:""}
+    ${b}
+    ${t.diagnostics.length?`<h3>Problems</h3><ul>${t.diagnostics.map(o=>`<li class="diag"><strong>${r(o.code)}</strong> ${r(o.message)}${o.probable?" (probable)":""}</li>`).join("")}</ul>`:""}
+    <h3>Exits</h3>${d.length?`<ul>${d.map(o=>I(o,"out")).join("")}</ul>`:`<p class="muted">${t.kind==="victory"||t.kind==="death"||t.kind==="other"?"An ending.":"None."}</p>`}
+    <h3>Reached from</h3>${c.length?`<ul>${c.map(o=>I(o,"in")).join("")}</ul>`:`<p class="muted">${t.kind==="start"?"The start of the book.":"Nothing."}</p>`}
+    ${t.rules.length?`<h3>Global rules</h3><ul>${t.rules.map(o=>`<li>${r(o)}</li>`).join("")}</ul>`:""}
+    <p class="muted">${r(t.file.split(/[\\/]/).pop()??t.file)}, line ${t.line}</p>`,$.hidden=!1,n&&j(e)}$.addEventListener("click",e=>{let n=e.target,t=n.closest("[data-go]");t&&(m(t.dataset.go,!0),L(t.dataset.go)?.focus({preventScroll:!0})),n.closest(".close")&&m(null)});l.addEventListener("click",e=>{if(f)return;let n=e.target.closest(".node");m(n?n.dataset.id:null)});l.addEventListener("keydown",e=>{let n=e.target.closest(".node");n&&(e.key==="Enter"||e.key===" ")&&(e.preventDefault(),m(n.dataset.id,!0))});var C=!1;l.addEventListener("pointerdown",()=>C=!0,!0);window.addEventListener("pointerup",()=>setTimeout(()=>C=!1,0),!0);l.addEventListener("focusin",e=>{let n=e.target.closest(".node");n&&!C&&j(n.dataset.id)});document.addEventListener("keydown",e=>{e.key==="Escape"&&m(null)});var p=document.getElementById("find");p.addEventListener("keydown",e=>{if(e.key!=="Enter")return;let n=p.value.trim().toLowerCase();if(!n)return;let t=Number(n),i=g.nodes.find(d=>Number.isInteger(t)&&d.numbers.includes(t))??g.nodes.find(d=>d.id.toLowerCase()===n)??g.nodes.find(d=>d.id.toLowerCase().includes(n)||(d.title??"").toLowerCase().includes(n));i?(m(i.id,!0),p.setCustomValidity("")):(p.setCustomValidity("No section matches"),p.reportValidity())});p.addEventListener("input",()=>p.setCustomValidity(""));var k=document.getElementById("heat");k?.addEventListener("click",()=>{let e=k.getAttribute("aria-pressed")!=="true";k.setAttribute("aria-pressed",String(e)),document.body.classList.toggle("heat",e)});var B=document.getElementById("legend-toggle");B.addEventListener("click",()=>{let e=document.getElementById("legend");e.hidden=!e.hidden,B.setAttribute("aria-pressed",String(!e.hidden))});N();})();
+</script>
+</body>
+</html>
