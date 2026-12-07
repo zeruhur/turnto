@@ -13,10 +13,16 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 - Page sizes `5x8in` and `pocket`.
 - **npm**: Turnto installs with `npm install -g turnto`. The release workflow publishes every release on npm, with provenance, when the repository has an `NPM_TOKEN` secret, and can be run by hand to publish a version that is not there yet.
 
+- **Italian**: the manual in Italian (`docs/it/manual.md`), the website in Italian under `it/` with a language switch on every page, and *Il ponte sul Varno* (`examples/varno-it.turn`), the Italian version of the Varno example.
+
 ### Changed
 
 - A section number is never left alone at the foot of a page. I202 now counts that case as a split section.
 - The template interface: `section` takes the unit key and places the start marker on the line of the number; `marker` records the vertical position; a template can declare its page and margin in `template.json`. The image checks use the margin of the template.
+
+### Fixed
+
+- Italian books printed "vai al 8" and "minore o uguale a il tuo punteggio". The Italian catalogue now elides before numbers read with a vowel ("vai all'8", "vai all'11", "vai all'80") and joins prepositions with articles ("al tuo punteggio").
 
 ## [0.1.1] - 2026-12-06
 

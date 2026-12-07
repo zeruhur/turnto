@@ -204,6 +204,31 @@ const IT: Catalog = {
 
 export const CATALOGS: Record<Lang, Catalog> = { en: EN, it: IT };
 
+/** True when the Italian name of a number starts with a vowel: uno, otto, undici, ottanta..., ottocento..., ottomila... */
+function vowelNumber(n: number): boolean {
+  if (n >= 2000) return vowelNumber(Math.floor(n / 1000));
+  if (n >= 1000) return false; // mille
+  return n === 1 || n === 8 || n === 11 || (n >= 80 && n <= 89) || (n >= 800 && n <= 899);
+}
+
+/**
+ * Italian elides "al", "dal", "del", "nel", "sul" before a number read with a vowel:
+ * "vai al 12" but "vai all'8", "vai all'11", "vai all'80". A section number in a
+ * sentence may be wrapped in the \u0001 \u0002 markers of the print backend.
+ */
+export function elideItalian(s: string): string {
+  // A placeholder that starts with an article meets the preposition before it: "uguale a il tuo punteggio" -> "uguale al tuo punteggio".
+  s = s.replace(/\b(a|da|di|in|su) (il|lo|la|i|gli|le) /g, (_, p: string, art: string) => {
+    const base = { a: "a", da: "da", di: "de", in: "ne", su: "su" }[p]!;
+    const joined: Record<string, string> = { il: "l", lo: "llo", la: "lla", i: "i", gli: "gli", le: "lle" };
+    return art === "il" ? `${base}l ` : art === "i" ? `${base}i ` : `${base}${joined[art]} `;
+  });
+  return s.replace(/\b([AaDdNnSs]?[aeu]?)(l) (\u0001?)(\d+)/g, (m, head: string, l: string, mark: string, digits: string) => {
+    if (!["a", "A", "da", "Da", "de", "De", "ne", "Ne", "su", "Su"].includes(head)) return m;
+    return vowelNumber(Number(digits)) ? `${head}${l}l'${mark}${digits}` : m;
+  });
+}
+
 export class Messages {
   readonly catalog: Catalog;
   readonly lang: Lang;
@@ -217,7 +242,8 @@ export class Messages {
 
   t(key: string, vars: Record<string, string | number> = {}): string {
     const template = this.catalog[key] ?? key;
-    return template.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+    const out = template.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+    return this.lang === "it" ? elideItalian(out) : out;
   }
 
   choice(text: string | null, n: number | string): string {

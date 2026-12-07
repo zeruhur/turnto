@@ -319,6 +319,8 @@ Every instruction becomes a printed sentence, taken from a message catalogue for
 
 Catalogue sentences avoid gender agreement. In Italian, for example, "al tuo punteggio di ABILITÀ" works for every stat, while "alla tua ABILITÀ" does not.
 
+**Italian contractions.** After filling the placeholders of an Italian sentence, the catalogue applies two rules of the language, to its own sentences and to the ones the author overrides. A preposition followed by an article becomes one word ("a il tuo punteggio" becomes "al tuo punteggio"; also `da`, `di`, `in`, `su` with `il`, `lo`, `la`, `i`, `gli`, `le`). And `al`, `dal`, `del`, `nel`, `sul` elide before a number whose Italian name starts with a vowel: 1, 8, 11, 80 to 89, 800 to 899, and the thousands of those ("vai al 12", but "vai all'8", "vai all'11", "vai all'80").
+
 | Key | English | Italian |
 | --- | --- | --- |
 | `choice` | {text}, turn to {n}. | {testo}, vai al {n}. |
