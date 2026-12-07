@@ -489,6 +489,10 @@ undo = "debug"                   # or "always"
 
 Set `lang: en` or `lang: it` in the metadata. Every sentence that Turnto writes (choices, effects, rolls, rules, the sheet, the player's buttons) comes from a catalogue in that language. Your prose stays as you wrote it.
 
+In Italian, Turnto elides the preposition before numbers read with a vowel ("vai al 12" but "vai all'8", "vai all'11", "vai all'80") and joins a preposition with an article ("a il" becomes "al"), in every sentence of the catalogue, including those you override.
+
+There is also an [Italian translation of this manual](it/manual.md).
+
 To change a sentence, override its key in the metadata:
 
 ```

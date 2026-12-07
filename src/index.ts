@@ -9,7 +9,7 @@ export { type DiceSource, seededDice, seededRandom, recordedDice, roll, distribu
 export { duelOdds, roundOdds, type DuelOdds, type DuelSetup } from "./engine/duel-math.js";
 export { play, streamIO, inlineText, type PlayIO } from "./play.js";
 export { numberSections, forOutput, numberOf, copyKey, exitTargets, type Numbering, type NumberingOptions } from "./numbering.js";
-export { Messages, CATALOGS, type Lang, type Catalog } from "./messages.js";
+export { Messages, CATALOGS, elideItalian, type Lang, type Catalog } from "./messages.js";
 export { buildHtml, playerScript, type HtmlConfig } from "./build/html.js";
 export { readLock, writeLock, renameInLock } from "./lock.js";
 export { buildTypst, compilePdf, templatePath, typographic, type PdfSource } from "./build/pdf.js";

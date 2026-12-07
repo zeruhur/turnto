@@ -17,3 +17,14 @@ describe("gamebookformat examples rewritten in Turnto", () => {
     });
   }
 });
+
+describe("The Bridge over the Varno, in English and in Italian", () => {
+  it("has the same three planted defects in both languages, and Italian sentences in Italian", () => {
+    const codes = (file: string) => checkBook(file, {}).diagnostics.items.map((d) => d.code).sort();
+    expect(codes("examples/varno-it.turn")).toEqual(codes("examples/varno.turn"));
+    expect(codes("examples/varno.turn")).toEqual(["W103", "W105", "W106"]);
+    const { book } = checkBook("examples/varno-it.turn", {}, 0);
+    const html = buildHtml(book, numberSections(book, { seed: 1 }));
+    expect(html).toContain('lang="it"');
+  });
+});

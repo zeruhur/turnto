@@ -14,7 +14,7 @@
       const again = document.createElement("button");
       again.type = "button";
       again.className = "restart";
-      again.textContent = "Start again";
+      again.textContent = pane.dataset.restart || "Start again";
       again.addEventListener("click", () => show(start, true));
       leaf.append(again);
     }

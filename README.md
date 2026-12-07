@@ -45,9 +45,9 @@ turnto lock book.turn         # freeze the section numbers before printing
 
 ## Documentation
 
-The website, **[zeruhur.github.io/turnto](https://zeruhur.github.io/turnto/)**, has the manual, the specification and the example books, which you can play in the browser or download as PDF.
+The website, **[zeruhur.github.io/turnto](https://zeruhur.github.io/turnto/)**, has the manual, the specification and the example books, which you can play in the browser, download as PDF or explore on their map. It is also [in Italian](https://zeruhur.github.io/turnto/it/).
 
-- **[Manual](docs/manual.md)**: how to write, check, play and publish a book.
+- **[Manual](docs/manual.md)**: how to write, check, play and publish a book. Also [in Italian](docs/it/manual.md).
 - **[Specification](docs/spec.md)**: the complete reference of the format, the validation codes and the outputs.
 - **[Example book](examples/varno.turn)**, and the [gamebookformat examples](examples/gamebookformat) rewritten in Turnto.
 - **[CHANGELOG](CHANGELOG.md)**.
