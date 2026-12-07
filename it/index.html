@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnto: scrivi librogame, stampali e giocali</title>
+<meta name="description" content="Turnto è un linguaggio di markup per librogame, con il suo compilatore: da un solo sorgente, un PDF da stampare e una versione web che chiunque può giocare.">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="alternate" hreflang="it" href="../it/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body class="home">
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="masthead">
+  <a class="wordmark" href="../it/">Turnto</a>
+  <nav aria-label="Main">
+    <a href="../it/manuale/">Manuale</a>
+    <a href="../spec/" hreflang="en">Specifica (EN)</a>
+    <a href="../it/esempi/">Esempi</a>
+    <a href="../changelog/" hreflang="en">Novità (EN)</a>
+    <a href="https://github.com/zeruhur/turnto">GitHub</a>
+    <a class="lang" href="../" hreflang="en" lang="en">English</a>
+  </nav>
+</header>
+<main id="main">
+
+<section class="hero">
+  <h1>Scrivi il librogame una volta.<br>Stampalo, e giocalo.</h1>
+  <p class="lede">Turnto è un linguaggio di markup per librogame, con il suo compilatore. Scrivi sezioni con un nome, lo stato del gioco e il testo. Turnto controlla il libro, numera e mescola le sezioni, impagina il volume stampato e costruisce una versione web che chiunque può giocare offline.</p>
+  <div class="actions">
+    <a class="button" href="../it/manuale/">Leggi il manuale</a>
+    <a class="button secondary" href="../varno-it/">Gioca Il ponte sul Varno</a>
+  </div>
+</section>
+
+<section class="desk" aria-labelledby="desk-title">
+  <h2 id="desk-title" class="visually-hidden">Un sorgente, un libro stampato</h2>
+  <figure class="pane source-pane">
+    <figcaption>varno-it.turn</figcaption>
+    <pre class="code turn" tabindex="0"><code><span class="t-punct">---</span>
+turnto: 0.1
+title: Il ponte sul Varno
+lang: it
+shuffle: jukebox
+<span class="t-punct">---</span>
+
+<span class="t-comment">% La versione italiana di varno.turn, con gli stessi tre difetti voluti.</span>
+
+<span class="t-fence">:::</span> <span class="t-fence">state</span>
+stat      ABILITA     &quot;ABILITÀ&quot;      1d6+6
+stat      RESISTENZA  &quot;RESISTENZA&quot;   2d6+12
+counter   oro         &quot;moneta d'oro&quot; &quot;monete d'oro&quot;  0..50  start 5
+item      corda       &quot;la corda&quot;
+item      lanterna    &quot;la lanterna&quot;
+codeword  BAGNATO
+rule      RESISTENZA &lt;= 0 -&gt; annegato
+<span class="t-fence">:::</span>
+
+<span class="src-section" data-id="strada"><span class="t-hash">#</span> <span class="t-section">strada</span><span class="t-punct"> | </span><span class="t-title">La strada</span>
+<span class="t-directive">@start</span>
+La strada scende verso il Varno. Sul ciglio c'è una corda abbandonata.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">prendi_corda</span> <span class="t-str">&quot;Se vuoi prendere la corda&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">ponte_crollato</span> <span class="t-str">&quot;Se vuoi proseguire&quot;</span>
+
+</span><span class="src-section" data-id="prendi_corda"><span class="t-hash">#</span> <span class="t-section">prendi_corda</span>
+<span class="t-effect">+</span> corda
+La corda è vecchia, ma tiene.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">ponte_crollato</span>
+
+</span><span class="src-section" data-id="ponte_crollato"><span class="t-hash">#</span> <span class="t-section">ponte_crollato</span><span class="t-punct"> | </span><span class="t-title">Il ponte crollato</span>
+Il ponte è crollato. Sotto di te il fiume ruggisce.
+Sull'altra riva aspetta un traghettatore.
+
+<span class="t-cond">?</span> corda <span class="t-arrow">-&gt;</span> <span class="t-target">discesa</span> <span class="t-str">&quot;Se hai una corda&quot;</span>
+<span class="t-cond">?</span> lanterna <span class="t-arrow">-&gt;</span> <span class="t-target">grotta</span> <span class="t-str">&quot;Se hai una lanterna&quot;</span>
+<span class="t-cond">?</span> oro <span class="t-op">&gt;=</span> 5 <span class="t-arrow">-&gt;</span> <span class="t-target">traghetto</span> <span class="t-str">&quot;Se vuoi pagare il traghettatore&quot;</span>
+<span class="t-arrow">-&gt;</span> <span class="t-target">guado</span> <span class="t-str">&quot;Se vuoi attraversare il fiume a guado&quot;</span>
+
+</span><span class="src-section" data-id="discesa"><span class="t-hash">#</span> <span class="t-section">discesa</span>
+Leghi la corda a un pilone e scendi lungo le rocce.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">altra_riva</span>
+
+</span><span class="src-section" data-id="grotta"><span class="t-hash">#</span> <span class="t-section">grotta</span>
+<span class="t-directive">@end</span> other
+Sotto il ponte si apre una grotta.
+
+</span><span class="src-section" data-id="guado"><span class="t-hash">#</span> <span class="t-section">guado</span>
+<span class="t-effect">+</span> BAGNATO
+<span class="t-keyword">!</span> roll <span class="t-dice">2d6</span> <span class="t-op">&lt;=</span> ABILITA
+  <span class="t-keyword">pass</span> <span class="t-arrow">-&gt;</span> <span class="t-target">altra_riva</span>
+  <span class="t-keyword">fail</span> <span class="t-arrow">-&gt;</span> <span class="t-target">corrente</span>
+
+</span><span class="src-section" data-id="corrente"><span class="t-hash">#</span> <span class="t-section">corrente</span>
+<span class="t-effect">-</span> RESISTENZA 4
+La corrente ti scaglia contro le rocce.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">guado</span> <span class="t-str">&quot;Se vuoi riprovare&quot;</span>
+
+</span><span class="src-section" data-id="traghetto"><span class="t-hash">#</span> <span class="t-section">traghetto</span>
+<span class="t-effect">-</span> oro 5
+Il traghettatore prende le monete senza una parola.
+
+<span class="t-arrow">-&gt;</span> <span class="t-target">altra_riva</span>
+
+</span><span class="src-section" data-id="altra_riva"><span class="t-hash">#</span> <span class="t-section">altra_riva</span><span class="t-punct"> | </span><span class="t-title">L'altra riva</span>
+<span class="t-directive">@end</span> victory
+Sei dall'altra parte.
+
+</span><span class="src-section" data-id="annegato"><span class="t-hash">#</span> <span class="t-section">annegato</span>
+<span class="t-directive">@end</span> death
+Il Varno si chiude sopra di te.
+
+</span></code></pre>
+  </figure>
+  <figure class="pane page-pane" data-start="1" data-restart="Ricomincia">
+    <figcaption>Il libro stampato</figcaption>
+    <div class="paper" aria-live="polite" lang="it">
+<section class="leaf" data-n="1" data-id="strada">
+  <h3 class="number">1</h3>
+  <p>La strada scende verso il Varno. Sul ciglio c'è una corda abbandonata.</p>
+  <p class="choice">Se vuoi prendere la corda, vai al <button type="button" class="turn" data-to="9">9</button>.</p>
+  <p class="choice">Se vuoi proseguire, vai al <button type="button" class="turn" data-to="4">4</button>.</p>
+</section>
+<section class="leaf" data-n="2" data-id="grotta" hidden>
+  <h3 class="number">2</h3>
+  <p>Sotto il ponte si apre una grotta.</p>
+  <p class="ending">Fine.</p>
+</section>
+<section class="leaf" data-n="3" data-id="corrente" hidden>
+  <h3 class="number">3</h3>
+  <p class="effect">Perdi 4 punti di RESISTENZA.</p>
+  <p>La corrente ti scaglia contro le rocce.</p>
+  <p class="choice">Se vuoi riprovare, vai al <button type="button" class="turn" data-to="6">6</button>.</p>
+</section>
+<section class="leaf" data-n="4" data-id="ponte_crollato" hidden>
+  <h3 class="number">4</h3>
+  <p>Il ponte è crollato. Sotto di te il fiume ruggisce. Sull'altra riva aspetta un traghettatore.</p>
+  <p class="choice">Se hai una corda, vai al <button type="button" class="turn" data-to="7">7</button>.</p>
+  <p class="choice">Se hai una lanterna, vai al <button type="button" class="turn" data-to="2">2</button>.</p>
+  <p class="choice">Se vuoi pagare il traghettatore, vai all'<button type="button" class="turn" data-to="8">8</button>.</p>
+  <p class="choice">Se vuoi attraversare il fiume a guado, vai al <button type="button" class="turn" data-to="6">6</button>.</p>
+</section>
+<section class="leaf" data-n="5" data-id="annegato" hidden>
+  <h3 class="number">5</h3>
+  <p>Il Varno si chiude sopra di te.</p>
+  <p class="ending">Fine.</p>
+</section>
+<section class="leaf" data-n="6" data-id="guado" hidden>
+  <h3 class="number">6</h3>
+  <p class="effect">Annota la parola chiave BAGNATO.</p>
+  <p class="choice">Tira due dadi. Se il risultato è minore o uguale al tuo punteggio di ABILITÀ, vai al <button type="button" class="turn" data-to="10">10</button>. Altrimenti vai al <button type="button" class="turn" data-to="3">3</button>.</p>
+</section>
+<section class="leaf" data-n="7" data-id="discesa" hidden>
+  <h3 class="number">7</h3>
+  <p>Leghi la corda a un pilone e scendi lungo le rocce.</p>
+  <p class="choice">Vai al <button type="button" class="turn" data-to="10">10</button>.</p>
+</section>
+<section class="leaf" data-n="8" data-id="traghetto" hidden>
+  <h3 class="number">8</h3>
+  <p class="effect">Perdi 5 monete d'oro.</p>
+  <p>Il traghettatore prende le monete senza una parola.</p>
+  <p class="choice">Vai al <button type="button" class="turn" data-to="10">10</button>.</p>
+</section>
+<section class="leaf" data-n="9" data-id="prendi_corda" hidden>
+  <h3 class="number">9</h3>
+  <p class="effect">Prendi la corda.</p>
+  <p>La corda è vecchia, ma tiene.</p>
+  <p class="choice">Vai al <button type="button" class="turn" data-to="4">4</button>.</p>
+</section>
+<section class="leaf" data-n="10" data-id="altra_riva" hidden>
+  <h3 class="number">10</h3>
+  <p>Sei dall'altra parte.</p>
+  <p class="ending">Fine.</p>
+</section>
+    </div>
+    <p class="hint">Premi il numero di una sezione per andarci. Il sorgente a sinistra ti segue.</p>
+  </figure>
+</section>
+
+<section class="jobs">
+  <h2>Cosa fa il compilatore</h2>
+  <dl>
+    <div>
+      <dt>Controlla</dt>
+      <dd>Sezioni irraggiungibili, scelte che non si aprono mai, oggetti che nessuno dà, parole chiave che nessuno legge, vicoli ciechi, immagini troppo piccole per la stampa. Ogni problema ha un codice, una riga e una spiegazione.</dd>
+    </div>
+    <div>
+      <dt>Disegna</dt>
+      <dd>La mappa di tutto il libro: ogni sezione e ogni uscita, i problemi trovati dal controllo, e quanto spesso le partite simulate sono passate di lì. Guarda la <a href="../varno-it/map.html">mappa del Ponte sul Varno</a>.</dd>
+    </div>
+    <div>
+      <dt>Simula</dt>
+      <dd>Migliaia di partite con tre tipi di giocatore: uno che sceglie a caso, uno prudente, uno che corre ogni rischio. Ottieni le probabilità di vittoria, la durata di una partita e le probabilità esatte di ogni combattimento.</dd>
+    </div>
+    <div>
+      <dt>Numera</dt>
+      <dd>La partenza è 1 e la vittoria è l'ultimo numero. Le altre sezioni vengono mescolate, perché la successiva non sia mai la prossima sulla pagina, poi rinumerate perché non si dividano su due pagine. Un file di blocco mantiene i numeri uguali da un'edizione all'altra.</dd>
+    </div>
+    <div>
+      <dt>Impagina</dt>
+      <dd>Un PDF con <a href="https://typst.app">Typst</a>, pronto per la stampa, in A5 o come tascabile: le regole scritte dalle tue dichiarazioni, la scheda del personaggio, la griglia delle parole chiave, i combattimenti con le caselle da spuntare, le tavole a piena pagina.</dd>
+    </div>
+    <div>
+      <dt>Costruisce</dt>
+      <dd>Un solo file HTML che si gioca in qualsiasi browser, offline. Tira i dadi, tiene la scheda, salva la partita e può annullare una scelta.</dd>
+    </div>
+  </dl>
+  <div class="terminal-pair">
+    <figure class="terminal">
+      <figcaption>turnto check varno-it.turn</figcaption>
+      <pre lang="en"><code>W106  varno-it.turn:15:1  item 'lanterna' is checked, but nothing in the book gives it
+W105  varno-it.turn:16:1  codeword 'BAGNATO' can be obtained, but no condition ever checks it
+W103  varno-it.turn:38:1 [ponte_crollato]  the condition of this choice was never true in 1500 visits (probable)
+10 sections, 0 errors, 3 warnings</code></pre>
+    </figure>
+    <figure class="terminal">
+      <figcaption>turnto sim varno-it.turn --runs 3000</figcaption>
+      <pre lang="en"><code>SIM   1000 games, random policy: victory 100.0%, death 0.0%, other 0.0%, stuck 0.0%, average length 4.7
+SIM   1000 games, cautious policy: victory 99.9%, death 0.1%, other 0.0%, stuck 0.0%, average length 5.0
+SIM   1000 games, greedy policy: victory 99.9%, death 0.1%, other 0.0%, stuck 0.0%, average length 5.4
+ENDS  altra_riva 2998, annegato 2</code></pre>
+    </figure>
+  </div>
+  <p class="note">È l'output vero del libro qui sopra: nessuna sezione dà la lanterna, quindi la grotta non si apre mai. I messaggi della riga di comando sono in inglese.</p>
+</section>
+
+<section class="books">
+  <h2>Libri da giocare</h2>
+  <p>Ognuno è stato costruito dallo stesso compilatore a partire da un solo file sorgente. I libri di prova sono in inglese; Il ponte sul Varno esiste anche in italiano.</p>
+  <ul class="shelf">
+  <li>
+    <h3><a href="../salt-road/">The Salt Road</a></h3>
+    <p class="facts">37 sezioni numerate, 15 avvisi</p>
+    <p>Il libro di prova dell'MVP, in inglese. Una carovana del sale, una strega, un ponte, i lupi e un duello con un capo dei briganti. Usa quasi tutti i costrutti del formato, e contiene quindici problemi messi apposta, perché il controllo abbia qualcosa da trovare.</p>
+    <p class="links"><a href="../salt-road/">Gioca nel browser</a> <a href="../salt-road/salt-road.pdf">Libro stampato (PDF)</a> <a href="../salt-road/map.html">Mappa</a> <a href="../salt-road/salt-road.turn" download>Sorgente</a></p>
+  </li>
+  <li>
+    <h3><a href="../varno/">The Bridge over the Varno</a></h3>
+    <p class="facts">10 sezioni numerate, 3 avvisi</p>
+    <p>Dieci sezioni e un fiume da attraversare, in inglese. L'esempio della specifica: si legge in pochi minuti, e ha tre difetti voluti.</p>
+    <p class="links"><a href="../varno/">Gioca nel browser</a> <a href="../varno/varno.pdf">Libro stampato (PDF)</a> <a href="../varno/map.html">Mappa</a> <a href="../varno/varno.turn" download>Sorgente</a></p>
+  </li>
+  <li>
+    <h3><a href="../varno-it/">Il ponte sul Varno</a></h3>
+    <p class="facts">10 sezioni numerate, 3 avvisi</p>
+    <p>Le stesse dieci sezioni in italiano: ogni frase che Turnto scrive, da &quot;vai all'8&quot; alla scheda del personaggio, viene dal catalogo italiano.</p>
+    <p class="links"><a href="../varno-it/">Gioca nel browser</a> <a href="../varno-it/varno-it.pdf">Libro stampato (PDF)</a> <a href="../varno-it/map.html">Mappa</a> <a href="../varno-it/varno-it.turn" download>Sorgente</a></p>
+  </li>
+  <li>
+    <h3><a href="../long-road/">The Long Road</a></h3>
+    <p class="facts">400 sezioni numerate, nessun avviso</p>
+    <p>Quattrocento sezioni create da un generatore, in inglese, per provare il compilatore alle dimensioni di un vero librogame. Nessun avviso, e la vittoria è al 400.</p>
+    <p class="links"><a href="../long-road/">Gioca nel browser</a> <a href="../long-road/long-road.pdf">Libro stampato (PDF)</a> <a href="../long-road/map.html">Mappa</a> <a href="../long-road/large.turn" download>Sorgente</a></p>
+  </li>
+</ul>
+  <p><a href="../it/esempi/">Tutti gli esempi</a></p>
+</section>
+
+<section class="start">
+  <h2>Per cominciare</h2>
+  <ol class="steps">
+    <li>
+      <p>Installa <a href="https://nodejs.org">Node.js</a> 20 o successivo e, per il PDF, <a href="https://typst.app">Typst</a> 0.13 o successivo. Poi installa Turnto:</p>
+      <pre class="code"><code>npm install -g turnto
+turnto --version</code></pre>
+    </li>
+    <li>
+      <p>Scrivi un libro in un file <code>.turn</code>. Il <a href="manuale/#2-il-primo-libro">primo capitolo del manuale</a> ne ha uno di tre sezioni da copiare.</p>
+    </li>
+    <li>
+      <p>Controllalo, giocalo nel terminale, poi costruiscilo, prima il PDF:</p>
+      <pre class="code"><code>turnto check libro.turn
+turnto play libro.turn
+turnto build pdf libro.turn
+turnto build html libro.turn</code></pre>
+    </li>
+  </ol>
+</section>
+<script src="../assets/desk.js" defer></script>
+
+</main>
+<footer class="colophon">
+  <p>Turnto 0.2.0, formato 0.1. Creato da Roberto Bisceglie per <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Software con licenza <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT</a>. Documentazione con licenza <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Libri d'esempio in <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Diverse idee vengono da <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> di Pelle Nilsson.</p>
+</footer>
+</body>
+</html>

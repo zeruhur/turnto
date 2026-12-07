@@ -1,0 +1,75 @@
+---
+turnto: 0.1
+title: Il ponte sul Varno
+lang: it
+shuffle: jukebox
+---
+
+% La versione italiana di varno.turn, con gli stessi tre difetti voluti.
+
+::: state
+stat      ABILITA     "ABILITÀ"      1d6+6
+stat      RESISTENZA  "RESISTENZA"   2d6+12
+counter   oro         "moneta d'oro" "monete d'oro"  0..50  start 5
+item      corda       "la corda"
+item      lanterna    "la lanterna"
+codeword  BAGNATO
+rule      RESISTENZA <= 0 -> annegato
+:::
+
+# strada | La strada
+@start
+La strada scende verso il Varno. Sul ciglio c'è una corda abbandonata.
+
+-> prendi_corda "Se vuoi prendere la corda"
+-> ponte_crollato "Se vuoi proseguire"
+
+# prendi_corda
++ corda
+La corda è vecchia, ma tiene.
+
+-> ponte_crollato
+
+# ponte_crollato | Il ponte crollato
+Il ponte è crollato. Sotto di te il fiume ruggisce.
+Sull'altra riva aspetta un traghettatore.
+
+? corda -> discesa "Se hai una corda"
+? lanterna -> grotta "Se hai una lanterna"
+? oro >= 5 -> traghetto "Se vuoi pagare il traghettatore"
+-> guado "Se vuoi attraversare il fiume a guado"
+
+# discesa
+Leghi la corda a un pilone e scendi lungo le rocce.
+
+-> altra_riva
+
+# grotta
+@end other
+Sotto il ponte si apre una grotta.
+
+# guado
++ BAGNATO
+! roll 2d6 <= ABILITA
+  pass -> altra_riva
+  fail -> corrente
+
+# corrente
+- RESISTENZA 4
+La corrente ti scaglia contro le rocce.
+
+-> guado "Se vuoi riprovare"
+
+# traghetto
+- oro 5
+Il traghettatore prende le monete senza una parola.
+
+-> altra_riva
+
+# altra_riva | L'altra riva
+@end victory
+Sei dall'altra parte.
+
+# annegato
+@end death
+Il Varno si chiude sopra di te.

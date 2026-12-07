@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog | Turnto</title>
 <meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
+<link rel="alternate" hreflang="en" href="../changelog/">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
@@ -20,6 +21,7 @@
     <a href="../examples/">Examples</a>
     <a href="../changelog/" aria-current="page">Changelog</a>
     <a href="https://github.com/zeruhur/turnto">GitHub</a>
+    <a class="lang" href="../it/" hreflang="it" lang="it">Italiano</a>
   </nav>
 </header>
 <main id="main">
@@ -27,17 +29,17 @@
   <nav class="toc" aria-label="On this page">
     <details open>
       <summary>Contents</summary>
-      <ol><li><a href="#unreleased">[Unreleased]</a></li>
+      <ol><li><a href="#020---2026-12-07">0.2.0 - 2026-12-07</a></li>
 <li><a href="#011---2026-12-06">0.1.1 - 2026-12-06</a></li>
 <li><a href="#010---2026-12-05">0.1.0 - 2026-12-05</a></li></ol>
     </details>
     <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/CHANGELOG.md">Source on GitHub</a></p>
   </nav>
   <article class="prose">
-    
     <h1 id="changelog">Changelog</h1>
 <p>All notable changes to Turnto are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the tool follows <a href="https://semver.org/">Semantic Versioning</a>. See <a href="../manual/#versioning">Versioning</a> for how the tool version and the format version relate.</p>
-<h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this heading">#</a></h2>
+<h2 id="020---2026-12-07"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.2.0">0.2.0</a> - 2026-12-07<a class="anchor" href="#020---2026-12-07" aria-label="Link to this heading">#</a></h2>
+<p>The map of the book, the layout loop and the pocket template, publication on npm, and Turnto in Italian. The format is still 0.1: every 0.1 book builds unchanged.</p>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li><strong><code>turnto map</code></strong>: the map of a book in one HTML file, with pan and zoom, search, the details of each section, its problems, and the visits of the simulated games. <code>--format dot</code> and <code>--format mermaid</code> write the graph as text.</li>
@@ -45,18 +47,24 @@
 <li><strong><code>pocket</code> template</strong>: a 4.25 x 6.87 in paperback with 9 pt type and the range of sections at the top of each page.</li>
 <li><strong>Custom templates</strong>: <code>build.template</code> can be the path of a folder with <code>lib.typ</code> and <code>template.json</code>. <code>--template</code> chooses the template for one build.</li>
 <li>Page sizes <code>5x8in</code> and <code>pocket</code>.</li>
+<li><strong>npm</strong>: Turnto installs with <code>npm install -g turnto</code>. The release workflow publishes every release on npm, with provenance, when the repository has an <code>NPM_TOKEN</code> secret, and can be run by hand to publish a version that is not there yet.</li>
+<li><strong>Italian</strong>: the manual in Italian (<code>docs/it/manual.md</code>), the website in Italian under <code>it/</code> with a language switch on every page, and <em>Il ponte sul Varno</em> (<code>examples/varno-it.turn</code>), the Italian version of the Varno example.</li>
 </ul>
 <h3 id="changed">Changed<a class="anchor" href="#changed" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li>A section number is never left alone at the foot of a page. I202 now counts that case as a split section.</li>
 <li>The template interface: <code>section</code> takes the unit key and places the start marker on the line of the number; <code>marker</code> records the vertical position; a template can declare its page and margin in <code>template.json</code>. The image checks use the margin of the template.</li>
 </ul>
+<h3 id="fixed">Fixed<a class="anchor" href="#fixed" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li>Italian books printed &quot;vai al 8&quot; and &quot;minore o uguale a il tuo punteggio&quot;. The Italian catalogue now elides before numbers read with a vowel (&quot;vai all&#39;8&quot;, &quot;vai all&#39;11&quot;, &quot;vai all&#39;80&quot;) and joins prepositions with articles (&quot;al tuo punteggio&quot;).</li>
+</ul>
 <h2 id="011---2026-12-06"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.1.1">0.1.1</a> - 2026-12-06<a class="anchor" href="#011---2026-12-06" aria-label="Link to this heading">#</a></h2>
 <h3 id="changed-1">Changed<a class="anchor" href="#changed-1" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li>A release now starts when a version bump reaches <code>main</code>: the release workflow creates the tag and publishes the release. A tag pushed by hand still works.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="anchor" href="#fixed" aria-label="Link to this heading">#</a></h3>
+<h3 id="fixed-1">Fixed<a class="anchor" href="#fixed-1" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li>The npm package now contains the <code>templates</code> folder. Without it, <code>turnto build pdf</code> failed after <code>npm install -g</code>.</li>
 </ul>
@@ -82,7 +90,7 @@
 </div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
 </main>
 <footer class="colophon">
-  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Turnto 0.2.0, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
   <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
 </footer>
 </body>

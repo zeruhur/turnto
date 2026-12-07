@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turnto specification, v0.1 | Turnto</title>
 <meta name="description" content="Turnto is a markup language and a compiler for gamebooks: one source gives a printable PDF and a web version anyone can play.">
+<link rel="alternate" hreflang="en" href="../spec/">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
@@ -20,6 +21,7 @@
     <a href="../examples/">Examples</a>
     <a href="../changelog/">Changelog</a>
     <a href="https://github.com/zeruhur/turnto">GitHub</a>
+    <a class="lang" href="../it/" hreflang="it" lang="it">Italiano</a>
   </nav>
 </header>
 <main id="main">
@@ -48,9 +50,8 @@
     <p class="source"><a href="https://github.com/zeruhur/turnto/blob/main/docs/spec.md">Source on GitHub</a></p>
   </nav>
   <article class="prose">
-    
     <h1 id="turnto-specification-v01">Turnto specification, v0.1</h1>
-<p>Format version 0.1, implemented by Turnto 0.1.0 (the MVP). Author: Roberto Bisceglie. For a guide to writing books, see the <a href="../manual/">manual</a>.</p>
+<p>Format version 0.1, implemented by Turnto 0.2.0. The MVP was Turnto 0.1.0. Author: Roberto Bisceglie. For a guide to writing books, see the <a href="../manual/">manual</a>.</p>
 <p>This document is licensed under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Code examples in this document and in the <code>examples/</code> folder are dedicated to the public domain under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0 1.0</a>.</p>
 <h2 id="1-purpose-and-principles">1. Purpose and principles<a class="anchor" href="#1-purpose-and-principles" aria-label="Link to this heading">#</a></h2>
 <p>Turnto is a markup language that describes a gamebook once. A compiler turns it into a printed book, with numbered and shuffled sections, and into a version that can be played in a browser. Before it generates anything, a validator checks the section graph and the game state.</p>
@@ -244,6 +245,7 @@ Roll one die and add 6: this is your SKILL...</code></pre>
 <li><code>codeword</code>: the id itself.</li>
 </ul>
 <p>Catalogue sentences avoid gender agreement. In Italian, for example, &quot;al tuo punteggio di ABILITÀ&quot; works for every stat, while &quot;alla tua ABILITÀ&quot; does not.</p>
+<p><strong>Italian contractions.</strong> After filling the placeholders of an Italian sentence, the catalogue applies two rules of the language, to its own sentences and to the ones the author overrides. A preposition followed by an article becomes one word (&quot;a il tuo punteggio&quot; becomes &quot;al tuo punteggio&quot;; also <code>da</code>, <code>di</code>, <code>in</code>, <code>su</code> with <code>il</code>, <code>lo</code>, <code>la</code>, <code>i</code>, <code>gli</code>, <code>le</code>). And <code>al</code>, <code>dal</code>, <code>del</code>, <code>nel</code>, <code>sul</code> elide before a number whose Italian name starts with a vowel: 1, 8, 11, 80 to 89, 800 to 899, and the thousands of those (&quot;vai al 12&quot;, but &quot;vai all&#39;8&quot;, &quot;vai all&#39;11&quot;, &quot;vai all&#39;80&quot;).</p>
 <div class="table"><table><thead><tr><th>Key</th><th>English</th><th>Italian</th></tr></thead><tbody><tr><td><code>choice</code></td><td>{text}, turn to {n}.</td><td>{testo}, vai al {n}.</td></tr>
 <tr><td><code>goto</code></td><td>Turn to {n}.</td><td>Vai al {n}.</td></tr>
 <tr><td><code>else</code></td><td>Otherwise, turn to {n}.</td><td>Altrimenti, vai al {n}.</td></tr>
@@ -737,7 +739,7 @@ NL          = line ending ;</code></pre>
 </div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
 </main>
 <footer class="colophon">
-  <p>Turnto 0.1.1, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Turnto 0.2.0, format 0.1. Made by Roberto Bisceglie for <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
   <p>Software under the <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT licence</a>. Documentation under <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Example books under <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Several ideas come from <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> by Pelle Nilsson.</p>
 </footer>
 </body>

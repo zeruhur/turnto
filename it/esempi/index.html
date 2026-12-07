@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esempi | Turnto</title>
+<meta name="description" content="Turnto è un linguaggio di markup per librogame, con il suo compilatore: da un solo sorgente, un PDF da stampare e una versione web che chiunque può giocare.">
+<link rel="alternate" hreflang="en" href="../../examples/">
+<link rel="alternate" hreflang="it" href="../../it/esempi/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/style.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="masthead">
+  <a class="wordmark" href="../../it/">Turnto</a>
+  <nav aria-label="Main">
+    <a href="../../it/manuale/">Manuale</a>
+    <a href="../../spec/" hreflang="en">Specifica (EN)</a>
+    <a href="../../it/esempi/" aria-current="page">Esempi</a>
+    <a href="../../changelog/" hreflang="en">Novità (EN)</a>
+    <a href="https://github.com/zeruhur/turnto">GitHub</a>
+    <a class="lang" href="../../examples/" hreflang="en" lang="en">English</a>
+  </nav>
+</header>
+<main id="main">
+<div class="narrow prose">
+  <h1>Esempi</h1>
+  <p>Ogni libro qui è stato costruito dal suo sorgente con Turnto 0.2.0. La versione web è un solo file HTML: salvalo e si gioca offline. Il PDF è il libro stampato, con le regole e la scheda del personaggio. La mappa mostra ogni sezione e ogni sua uscita.</p>
+  <ul class="shelf">
+  <li>
+    <h3><a href="../../salt-road/">The Salt Road</a></h3>
+    <p class="facts">37 sezioni numerate, 15 avvisi</p>
+    <p>Il libro di prova dell'MVP, in inglese. Una carovana del sale, una strega, un ponte, i lupi e un duello con un capo dei briganti. Usa quasi tutti i costrutti del formato, e contiene quindici problemi messi apposta, perché il controllo abbia qualcosa da trovare.</p>
+    <p class="links"><a href="../../salt-road/">Gioca nel browser</a> <a href="../../salt-road/salt-road.pdf">Libro stampato (PDF)</a> <a href="../../salt-road/map.html">Mappa</a> <a href="../../salt-road/salt-road.turn" download>Sorgente</a></p>
+  </li>
+  <li>
+    <h3><a href="../../varno/">The Bridge over the Varno</a></h3>
+    <p class="facts">10 sezioni numerate, 3 avvisi</p>
+    <p>Dieci sezioni e un fiume da attraversare, in inglese. L'esempio della specifica: si legge in pochi minuti, e ha tre difetti voluti.</p>
+    <p class="links"><a href="../../varno/">Gioca nel browser</a> <a href="../../varno/varno.pdf">Libro stampato (PDF)</a> <a href="../../varno/map.html">Mappa</a> <a href="../../varno/varno.turn" download>Sorgente</a></p>
+  </li>
+  <li>
+    <h3><a href="../../varno-it/">Il ponte sul Varno</a></h3>
+    <p class="facts">10 sezioni numerate, 3 avvisi</p>
+    <p>Le stesse dieci sezioni in italiano: ogni frase che Turnto scrive, da &quot;vai all'8&quot; alla scheda del personaggio, viene dal catalogo italiano.</p>
+    <p class="links"><a href="../../varno-it/">Gioca nel browser</a> <a href="../../varno-it/varno-it.pdf">Libro stampato (PDF)</a> <a href="../../varno-it/map.html">Mappa</a> <a href="../../varno-it/varno-it.turn" download>Sorgente</a></p>
+  </li>
+  <li>
+    <h3><a href="../../long-road/">The Long Road</a></h3>
+    <p class="facts">400 sezioni numerate, nessun avviso</p>
+    <p>Quattrocento sezioni create da un generatore, in inglese, per provare il compilatore alle dimensioni di un vero librogame. Nessun avviso, e la vittoria è al 400.</p>
+    <p class="links"><a href="../../long-road/">Gioca nel browser</a> <a href="../../long-road/long-road.pdf">Libro stampato (PDF)</a> <a href="../../long-road/map.html">Mappa</a> <a href="../../long-road/large.turn" download>Sorgente</a></p>
+  </li>
+</ul>
+  <h2 id="gamebookformat">Gli esempi di gamebookformat</h2>
+  <p>Turnto prende diverse idee da <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> di Pelle Nilsson. I suoi esempi, riscritti in Turnto e in inglese, fanno parte dei test. Sono brevi, e ognuno mostra una funzione.</p>
+  <ul class="plain">
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/bgg.turn"><code>bgg.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/codewords.turn"><code>codewords.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/counters.turn"><code>counters.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/format.turn"><code>format.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/items.turn"><code>items.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/references.turn"><code>references.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/trade.turn"><code>trade.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/unreachable.turn"><code>unreachable.turn</code></a></li>
+    <li><a href="https://github.com/zeruhur/turnto/blob/main/examples/gamebookformat/withdemo.turn"><code>withdemo.turn</code></a></li>
+  </ul>
+  <p>Tutti i libri d'esempio sono di pubblico dominio con <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>: copiali liberamente.</p>
+</div>
+</main>
+<footer class="colophon">
+  <p>Turnto 0.2.0, formato 0.1. Creato da Roberto Bisceglie per <a href="https://zotiquestgames.com">Zotiquest Games</a>.</p>
+  <p>Software con licenza <a href="https://github.com/zeruhur/turnto/blob/main/LICENSE">MIT</a>. Documentazione con licenza <a href="https://github.com/zeruhur/turnto/blob/main/docs/LICENSE.md">CC BY-SA 4.0</a>. Libri d'esempio in <a href="https://github.com/zeruhur/turnto/blob/main/examples/LICENSE.md">CC0</a>. Diverse idee vengono da <a href="https://github.com/lifelike/gamebookformat">gamebookformat</a> di Pelle Nilsson.</p>
+</footer>
+</body>
+</html>
