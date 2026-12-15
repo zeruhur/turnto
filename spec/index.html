@@ -328,6 +328,18 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
 <li>With <code>flee N</code>, after N rounds (counted from the start of the duel, across enemies) the reader can flee. The reader loses <code>flee_cost</code> health points and goes to the given section.</li>
 </ol>
 <p><strong>Print:</strong> a table of enemies with names, scores and boxes to track health, followed by the instructions from the catalogue. <strong>Player:</strong> a round-by-round screen, with automatic or manual dice. <strong>Validator:</strong> the probability of winning is computed exactly, with a Markov chain over pairs of (reader health, enemy health). The report gives the probability for each duel at the minimum, average and maximum starting stats. A book with duels must have a global death rule on the health stat (E011).</p>
+<h3 id="experimental-whole-book-backends-api-1">Experimental: whole-book backends (API 1)<a class="anchor" href="#experimental-whole-book-backends-api-1" aria-label="Link to this heading">#</a></h3>
+<p>Turnto has a preview of plugins that is different from the block contract above. A <strong>backend</strong> replaces the core for one book: it parses the source, checks it and builds the web version. It exists to try new game systems before the block contract is ready.</p>
+<pre class="code"><code>turnto check book.turn --plugin ./index.mjs
+turnto build html book.turn --plugin ./index.mjs</code></pre>
+<ul>
+<li><code>--plugin</code> names a module path or an installed package, resolved from the working directory as Node&#39;s <code>require.resolve</code> does. It works only with <code>turnto check</code> and <code>turnto build html</code>, takes no other option, and finds the book like the other commands (a file, a folder, or <code>book.entry</code> of <code>turnto.toml</code>).</li>
+<li><strong>Only pass trusted modules.</strong> The CLI runs them with all the rights of Node. A book never chooses the code: it only declares which plugin it needs, and the CLI refuses a module with another name.</li>
+<li>The book declares exactly one plugin in its metadata, <code>plugins: [name]</code>. The metadata is read with the rules of the parser (blank and comment lines may come first). Without exactly one name: E018, before any code is imported.</li>
+<li>The module&#39;s default export implements <code>Backend</code> (exported by <code>src/plugins/loader.ts</code>): <code>api: 1</code>; <code>name</code>, lowercase letters, digits and hyphens; <code>blocks</code>, a non-empty list of distinct block names prefixed with the name (<code>name-...</code>); <code>schema</code>, a non-empty JSON Schema object; <code>typst</code>, the source of its Typst functions; and the functions <code>parse(source, entry)</code>, <code>check(book)</code> and <code>html(book)</code>. A module without all of them: E017. A name different from the one the book declares: E018.</li>
+<li><code>check</code> returns a report with <code>blocked</code> (a number) and <code>warnings</code> (strings), and may add other fields. The CLI prints the report as JSON. A <code>blocked</code> other than 0 stops the build. <code>turnto build html</code> writes <code>html(book)</code> to <code>build.out</code> (default <code>build/</code>) as <code>NAME.html</code>.</li>
+<li><code>schema</code> and <code>typst</code> are declared for the block contract and are not used yet. The preview does not combine plugins, does not extend the core parser, and has no PDF, simulation, map or layout: the backend owns the whole book.</li>
+</ul>
 <h2 id="10-validation">10. Validation<a class="anchor" href="#10-validation" aria-label="Link to this heading">#</a></h2>
 <p>The validator works at three levels. An error stops generation. A warning appears in the report but does not stop generation. An info message concerns the layout and comes after numbering.</p>
 <div class="table"><table><thead><tr><th>Code</th><th>Level</th><th>What it detects</th></tr></thead><tbody><tr><td>E000</td><td>Error</td><td>Syntax error: a line or block that does not match the grammar</td></tr>
@@ -347,6 +359,8 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
 <tr><td>E014</td><td>Error</td><td>Numbering conflict: <code>@fixed</code> number out of range or used twice, or in conflict with the number lock file</td></tr>
 <tr><td>E015</td><td>Error</td><td>Metadata error (unknown key, missing required key, invalid value, unknown page size), or text before the first section</td></tr>
 <tr><td>E016</td><td>Error</td><td>No <code>@start</code> section, or more than one</td></tr>
+<tr><td>E017</td><td>Error</td><td>A <code>--plugin</code> module is not a complete backend of API 1</td></tr>
+<tr><td>E018</td><td>Error</td><td>Plugin declaration: the book does not declare exactly one plugin, or it names a plugin other than the module given with <code>--plugin</code></td></tr>
 <tr><td>W101</td><td>Warning</td><td>Section not reachable from the start (<code>@decoy</code> sections excluded)</td></tr>
 <tr><td>W102</td><td>Warning</td><td>Section with no exits and no <code>@end</code></td></tr>
 <tr><td>W103</td><td>Warning</td><td>Impossible condition: no path reaches this point with the required state</td></tr>
@@ -734,14 +748,6 @@ NL          = line ending ;</code></pre>
 <li>Sections and state elements have separate namespaces. All state elements share one namespace.</li>
 <li>Type checking (E010) runs after parsing: an <code>atom</code> without a comparison must be an <code>item</code> or a <code>codeword</code>; an <code>atom</code> with a comparison must be a <code>stat</code> or a <code>counter</code>.</li>
 </ul>
-<h3 id="experimental-backend-api-1">Experimental backend API 1<a class="anchor" href="#experimental-backend-api-1" aria-label="Link to this heading">#</a></h3>
-<p>Use &quot;turnto check book.turn --plugin ./index.mjs&quot; or &quot;turnto build html book.turn --plugin ./index.mjs&quot;.
-Only pass trusted modules. The CLI executes them with full Node privileges.
-Module paths and installed package names resolve from the working directory via Node require.resolve.
-Declare one matching name in the YAML plugins list. Export a default object implementing
-Backend from src/plugins/loader.ts. The backend owns parsing, validation and HTML generation.
-A nonzero blocked count prevents output. Schema and Typst declarations are metadata only.
-This preview does not compose plugins or extend the native parser, PDF pipeline or simulator.</p>
 
   </article>
 </div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>

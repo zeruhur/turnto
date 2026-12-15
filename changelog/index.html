@@ -29,7 +29,8 @@
   <nav class="toc" aria-label="On this page">
     <details open>
       <summary>Contents</summary>
-      <ol><li><a href="#021---2026-12-07">0.2.1 - 2026-12-07</a></li>
+      <ol><li><a href="#unreleased">[Unreleased]</a></li>
+<li><a href="#021---2026-12-07">0.2.1 - 2026-12-07</a></li>
 <li><a href="#020---2026-12-07">0.2.0 - 2026-12-07</a></li>
 <li><a href="#011---2026-12-06">0.1.1 - 2026-12-06</a></li>
 <li><a href="#010---2026-12-05">0.1.0 - 2026-12-05</a></li></ol>
@@ -39,6 +40,17 @@
   <article class="prose">
     <h1 id="changelog">Changelog</h1>
 <p>All notable changes to Turnto are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the tool follows <a href="https://semver.org/">Semantic Versioning</a>. See <a href="../manual/#versioning">Versioning</a> for how the tool version and the format version relate.</p>
+<h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this heading">#</a></h2>
+<h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li><strong>Experimental plugin backends</strong> (API 1): <code>turnto check --plugin MODULE</code> and <code>turnto build html --plugin MODULE</code> run a trusted module that parses, checks and builds a book instead of the core. The book declares the plugin in <code>plugins: [name]</code>; the module must export a complete backend with that name. See section 9 of the specification. The duel moved behind an internal module, with the same behaviour.</li>
+<li>Error codes E017 (the module is not a complete backend) and E018 (the book declares no plugin, several, or another one).</li>
+</ul>
+<h3 id="fixed">Fixed<a class="anchor" href="#fixed" aria-label="Link to this heading">#</a></h3>
+<ul>
+<li>A book with comment lines before its metadata could not load a plugin backend: the metadata is now read with the rules of the parser.</li>
+<li><code>--plugin</code> can stand anywhere on the command line, takes the book from <code>turnto.toml</code>, and writes to <code>build.out</code>.</li>
+</ul>
 <h2 id="021---2026-12-07"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.2.1">0.2.1</a> - 2026-12-07<a class="anchor" href="#021---2026-12-07" aria-label="Link to this heading">#</a></h2>
 <h3 id="changed">Changed<a class="anchor" href="#changed" aria-label="Link to this heading">#</a></h3>
 <ul>
@@ -46,7 +58,7 @@
 </ul>
 <h2 id="020---2026-12-07"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.2.0">0.2.0</a> - 2026-12-07<a class="anchor" href="#020---2026-12-07" aria-label="Link to this heading">#</a></h2>
 <p>The map of the book, the layout loop and the pocket template, publication on npm, and Turnto in Italian. The format is still 0.1: every 0.1 book builds unchanged.</p>
-<h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this heading">#</a></h3>
+<h3 id="added-1">Added<a class="anchor" href="#added-1" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li><strong><code>turnto map</code></strong>: the map of a book in one HTML file, with pan and zoom, search, the details of each section, its problems, and the visits of the simulated games. <code>--format dot</code> and <code>--format mermaid</code> write the graph as text.</li>
 <li><strong>Layout loop</strong> in <code>turnto build pdf</code>: it measures every section in the compiled book and renumbers the free sections so that fewer of them split across two pages (I202) and fewer choices show their target on the same spread (I203). It keeps the start, the victory, <code>@fixed</code> and locked numbers, and never adds references between adjacent numbers. Its numbers are shared with the web version, demos and <code>turnto lock</code> through <code>build/NAME.layout.json</code>. <code>--no-layout</code> and <code>build.layout = false</code> turn it off; <code>build.layout_iterations</code> sets its limit.</li>
@@ -61,7 +73,7 @@
 <li>A section number is never left alone at the foot of a page. I202 now counts that case as a split section.</li>
 <li>The template interface: <code>section</code> takes the unit key and places the start marker on the line of the number; <code>marker</code> records the vertical position; a template can declare its page and margin in <code>template.json</code>. The image checks use the margin of the template.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="anchor" href="#fixed" aria-label="Link to this heading">#</a></h3>
+<h3 id="fixed-1">Fixed<a class="anchor" href="#fixed-1" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li>Italian books printed &quot;vai al 8&quot; and &quot;minore o uguale a il tuo punteggio&quot;. The Italian catalogue now elides before numbers read with a vowel (&quot;vai all&#39;8&quot;, &quot;vai all&#39;11&quot;, &quot;vai all&#39;80&quot;) and joins prepositions with articles (&quot;al tuo punteggio&quot;).</li>
 </ul>
@@ -70,13 +82,13 @@
 <ul>
 <li>A release now starts when a version bump reaches <code>main</code>: the release workflow creates the tag and publishes the release. A tag pushed by hand still works.</li>
 </ul>
-<h3 id="fixed-1">Fixed<a class="anchor" href="#fixed-1" aria-label="Link to this heading">#</a></h3>
+<h3 id="fixed-2">Fixed<a class="anchor" href="#fixed-2" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li>The npm package now contains the <code>templates</code> folder. Without it, <code>turnto build pdf</code> failed after <code>npm install -g</code>.</li>
 </ul>
 <h2 id="010---2026-12-05"><a href="https://github.com/zeruhur/turnto/releases/tag/v0.1.0">0.1.0</a> - 2026-12-05<a class="anchor" href="#010---2026-12-05" aria-label="Link to this heading">#</a></h2>
 <p>The MVP: one Turnto source gives a printable PDF and a playable HTML file, with validation and simulations. Format version 0.1.</p>
-<h3 id="added-1">Added<a class="anchor" href="#added-1" aria-label="Link to this heading">#</a></h3>
+<h3 id="added-2">Added<a class="anchor" href="#added-2" aria-label="Link to this heading">#</a></h3>
 <ul>
 <li><strong>Markup</strong> (format 0.1): metadata, typed state (stats, counters, items, codewords, inventory limit, initial choice, global rules), sections with directives (<code>@start</code>, <code>@end</code>, <code>@fixed</code>, <code>@generic</code>, <code>@front</code>, <code>@decoy</code>, <code>@only</code>, <code>@tag</code>, <code>@keep-together</code>, <code>@plate</code>), choices, conditions, <code>else</code>, effects with optional condition text, <code>lost</code>, rolls with tests and dice tables, duels with flee, spot art, <code>[[id]]</code> references, <code>@include</code>.</li>
 <li><strong>Parser and IR</strong>, with a JSON Schema of the IR (<code>schema/ir-0.1.schema.json</code>).</li>
