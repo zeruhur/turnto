@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-import { loadBackend } from "./plugins/loader.js";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { relative } from "node:path";
 import { formatReport } from "./analysis/simulate.js";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { buildHtml } from "./build/html.js";
 import { buildMapHtml } from "./build/map-html.js";
 import { bookMap, layoutMap, toDot, toMermaid } from "./map.js";
@@ -26,11 +24,13 @@ import { seededDice } from "./engine/dice.js";
 import { play, streamIO } from "./play.js";
 import { parse as parseToml } from "./toml.js";
 import { versionLine } from "./version.js";
+import { loadBackend } from "./plugins/loader.js";
 
 const USAGE = `Usage:
   turnto --version
   turnto check [file] [--format json] [--strict]
-  turnto check|build html FILE --plugin MODULE  run one trusted backend
+  turnto check|build html [file] --plugin MODULE
+                                  experimental: run a trusted plugin backend instead of the core
   turnto parse [file]          print the IR as JSON
   turnto sim [file] [--runs N]    simulate games and print the statistics
   turnto build html [file]        build the playable HTML file in build/
@@ -72,23 +72,29 @@ async function main(argv: string[]): Promise<number> {
     return cmd ? 0 : 1;
   }
   if (rest.includes("--plugin")) {
+    // Experimental: a trusted whole-book backend replaces the core for check and build html.
     try {
-      const [file, flag, module] = rest;
-      if (!file || flag !== "--plugin" || !module || rest.length !== 3 ||
-          !(cmd === "check" || (cmd === "build" && sub === "html")))
-        throw new Error("Expected check FILE --plugin MODULE or build html FILE --plugin MODULE");
-      const source = readFileSync(file, "utf8");
+      const at = rest.indexOf("--plugin");
+      const module = rest[at + 1];
+      const others = rest.filter((_, i) => i !== at && i !== at + 1);
+      if (!(cmd === "check" || (cmd === "build" && sub === "html"))) throw new Error("--plugin works only with turnto check and turnto build html");
+      if (!module || module.startsWith("--")) throw new Error("--plugin needs the path or package name of a module");
+      if (others.some((a) => a.startsWith("--"))) throw new Error("--plugin takes no other options");
+      if (others.length > 1) throw new Error("--plugin takes one book");
+      const entry = entryFrom(others);
+      if (!entry) throw new Error("No source file given, and no turnto.toml with book.entry in this folder.");
+      const source = readFileSync(entry, "utf8");
       const backend = await loadBackend(module, source);
-      const book = backend.parse(source, resolve(file));
+      const book = backend.parse(source, resolve(entry));
       const report = backend.check(book);
       console.log(JSON.stringify(report, null, 2));
       if (report.blocked !== 0) return 1;
       if (cmd === "build") {
-        const output = join(dirname(file), "build", basename(file, ".turn") + ".html");
-        const html = backend.html(book);
+        const cfg = loadConfig(dirname(entry));
+        const output = join(dirname(resolve(entry)), cfg.build?.out ?? "build", basename(entry).replace(/\.turn$/, "") + ".html");
         mkdirSync(dirname(output), { recursive: true });
-        writeFileSync(output, html);
-        console.log(output);
+        writeFileSync(output, backend.html(book));
+        console.log(`Wrote ${relative(process.cwd(), output)} (plugin ${backend.name})`);
       }
       return 0;
     } catch (error) {

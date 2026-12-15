@@ -449,6 +449,22 @@ duel: { attack: SKILL, health: STAMINA, damage: 2, flee_cost: 2 }
 
 **Print:** a table of enemies with names, scores and boxes to track health, followed by the instructions from the catalogue. **Player:** a round-by-round screen, with automatic or manual dice. **Validator:** the probability of winning is computed exactly, with a Markov chain over pairs of (reader health, enemy health). The report gives the probability for each duel at the minimum, average and maximum starting stats. A book with duels must have a global death rule on the health stat (E011).
 
+### Experimental: whole-book backends (API 1)
+
+Turnto has a preview of plugins that is different from the block contract above. A **backend** replaces the core for one book: it parses the source, checks it and builds the web version. It exists to try new game systems before the block contract is ready.
+
+```
+turnto check book.turn --plugin ./index.mjs
+turnto build html book.turn --plugin ./index.mjs
+```
+
+- `--plugin` names a module path or an installed package, resolved from the working directory as Node's `require.resolve` does. It works only with `turnto check` and `turnto build html`, takes no other option, and finds the book like the other commands (a file, a folder, or `book.entry` of `turnto.toml`).
+- **Only pass trusted modules.** The CLI runs them with all the rights of Node. A book never chooses the code: it only declares which plugin it needs, and the CLI refuses a module with another name.
+- The book declares exactly one plugin in its metadata, `plugins: [name]`. The metadata is read with the rules of the parser (blank and comment lines may come first). Without exactly one name: E018, before any code is imported.
+- The module's default export implements `Backend` (exported by `src/plugins/loader.ts`): `api: 1`; `name`, lowercase letters, digits and hyphens; `blocks`, a non-empty list of distinct block names prefixed with the name (`name-...`); `schema`, a non-empty JSON Schema object; `typst`, the source of its Typst functions; and the functions `parse(source, entry)`, `check(book)` and `html(book)`. A module without all of them: E017. A name different from the one the book declares: E018.
+- `check` returns a report with `blocked` (a number) and `warnings` (strings), and may add other fields. The CLI prints the report as JSON. A `blocked` other than 0 stops the build. `turnto build html` writes `html(book)` to `build.out` (default `build/`) as `NAME.html`.
+- `schema` and `typst` are declared for the block contract and are not used yet. The preview does not combine plugins, does not extend the core parser, and has no PDF, simulation, map or layout: the backend owns the whole book.
+
 ## 10. Validation
 
 The validator works at three levels. An error stops generation. A warning appears in the report but does not stop generation. An info message concerns the layout and comes after numbering.
@@ -472,6 +488,8 @@ The validator works at three levels. An error stops generation. A warning appear
 | E014 | Error | Numbering conflict: `@fixed` number out of range or used twice, or in conflict with the number lock file |
 | E015 | Error | Metadata error (unknown key, missing required key, invalid value, unknown page size), or text before the first section |
 | E016 | Error | No `@start` section, or more than one |
+| E017 | Error | A `--plugin` module is not a complete backend of API 1 |
+| E018 | Error | Plugin declaration: the book does not declare exactly one plugin, or it names a plugin other than the module given with `--plugin` |
 | W101 | Warning | Section not reachable from the start (`@decoy` sections excluded) |
 | W102 | Warning | Section with no exits and no `@end` |
 | W103 | Warning | Impossible condition: no path reaches this point with the required state |
@@ -935,13 +953,3 @@ NL          = line ending ;
 - Comment lines are allowed anywhere, including before the metadata, inside the state block and inside blocks.
 - Sections and state elements have separate namespaces. All state elements share one namespace.
 - Type checking (E010) runs after parsing: an `atom` without a comparison must be an `item` or a `codeword`; an `atom` with a comparison must be a `stat` or a `counter`.
-
-### Experimental backend API 1
-
-Use "turnto check book.turn --plugin ./index.mjs" or "turnto build html book.turn --plugin ./index.mjs".
-Only pass trusted modules. The CLI executes them with full Node privileges.
-Module paths and installed package names resolve from the working directory via Node require.resolve.
-Declare one matching name in the YAML plugins list. Export a default object implementing
-Backend from src/plugins/loader.ts. The backend owns parsing, validation and HTML generation.
-A nonzero blocked count prevents output. Schema and Typst declarations are metadata only.
-This preview does not compose plugins or extend the native parser, PDF pipeline or simulator.
