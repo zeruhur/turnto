@@ -734,6 +734,14 @@ NL          = line ending ;</code></pre>
 <li>Sections and state elements have separate namespaces. All state elements share one namespace.</li>
 <li>Type checking (E010) runs after parsing: an <code>atom</code> without a comparison must be an <code>item</code> or a <code>codeword</code>; an <code>atom</code> with a comparison must be a <code>stat</code> or a <code>counter</code>.</li>
 </ul>
+<h3 id="experimental-backend-api-1">Experimental backend API 1<a class="anchor" href="#experimental-backend-api-1" aria-label="Link to this heading">#</a></h3>
+<p>Use &quot;turnto check book.turn --plugin ./index.mjs&quot; or &quot;turnto build html book.turn --plugin ./index.mjs&quot;.
+Only pass trusted modules. The CLI executes them with full Node privileges.
+Module paths and installed package names resolve from the working directory via Node require.resolve.
+Declare one matching name in the YAML plugins list. Export a default object implementing
+Backend from src/plugins/loader.ts. The backend owns parsing, validation and HTML generation.
+A nonzero blocked count prevents output. Schema and Typst declarations are metadata only.
+This preview does not compose plugins or extend the native parser, PDF pipeline or simulator.</p>
 
   </article>
 </div><script>if (matchMedia("(max-width: 860px)").matches) document.querySelector(".toc details")?.removeAttribute("open");</script>
