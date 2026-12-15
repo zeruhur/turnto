@@ -106,3 +106,20 @@ describe("turnto --plugin", () => {
     expect(run(["check", "book.turn", "--plugin"], dir).out).toContain("--plugin needs the path or package name of a module");
   }, 60000);
 });
+
+it("isolates drafts and requires explicit support and declared targets", () => {
+  const dir = workspace();
+  const file = join(dir, "book.turn");
+  const mod = join(dir, "toy.mjs");
+  const args = ["build", "html", "book.turn", "--plugin", "./toy.mjs"];
+  expect(run([...args, "--draft"], dir).out).toContain("does not support");
+  writeFileSync(mod, readFileSync(mod, "utf8").replace("parse(source, entry) {",
+    'supportsDraft: true, parse(source, entry, context) { if (context.metadata.title !== "Toy" || context.draftTargets[0] !== "next") throw Error("Bad context");'));
+  expect(run([...args, "--draft"], dir).code).toBe(1);
+  writeFileSync(file, readFileSync(file, "utf8").replace("title: Toy", "title: Toy\ndraft_targets: [next]"));
+  expect(run(args, dir).code).toBe(1);
+  expect(run([...args, "--draft"], dir).code).toBe(0);
+  expect(existsSync(join(dir, "build/book.draft.html"))).toBe(true);
+  expect(existsSync(join(dir, "build/book.html"))).toBe(false);
+  expect(run(["check", "book.turn", "--draft"], dir).code).toBe(1);
+}, 60000);

@@ -8,6 +8,11 @@ import { pathToFileURL } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { frontMatter } from "../parser/parser.js";
 
+export interface BackendContext {
+  metadata: Record<string, unknown>;
+  draftTargets: string[] | null;
+}
+
 export interface Report {
   /** Problems that stop the build; any value but 0 means no output. */
   blocked: number;
@@ -25,7 +30,8 @@ export interface Backend<T = unknown> {
   schema: object;
   /** Declared for the future block contract; the core does not use it yet. */
   typst: string;
-  parse(source: string, entry: string): T;
+  supportsDraft?: boolean;
+  parse(source: string, entry: string, context: BackendContext): T;
   check(book: T): Report;
   html(book: T): string;
 }
@@ -69,4 +75,19 @@ export async function loadBackend(specifier: string, source: string): Promise<Ba
   const backend = validateBackend((await import(pathToFileURL(file).href)).default);
   if (backend.name !== names[0]) throw new Error(`E018: the book declares the plugin '${names[0]}', but the module is '${backend.name}'`);
   return backend;
+}
+
+/** Draft mode is opt-in on both sides. A backend must verify the actual missing references. */
+export function backendContext(source: string, backend: Backend, draft: boolean): BackendContext {
+  const metadata = parseYaml(frontMatter(source)!.yaml);
+  const ids = metadata.draft_targets;
+  if (!draft) {
+    if (ids !== undefined) throw new Error("Remove draft_targets for release or pass --draft");
+    return { metadata, draftTargets: null };
+  }
+  if (backend.supportsDraft !== true) throw new Error("This backend does not support --draft");
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
+      ids.some(id => typeof id !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(id)))
+    throw new Error("--draft requires a non-empty draft_targets list of unique section IDs");
+  return { metadata, draftTargets: ids };
 }

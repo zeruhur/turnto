@@ -458,12 +458,20 @@ turnto check book.turn --plugin ./index.mjs
 turnto build html book.turn --plugin ./index.mjs
 ```
 
-- `--plugin` names a module path or an installed package, resolved from the working directory as Node's `require.resolve` does. It works only with `turnto check` and `turnto build html`, takes no other option, and finds the book like the other commands (a file, a folder, or `book.entry` of `turnto.toml`).
+- `--plugin` names a module path or an installed package, resolved from the working directory as Node's `require.resolve` does. It works only with `turnto check` and `turnto build html`, accepts only the optional `--draft` flag, and finds the book like the other commands (a file, a folder, or `book.entry` of `turnto.toml`).
 - **Only pass trusted modules.** The CLI runs them with all the rights of Node. A book never chooses the code: it only declares which plugin it needs, and the CLI refuses a module with another name.
 - The book declares exactly one plugin in its metadata, `plugins: [name]`. The metadata is read with the rules of the parser (blank and comment lines may come first). Without exactly one name: E018, before any code is imported.
-- The module's default export implements `Backend` (exported by `src/plugins/loader.ts`): `api: 1`; `name`, lowercase letters, digits and hyphens; `blocks`, a non-empty list of distinct block names prefixed with the name (`name-...`); `schema`, a non-empty JSON Schema object; `typst`, the source of its Typst functions; and the functions `parse(source, entry)`, `check(book)` and `html(book)`. A module without all of them: E017. A name different from the one the book declares: E018.
+- The module's default export implements `Backend` (exported by `src/plugins/loader.ts`): `api: 1`; `name`, lowercase letters, digits and hyphens; `blocks`, a non-empty list of distinct block names prefixed with the name (`name-...`); `schema`, a non-empty JSON Schema object; `typst`, the source of its Typst functions; and the functions `parse(source, entry, context)`, `check(book)` and `html(book)`. A module without all of them: E017. A name different from the one the book declares: E018.
 - `check` returns a report with `blocked` (a number) and `warnings` (strings), and may add other fields. The CLI prints the report as JSON. A `blocked` other than 0 stops the build. `turnto build html` writes `html(book)` to `build.out` (default `build/`) as `NAME.html`.
 - `schema` and `typst` are declared for the block contract and are not used yet. The preview does not combine plugins, does not extend the core parser, and has no PDF, simulation, map or layout: the backend owns the whole book.
+
+For partial books, declare e.g. `draft_targets: [next_chapter]` in the YAML and use
+`turnto build html book.turn --plugin ./backend.mjs --draft` or the same flags with
+`check`. The output is `NAME.draft.html`. Release checks reject the declaration.
+The third argument of backend.parse contains parsed YAML in `metadata` and
+`draftTargets` (null in release mode). Backends opting in with `supportsDraft: true`
+must reject stale or unlisted references and visibly mark temporary endpoints.
+This option is limited to API 1 backends.
 
 ## 10. Validation
 
