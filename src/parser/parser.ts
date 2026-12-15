@@ -34,6 +34,26 @@ export interface ParseResult {
 
 export type ReadFile = (path: string) => string;
 
+/** Blank lines and comment lines can stand anywhere, also before the metadata. */
+export function skippableLine(text: string): boolean {
+  const t = text.trim();
+  return t === "" || t.startsWith("%");
+}
+
+/**
+ * The YAML text of the metadata block, read with the same rules as the parser:
+ * blank and comment lines may come first, then `---`, the YAML, and `---`.
+ * Null when the file has no closed metadata block.
+ */
+export function frontMatter(source: string): { yaml: string; line: number } | null {
+  const lines = source.split(/\r?\n/);
+  let i = 0;
+  while (i < lines.length && skippableLine(lines[i]!)) i++;
+  if (lines[i]?.trim() !== "---") return null;
+  const end = lines.findIndex((l, j) => j > i && l.trim() === "---");
+  return end < 0 ? null : { yaml: lines.slice(i + 1, end).join("\n"), line: i + 1 };
+}
+
 interface Line {
   text: string;
   file: string;
@@ -109,8 +129,7 @@ class Parser {
   }
 
   private static skippable(l: Line): boolean {
-    const t = l.text.trim();
-    return t === "" || t.startsWith("%");
+    return skippableLine(l.text);
   }
 
   /** Tokenizes and runs `fn`, turning token errors into E000. Returns undefined on error. */

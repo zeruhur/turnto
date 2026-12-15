@@ -2,6 +2,18 @@
 
 All notable changes to Turnto are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the tool follows [Semantic Versioning](https://semver.org/). See [Versioning](docs/manual.md#versioning) for how the tool version and the format version relate.
 
+## [Unreleased]
+
+### Added
+
+- **Experimental plugin backends** (API 1): `turnto check --plugin MODULE` and `turnto build html --plugin MODULE` run a trusted module that parses, checks and builds a book instead of the core. The book declares the plugin in `plugins: [name]`; the module must export a complete backend with that name. See section 9 of the specification. The duel moved behind an internal module, with the same behaviour.
+- Error codes E017 (the module is not a complete backend) and E018 (the book declares no plugin, several, or another one).
+
+### Fixed
+
+- A book with comment lines before its metadata could not load a plugin backend: the metadata is now read with the rules of the parser.
+- `--plugin` can stand anywhere on the command line, takes the book from `turnto.toml`, and writes to `build.out`.
+
 ## [0.2.1] - 2026-12-07
 
 ### Changed

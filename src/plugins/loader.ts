@@ -1,9 +1,15 @@
+// Experimental whole-book backends (API 1): a trusted module, chosen on the command line,
+// that parses, checks and builds the web version of a book instead of the core.
+// See "Experimental: whole-book backends" in section 9 of the specification.
+
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parse } from "yaml";
+import { parse as parseYaml } from "yaml";
+import { frontMatter } from "../parser/parser.js";
 
 export interface Report {
+  /** Problems that stop the build; any value but 0 means no output. */
   blocked: number;
   warnings: string[];
   [key: string]: unknown;
@@ -13,35 +19,54 @@ export interface Report {
 export interface Backend<T = unknown> {
   api: 1;
   name: string;
+  /** Block names the backend reads, each prefixed with its name: `NAME-...`. */
   blocks: string[];
+  /** Declared for the future block contract; the core does not use it yet. */
   schema: object;
+  /** Declared for the future block contract; the core does not use it yet. */
   typst: string;
   parse(source: string, entry: string): T;
   check(book: T): Report;
   html(book: T): string;
 }
 
+/** Checks that a module exports a complete backend of API 1 (E017). */
 export function validateBackend(value: unknown): Backend {
   const p = value as Backend;
   if (!p || p.api !== 1 || typeof p.name !== "string" || !/^[a-z][a-z0-9-]*$/.test(p.name)
     || !Array.isArray(p.blocks) || !p.blocks.length || new Set(p.blocks).size !== p.blocks.length
-    || !p.blocks.every(b => typeof b === "string" && b.startsWith(p.name + "-") && /^[a-z][a-z0-9-]+$/.test(b))
+    || !p.blocks.every((b) => typeof b === "string" && b.startsWith(p.name + "-") && /^[a-z][a-z0-9-]+$/.test(b))
     || !p.schema || typeof p.schema !== "object" || Array.isArray(p.schema) || !Object.keys(p.schema).length
     || typeof p.typst !== "string" || !p.typst.trim()
-    || [p.parse, p.check, p.html].some(fn => typeof fn !== "function")) {
-    throw new Error("E006: invalid plugin backend (expected API 1)");
+    || [p.parse, p.check, p.html].some((fn) => typeof fn !== "function")) {
+    throw new Error("E017: the module is not a complete plugin backend of API 1");
   }
   return p;
 }
 
+/** The plugin names a book declares in its metadata, read with the rules of the parser. */
+export function declaredPlugins(source: string): unknown {
+  const front = frontMatter(source);
+  if (!front) return undefined;
+  try {
+    return (parseYaml(front.yaml) as { plugins?: unknown } | null)?.plugins;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Loads the backend a book needs. The book must declare exactly one plugin (E018), checked
+ * before any code is imported; the module must be a valid backend (E017) with that name (E018).
+ * Module paths and package names resolve from the working directory.
+ */
 export async function loadBackend(specifier: string, source: string): Promise<Backend> {
-  const header = /^---\r?\n([\s\S]*?)^---\r?$/m.exec(source);
-  const names = header?.index === 0 && parse(header[1]!)?.plugins;
+  const names = declaredPlugins(source);
   if (!Array.isArray(names) || names.length !== 1 || typeof names[0] !== "string")
-    throw new Error("E006: declare exactly one plugin in the book metadata");
+    throw new Error("E018: the book must declare exactly one plugin in its metadata (plugins: [name])");
   const require = createRequire(resolve("turnto-loader.cjs"));
   const file = require.resolve(specifier);
   const backend = validateBackend((await import(pathToFileURL(file).href)).default);
-  if (backend.name !== names[0]) throw new Error("E006: plugin name does not match the book");
+  if (backend.name !== names[0]) throw new Error(`E018: the book declares the plugin '${names[0]}', but the module is '${backend.name}'`);
   return backend;
 }

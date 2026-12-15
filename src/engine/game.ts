@@ -1,9 +1,9 @@
-import { duel as duelPlugin } from "../plugins/duel.js";
 // The shared evaluator: the execution semantics of section 6 of the specification.
 // The web player, the simulations and the terminal player all run games through this class.
 
 import type { Book, Choice, Cond, Effect, EndKind, Operand, Section, StateDecl } from "../ir.js";
 import { type DiceSource, roll } from "./dice.js";
+import { duel as duelPlugin } from "../plugins/duel.js";
 
 export interface GameState {
   /** Current section id. */
