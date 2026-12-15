@@ -333,13 +333,20 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">escape</span>
 <pre class="code"><code>turnto check book.turn --plugin ./index.mjs
 turnto build html book.turn --plugin ./index.mjs</code></pre>
 <ul>
-<li><code>--plugin</code> names a module path or an installed package, resolved from the working directory as Node&#39;s <code>require.resolve</code> does. It works only with <code>turnto check</code> and <code>turnto build html</code>, takes no other option, and finds the book like the other commands (a file, a folder, or <code>book.entry</code> of <code>turnto.toml</code>).</li>
+<li><code>--plugin</code> names a module path or an installed package, resolved from the working directory as Node&#39;s <code>require.resolve</code> does. It works only with <code>turnto check</code> and <code>turnto build html</code>, accepts only the optional <code>--draft</code> flag, and finds the book like the other commands (a file, a folder, or <code>book.entry</code> of <code>turnto.toml</code>).</li>
 <li><strong>Only pass trusted modules.</strong> The CLI runs them with all the rights of Node. A book never chooses the code: it only declares which plugin it needs, and the CLI refuses a module with another name.</li>
 <li>The book declares exactly one plugin in its metadata, <code>plugins: [name]</code>. The metadata is read with the rules of the parser (blank and comment lines may come first). Without exactly one name: E018, before any code is imported.</li>
-<li>The module&#39;s default export implements <code>Backend</code> (exported by <code>src/plugins/loader.ts</code>): <code>api: 1</code>; <code>name</code>, lowercase letters, digits and hyphens; <code>blocks</code>, a non-empty list of distinct block names prefixed with the name (<code>name-...</code>); <code>schema</code>, a non-empty JSON Schema object; <code>typst</code>, the source of its Typst functions; and the functions <code>parse(source, entry)</code>, <code>check(book)</code> and <code>html(book)</code>. A module without all of them: E017. A name different from the one the book declares: E018.</li>
+<li>The module&#39;s default export implements <code>Backend</code> (exported by <code>src/plugins/loader.ts</code>): <code>api: 1</code>; <code>name</code>, lowercase letters, digits and hyphens; <code>blocks</code>, a non-empty list of distinct block names prefixed with the name (<code>name-...</code>); <code>schema</code>, a non-empty JSON Schema object; <code>typst</code>, the source of its Typst functions; and the functions <code>parse(source, entry, context)</code>, <code>check(book)</code> and <code>html(book)</code>. A module without all of them: E017. A name different from the one the book declares: E018.</li>
 <li><code>check</code> returns a report with <code>blocked</code> (a number) and <code>warnings</code> (strings), and may add other fields. The CLI prints the report as JSON. A <code>blocked</code> other than 0 stops the build. <code>turnto build html</code> writes <code>html(book)</code> to <code>build.out</code> (default <code>build/</code>) as <code>NAME.html</code>.</li>
 <li><code>schema</code> and <code>typst</code> are declared for the block contract and are not used yet. The preview does not combine plugins, does not extend the core parser, and has no PDF, simulation, map or layout: the backend owns the whole book.</li>
 </ul>
+<p>For partial books, declare e.g. <code>draft_targets: [next_chapter]</code> in the YAML and use
+<code>turnto build html book.turn --plugin ./backend.mjs --draft</code> or the same flags with
+<code>check</code>. The output is <code>NAME.draft.html</code>. Release checks reject the declaration.
+The third argument of backend.parse contains parsed YAML in <code>metadata</code> and
+<code>draftTargets</code> (null in release mode). Backends opting in with <code>supportsDraft: true</code>
+must reject stale or unlisted references and visibly mark temporary endpoints.
+This option is limited to API 1 backends.</p>
 <h2 id="10-validation">10. Validation<a class="anchor" href="#10-validation" aria-label="Link to this heading">#</a></h2>
 <p>The validator works at three levels. An error stops generation. A warning appears in the report but does not stop generation. An info message concerns the layout and comes after numbering.</p>
 <div class="table"><table><thead><tr><th>Code</th><th>Level</th><th>What it detects</th></tr></thead><tbody><tr><td>E000</td><td>Error</td><td>Syntax error: a line or block that does not match the grammar</td></tr>
