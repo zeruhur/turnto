@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { loadBackend } from "./plugins/loader.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { relative } from "node:path";
@@ -29,6 +30,7 @@ import { versionLine } from "./version.js";
 const USAGE = `Usage:
   turnto --version
   turnto check [file] [--format json] [--strict]
+  turnto check|build html FILE --plugin MODULE  run one trusted backend
   turnto parse [file]          print the IR as JSON
   turnto sim [file] [--runs N]    simulate games and print the statistics
   turnto build html [file]        build the playable HTML file in build/
@@ -68,6 +70,31 @@ async function main(argv: string[]): Promise<number> {
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(USAGE);
     return cmd ? 0 : 1;
+  }
+  if (rest.includes("--plugin")) {
+    try {
+      const [file, flag, module] = rest;
+      if (!file || flag !== "--plugin" || !module || rest.length !== 3 ||
+          !(cmd === "check" || (cmd === "build" && sub === "html")))
+        throw new Error("Expected check FILE --plugin MODULE or build html FILE --plugin MODULE");
+      const source = readFileSync(file, "utf8");
+      const backend = await loadBackend(module, source);
+      const book = backend.parse(source, resolve(file));
+      const report = backend.check(book);
+      console.log(JSON.stringify(report, null, 2));
+      if (report.blocked !== 0) return 1;
+      if (cmd === "build") {
+        const output = join(dirname(file), "build", basename(file, ".turn") + ".html");
+        const html = backend.html(book);
+        mkdirSync(dirname(output), { recursive: true });
+        writeFileSync(output, html);
+        console.log(output);
+      }
+      return 0;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
   }
   const entry = entryFrom(rest);
   if (!entry) {

@@ -7,7 +7,7 @@ import type { Diagnostics } from "../diagnostics.js";
 import type { Book, Cond, Dice, EndKind, Section } from "../ir.js";
 import { condIds } from "../parser/conditions.js";
 import { seededDice, seededRandom } from "../engine/dice.js";
-import { duelOdds } from "../engine/duel-math.js";
+import { duel as duelPlugin } from "../plugins/duel.js";
 import { Game, GameError, type GameEvent } from "../engine/game.js";
 
 export type Policy = "random" | "cautious" | "greedy";
@@ -266,7 +266,7 @@ function duelReports(book: Book): DuelReport[] {
   for (const s of book.sections) {
     if (s.exit?.type !== "duel") continue;
     const enemies = s.exit.enemies.map((e) => ({ attack: e.stats[cfg.attack] ?? 0, health: e.stats[cfg.health] ?? 0 }));
-    const odds = (pa: number, ph: number) => duelOdds({ playerAttack: pa, playerHealth: ph, enemies, damage: cfg.damage, isDead }).win;
+    const odds = (pa: number, ph: number) => duelPlugin.odds({ playerAttack: pa, playerHealth: ph, enemies, damage: cfg.damage, isDead }).win;
     out.push({ section: s.id, win: { min: odds(a.min, h.min), average: odds(a.average, h.average), max: odds(a.max, h.max) } });
   }
   return out;
