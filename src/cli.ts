@@ -24,12 +24,12 @@ import { seededDice } from "./engine/dice.js";
 import { play, streamIO } from "./play.js";
 import { parse as parseToml } from "./toml.js";
 import { versionLine } from "./version.js";
-import { loadBackend } from "./plugins/loader.js";
+import { backendContext, loadBackend } from "./plugins/loader.js";
 
 const USAGE = `Usage:
   turnto --version
   turnto check [file] [--format json] [--strict]
-  turnto check|build html [file] --plugin MODULE
+  turnto check|build html [file] --plugin MODULE [--draft]
                                   experimental: run a trusted plugin backend instead of the core
   turnto parse [file]          print the IR as JSON
   turnto sim [file] [--runs N]    simulate games and print the statistics
@@ -71,12 +71,17 @@ async function main(argv: string[]): Promise<number> {
     console.log(USAGE);
     return cmd ? 0 : 1;
   }
+  if (rest.includes("--draft") && !rest.includes("--plugin")) {
+    console.error("--draft requires --plugin MODULE");
+    return 1;
+  }
   if (rest.includes("--plugin")) {
     // Experimental: a trusted whole-book backend replaces the core for check and build html.
     try {
       const at = rest.indexOf("--plugin");
       const module = rest[at + 1];
-      const others = rest.filter((_, i) => i !== at && i !== at + 1);
+      const draft = rest.includes("--draft");
+      const others = rest.filter((arg, i) => i !== at && i !== at + 1 && arg !== "--draft");
       if (!(cmd === "check" || (cmd === "build" && sub === "html"))) throw new Error("--plugin works only with turnto check and turnto build html");
       if (!module || module.startsWith("--")) throw new Error("--plugin needs the path or package name of a module");
       if (others.some((a) => a.startsWith("--"))) throw new Error("--plugin takes no other options");
@@ -85,13 +90,13 @@ async function main(argv: string[]): Promise<number> {
       if (!entry) throw new Error("No source file given, and no turnto.toml with book.entry in this folder.");
       const source = readFileSync(entry, "utf8");
       const backend = await loadBackend(module, source);
-      const book = backend.parse(source, resolve(entry));
+      const book = backend.parse(source, resolve(entry), backendContext(source, backend, draft));
       const report = backend.check(book);
       console.log(JSON.stringify(report, null, 2));
       if (report.blocked !== 0) return 1;
       if (cmd === "build") {
         const cfg = loadConfig(dirname(entry));
-        const output = join(dirname(resolve(entry)), cfg.build?.out ?? "build", basename(entry).replace(/\.turn$/, "") + ".html");
+        const output = join(dirname(resolve(entry)), cfg.build?.out ?? "build", basename(entry).replace(/\.turn$/, "") + (draft ? ".draft.html" : ".html"));
         mkdirSync(dirname(output), { recursive: true });
         writeFileSync(output, backend.html(book));
         console.log(`Wrote ${relative(process.cwd(), output)} (plugin ${backend.name})`);

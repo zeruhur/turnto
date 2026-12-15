@@ -21,4 +21,4 @@ export { loadTemplate, builtinTemplatesDir, DEFAULT_TEMPLATE, type TemplateInfo 
 export { layoutLoop, measuredCost, visiblePairs, buildModel, flow, searchNumbers, textArea, layoutKey, type LayoutCost, type LayoutReport } from "./build/layout.js";
 export { readMarks, bookGeometry, keptTogether, type Mark } from "./build/pdf.js";
 export { layoutUnits, adjacentPairs, type LayoutUnit } from "./numbering.js";
-export type { Backend, Report } from "./plugins/loader.js";
+export type { Backend, BackendContext, Report } from "./plugins/loader.js";
