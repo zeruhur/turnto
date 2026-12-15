@@ -935,3 +935,13 @@ NL          = line ending ;
 - Comment lines are allowed anywhere, including before the metadata, inside the state block and inside blocks.
 - Sections and state elements have separate namespaces. All state elements share one namespace.
 - Type checking (E010) runs after parsing: an `atom` without a comparison must be an `item` or a `codeword`; an `atom` with a comparison must be a `stat` or a `counter`.
+
+### Experimental backend API 1
+
+Use "turnto check book.turn --plugin ./index.mjs" or "turnto build html book.turn --plugin ./index.mjs".
+Only pass trusted modules. The CLI executes them with full Node privileges.
+Module paths and installed package names resolve from the working directory via Node require.resolve.
+Declare one matching name in the YAML plugins list. Export a default object implementing
+Backend from src/plugins/loader.ts. The backend owns parsing, validation and HTML generation.
+A nonzero blocked count prevents output. Schema and Typst declarations are metadata only.
+This preview does not compose plugins or extend the native parser, PDF pipeline or simulator.

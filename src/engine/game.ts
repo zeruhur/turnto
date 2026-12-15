@@ -1,3 +1,4 @@
+import { duel as duelPlugin } from "../plugins/duel.js";
 // The shared evaluator: the execution semantics of section 6 of the specification.
 // The web player, the simulations and the terminal player all run games through this class.
 
@@ -376,11 +377,10 @@ export class Game {
     const cfg = this.duelConfig();
     return this.act(() => {
       const enemy = exit.enemies[progress.enemy]!;
-      const two = { count: 2, sides: 6, modifier: 0 };
-      const playerTotal = roll(two, this.dice).total + (this.state.numbers[cfg.attack] ?? 0);
-      const enemyTotal = roll(two, this.dice).total + (enemy.stats[cfg.attack] ?? 0);
+      const { playerTotal, enemyTotal, winner } = duelPlugin.round(
+        this.dice, this.state.numbers[cfg.attack] ?? 0, enemy.stats[cfg.attack] ?? 0,
+      );
       progress.round++;
-      const winner = playerTotal > enemyTotal ? "player" : playerTotal < enemyTotal ? "enemy" : "tie";
       if (winner === "player") progress.enemyHealth -= cfg.damage;
       if (winner === "enemy") this.state.numbers[cfg.health] = this.clamp(cfg.health, (this.state.numbers[cfg.health] ?? 0) - cfg.damage);
       this.events.push({
