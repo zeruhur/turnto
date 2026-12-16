@@ -21,6 +21,7 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 
 ### Fixed
 
+- Section numbers in the PDF were left-aligned and too close to the text, since 0.2.0: the block that keeps a number with its text now takes the whole width, as before.
 - A book with comment lines before its metadata could not load a plugin backend: the metadata is now read with the rules of the parser.
 - `--plugin` can stand anywhere on the command line, takes the book from `turnto.toml`, and writes to `build.out`.
 
