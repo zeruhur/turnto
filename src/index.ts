@@ -22,3 +22,6 @@ export { layoutLoop, measuredCost, visiblePairs, buildModel, flow, searchNumbers
 export { readMarks, bookGeometry, keptTogether, type Mark } from "./build/pdf.js";
 export { layoutUnits, adjacentPairs, type LayoutUnit } from "./numbering.js";
 export type { Backend, BackendContext, Report } from "./plugins/loader.js";
+export { PluginRegistry, PluginError, validateBlockPlugin, isBlockPlugin, importPlugins, pluginSources, RESERVED_BLOCKS } from "./plugins/registry.js";
+export type * from "./plugins/contract.js";
+export { duelBlock } from "./plugins/duel.js";

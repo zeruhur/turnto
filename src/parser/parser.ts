@@ -948,7 +948,7 @@ class SectionBuilder {
       .map((bl) => {
         const bcol = bl.text.length - bl.text.trimStart().length + 1;
         const text = bl.text.trim();
-        return { text, line: bl.line, col: bcol, cursor: () => blockCursor(text, bcol) };
+        return { text, line: bl.line, col: bcol, cursor: () => blockCursor(text, bl.line, bcol) };
       });
     try {
       const parsed = plugin.parse(lines, { section: this.id, config: this.p.pluginSettings(plugin.name) as never });
@@ -967,8 +967,9 @@ class SectionBuilder {
         src: this.loc(l, col),
       });
     } catch (e) {
-      if (e instanceof BlockSyntaxError) this.err("E000", e.message, { ...l, line: e.line } as Line, e.col);
-      else if (e instanceof TokenError) this.err("E000", e.message, l, e.col);
+      // Errors from the cursor name the plugin; the core's own messages already do.
+      if (e instanceof BlockSyntaxError) this.err("E000", e.message.includes(`'${plugin.name}'`) ? e.message : `${plugin.name}: ${e.message}`, { ...l, line: e.line } as Line, e.col);
+      else if (e instanceof TokenError) this.err("E000", `${plugin.name}: ${e.message}`, l, e.col);
       else this.err("E000", `${plugin.name}: ${(e as Error).message}`, l, col);
     }
   }
@@ -1066,28 +1067,37 @@ class BlockSyntaxError extends Error {
   }
 }
 
-/** The token reader handed to plugins: the parser's cursor, with `target` and `fail`. */
-function blockCursor(text: string, col: number): BlockCursor {
+/** The token reader handed to plugins: the parser's cursor, with `target` and `fail`. Errors carry the line they belong to. */
+function blockCursor(text: string, line: number, col: number): BlockCursor {
   const c = new Cursor(tokenize(text, col), col + text.length);
+  const at = <T>(f: () => T): T => {
+    try {
+      return f();
+    } catch (e) {
+      if (e instanceof TokenError) throw new BlockSyntaxError(e.message, line, e.col);
+      throw e;
+    }
+  };
   return {
     get done() {
       return c.done;
     },
-    id: (what) => c.id(what),
-    int: (what) => c.int(what),
-    string: (what) => c.string(what),
-    optString: () => c.optString(),
+    id: (what) => at(() => c.id(what)),
+    int: (what) => at(() => c.int(what)),
+    string: (what) => at(() => c.string(what)),
+    optString: () => at(() => c.optString()),
     isWord: (v) => c.isWord(v),
     isOp: (v) => c.isOp(v),
-    expectWord: (v) => c.expectWord(v),
-    expectOp: (v) => c.expectOp(v),
-    target: () => {
-      c.expectOp("->");
-      return c.id("a target section");
-    },
-    end: () => c.end(),
+    expectWord: (v) => at(() => c.expectWord(v)),
+    expectOp: (v) => at(() => c.expectOp(v)),
+    target: () =>
+      at(() => {
+        c.expectOp("->");
+        return c.id("a target section");
+      }),
+    end: () => at(() => c.end()),
     fail: (message) => {
-      throw new TokenError(message, c.col);
+      throw new BlockSyntaxError(message, line, c.col);
     },
   };
 }
