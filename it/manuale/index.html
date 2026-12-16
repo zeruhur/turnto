@@ -206,6 +206,28 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">fuga</span>
 <span class="t-fence">:::</span></code></pre>
 <p>A ogni round il lettore tira due dadi e aggiunge il suo punteggio di attacco, poi tira per l&#39;avversario. Il totale più alto vince il round, e chi perde perde <code>damage</code> punti di salute. Gli avversari combattono uno alla volta. Con <code>flee N</code>, il lettore può fuggire dopo N round, pagando <code>flee_cost</code> punti di salute. Un libro con duelli ha bisogno di una regola globale sul punteggio di salute, come <code>rule RESISTENZA &lt;= 0 -&gt; morte</code>.</p>
 <p>Il libro stampato spiega le regole del combattimento una volta sola, nella pagina delle regole, e mostra ogni duello come una tabella con le caselle per spuntare la salute degli avversari. <code>turnto sim</code> dà le probabilità esatte di vincere ogni duello, per il lettore iniziale più debole, medio e più forte: usale per bilanciare gli scontri.</p>
+<h3 id="altre-meccaniche-i-plugin">Altre meccaniche: i plugin<a class="anchor" href="#altre-meccaniche-i-plugin" aria-label="Link a questo titolo">#</a></h3>
+<p>Un <strong>plugin a blocchi</strong> aggiunge un altro tipo di blocco, per un inseguimento, una pesca di carte o un sistema di combattimento tuo. Un plugin è un modulo JavaScript; la <a href="../../spec/#9-combat-and-plugins">specifica</a> descrive cosa deve contenere. In <code>examples/plugins/chase/</code> ce n&#39;è uno completo.</p>
+<p>Indica nei metadati i plugin che il libro usa, con le loro impostazioni sotto il nome del plugin:</p>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> I segugi di Varrow
+<span class="t-key">lang</span><span class="t-punct">:</span> it
+<span class="t-key">plugins</span><span class="t-punct">:</span> [chase]
+<span class="t-key">chase</span><span class="t-punct">:</span> { speed: AGILITA, stamina: RESISTENZA }
+<span class="t-punct">---</span></code></pre>
+<p>Poi scrivi il suo blocco alla fine di una sezione, come un duello:</p>
+<pre class="code turn"><code><span class="t-fence">:::</span> <span class="t-fence">chase</span>
+pursuer <span class="t-str">&quot;I segugi&quot;</span> 8
+lead    1
+escape  3 <span class="t-arrow">-&gt;</span> <span class="t-target">fiume</span>
+caught  <span class="t-arrow">-&gt;</span> <span class="t-target">preso</span>
+<span class="t-fence">:::</span></code></pre>
+<p>Il libro non dice dove si trova il codice. Il modulo lo indichi a Turnto quando compili, dalla riga di comando oppure una volta sola in <code>turnto.toml</code>:</p>
+<pre class="code"><code>turnto check segugi.turn --plugin ./chase.mjs</code></pre>
+<pre class="code"><code>[plugins]
+chase = &quot;./chase.mjs&quot;</code></pre>
+<p>Da quel momento ogni comando usa il plugin: <code>turnto check</code> controlla i suoi blocchi e ne riporta le probabilità, <code>turnto play</code> e la versione web li giocano, <code>turnto build pdf</code> li stampa e aggiunge le loro regole alla pagina delle regole, e <code>turnto map</code> disegna le loro uscite. Un plugin gira con tutti i permessi del tuo computer, e la versione web mette il suo codice nella pagina: usa solo plugin di cui ti fidi.</p>
 <h2 id="9-sezioni-speciali">9. Sezioni speciali<a class="anchor" href="#9-sezioni-speciali" aria-label="Link a questo titolo">#</a></h2>
 <p>Le direttive vanno nelle righe subito dopo l&#39;intestazione della sezione.</p>
 <div class="table"><table><thead><tr><th>Direttiva</th><th>Uso</th></tr></thead><tbody><tr><td><code>@start</code></td><td>La prima sezione. Una sola per libro. Prende il numero 1.</td></tr>
@@ -327,7 +349,11 @@ min_dpi = 300              # W111 sotto questa risoluzione
 [player]
 unavailable_choices = &quot;hidden&quot;   # oppure &quot;disabled&quot;
 dice = &quot;auto&quot;                    # oppure &quot;manual&quot;
-undo = &quot;debug&quot;                   # oppure &quot;always&quot;</code></pre>
+undo = &quot;debug&quot;                   # oppure &quot;always&quot;
+
+[plugins]
+chase = &quot;./plugins/chase.mjs&quot;    # il modulo di ogni plugin a blocchi, relativo al libro</code></pre>
+<p><code>--plugin MODULO</code> sulla riga di comando aggiunge un modulo, oppure sostituisce quello che <code>turnto.toml</code> indica per lo stesso plugin.</p>
 <h2 id="18-lingua">18. Lingua<a class="anchor" href="#18-lingua" aria-label="Link a questo titolo">#</a></h2>
 <p>Imposta <code>lang: it</code> o <code>lang: en</code> nei metadati. Ogni frase che Turnto scrive (scelte, effetti, tiri, regole, la scheda, i pulsanti del lettore) viene da un catalogo in quella lingua. Il tuo testo resta come l&#39;hai scritto.</p>
 <p>In italiano Turnto elide la preposizione davanti ai numeri che si leggono con una vocale (&quot;vai al 12&quot; ma &quot;vai all&#39;8&quot;, &quot;vai all&#39;11&quot;, &quot;vai all&#39;80&quot;) e unisce preposizione e articolo (&quot;a il&quot; diventa &quot;al&quot;). Vale per ogni frase del catalogo, anche per quelle che cambi tu.</p>
@@ -341,6 +367,7 @@ undo = &quot;debug&quot;                   # oppure &quot;always&quot;</code></p
 <p><strong>W109 su una sezione dove ogni lettore soddisfa una delle condizioni.</strong> Il validatore non sempre vede che le tue condizioni coprono ogni caso. Aggiungi <code>else</code> all&#39;ultima, oppure riscrivile come una condizione e un <code>else</code>.</p>
 <p><strong>W103 su una scelta che sai essere possibile.</strong> Gli avvisi probabili vengono dalle simulazioni: un percorso molto raro può non essere mai giocato. Aumenta <code>check_runs</code>, oppure controlla che il percorso non sia bloccato da una condizione precedente.</p>
 <p><strong>Il libro stampato mostra un numero senza sezione (W117).</strong> Un <code>[[rimando]]</code> punta a una sezione che esiste solo nell&#39;altro output. Sposta il rimando in una sezione con lo stesso <code>@only</code>.</p>
+<p><strong>E018 dice che un plugin non ha un modulo.</strong> Il libro dichiara un plugin in <code>plugins:</code>, ma non hai indicato il suo modulo. Aggiungi <code>--plugin ./modulo.mjs</code>, oppure aggiungi il plugin a <code>[plugins]</code> in <code>turnto.toml</code>.</p>
 <p><strong>Typst non viene trovato.</strong> Installa Typst, oppure imposta <code>TURNTO_TYPST</code> con il suo percorso.</p>
 <h2 id="versioni">Versioni<a class="anchor" href="#versioni" aria-label="Link a questo titolo">#</a></h2>
 <p>Turnto ha due numeri di versione.</p>

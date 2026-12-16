@@ -203,6 +203,27 @@ flee   2 <span class="t-arrow">-&gt;</span> <span class="t-target">run_away</spa
 <span class="t-fence">:::</span></code></pre>
 <p>Each round, the reader rolls two dice and adds their attack, then rolls for the enemy. The higher total wins the round, and the loser loses <code>damage</code> health. Enemies fight one at a time. With <code>flee N</code>, the reader can run after N rounds, at a cost of <code>flee_cost</code> health. A book with duels needs a global rule on the health stat, such as <code>rule STAMINA &lt;= 0 -&gt; death</code>.</p>
 <p>The printed book explains the combat rules once, in the rules page, and shows each duel as a table with boxes to tick off the enemies&#39; health. <code>turnto sim</code> gives the exact odds of winning each duel, for the weakest, average and strongest starting reader: use them to balance your fights.</p>
+<h3 id="other-mechanics-plugins">Other mechanics: plugins<a class="anchor" href="#other-mechanics-plugins" aria-label="Link to this heading">#</a></h3>
+<p>A <strong>block plugin</strong> adds another kind of block, for a chase, a card draw or a combat system of your own. A plugin is a JavaScript module; the <a href="../spec/#9-combat-and-plugins">specification</a> describes what it must contain. <code>examples/plugins/chase/</code> has a complete one.</p>
+<p>Name the plugins your book uses in the metadata, with their settings under the plugin&#39;s name:</p>
+<pre class="code turn"><code><span class="t-punct">---</span>
+<span class="t-key">turnto</span><span class="t-punct">:</span> 0.1
+<span class="t-key">title</span><span class="t-punct">:</span> The Hounds of Varrow
+<span class="t-key">plugins</span><span class="t-punct">:</span> [chase]
+<span class="t-key">chase</span><span class="t-punct">:</span> { speed: AGILITY, stamina: STAMINA }
+<span class="t-punct">---</span></code></pre>
+<p>Then write its block at the end of a section, like a duel:</p>
+<pre class="code turn"><code><span class="t-fence">:::</span> <span class="t-fence">chase</span>
+pursuer <span class="t-str">&quot;The hounds&quot;</span> 8
+lead    1
+escape  3 <span class="t-arrow">-&gt;</span> <span class="t-target">river</span>
+caught  <span class="t-arrow">-&gt;</span> <span class="t-target">taken</span>
+<span class="t-fence">:::</span></code></pre>
+<p>The book does not say where the code is. Give the module to Turnto when you build, on the command line or once in <code>turnto.toml</code>:</p>
+<pre class="code"><code>turnto check hounds.turn --plugin ./chase.mjs</code></pre>
+<pre class="code"><code>[plugins]
+chase = &quot;./chase.mjs&quot;</code></pre>
+<p>Every command then uses the plugin: <code>turnto check</code> checks its blocks and reports their odds, <code>turnto play</code> and the web version play them, <code>turnto build pdf</code> prints them and adds their rules to the rules page, and <code>turnto map</code> draws their exits. A plugin runs with all the rights of your computer, and the web version puts its code in the page: use only plugins you trust.</p>
 <h2 id="9-special-sections">9. Special sections<a class="anchor" href="#9-special-sections" aria-label="Link to this heading">#</a></h2>
 <p>Directives go on the lines right after the section header.</p>
 <div class="table"><table><thead><tr><th>Directive</th><th>Use</th></tr></thead><tbody><tr><td><code>@start</code></td><td>The first section. Exactly one per book. It gets number 1.</td></tr>
@@ -324,7 +345,11 @@ min_dpi = 300              # W111 below this resolution
 [player]
 unavailable_choices = &quot;hidden&quot;   # or &quot;disabled&quot;
 dice = &quot;auto&quot;                    # or &quot;manual&quot;
-undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
+undo = &quot;debug&quot;                   # or &quot;always&quot;
+
+[plugins]
+chase = &quot;./plugins/chase.mjs&quot;    # the module of each block plugin, relative to the book</code></pre>
+<p><code>--plugin MODULE</code> on the command line adds a module, or replaces the one <code>turnto.toml</code> gives for the same plugin.</p>
 <h2 id="18-language">18. Language<a class="anchor" href="#18-language" aria-label="Link to this heading">#</a></h2>
 <p>Set <code>lang: en</code> or <code>lang: it</code> in the metadata. Every sentence that Turnto writes (choices, effects, rolls, rules, the sheet, the player&#39;s buttons) comes from a catalogue in that language. Your prose stays as you wrote it.</p>
 <p>In Italian, Turnto elides the preposition before numbers read with a vowel (&quot;vai al 12&quot; but &quot;vai all&#39;8&quot;, &quot;vai all&#39;11&quot;, &quot;vai all&#39;80&quot;) and joins a preposition with an article (&quot;a il&quot; becomes &quot;al&quot;), in every sentence of the catalogue, including those you override.</p>
@@ -339,6 +364,7 @@ undo = &quot;debug&quot;                   # or &quot;always&quot;</code></pre>
 <p><strong>W109 on a section where every reader has one of the conditions.</strong> The validator cannot always see that your conditions cover every case. Add <code>else</code> to the last one, or rewrite them as one condition and <code>else</code>.</p>
 <p><strong>W103 on a choice you know is possible.</strong> Probable warnings come from simulations: a path that is very rare may never be played. Raise <code>check_runs</code>, or check that the path is not blocked by an earlier condition.</p>
 <p><strong>The printed book shows a number with no section (W117).</strong> A <code>[[reference]]</code> points to a section that exists only in the other output. Move the reference into a section with the same <code>@only</code>.</p>
+<p><strong>E018 says a plugin has no module.</strong> The book declares a plugin in <code>plugins:</code>, but you did not give its module. Add <code>--plugin ./module.mjs</code>, or the plugin to <code>[plugins]</code> in <code>turnto.toml</code>.</p>
 <p><strong>Typst was not found.</strong> Install Typst, or set <code>TURNTO_TYPST</code> to its path.</p>
 <h2 id="versioning">Versioning<a class="anchor" href="#versioning" aria-label="Link to this heading">#</a></h2>
 <p>Turnto has two version numbers.</p>
