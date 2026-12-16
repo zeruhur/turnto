@@ -4,6 +4,8 @@ import { createInterface } from "node:readline";
 import type { Book, Inline, Section } from "./ir.js";
 import { Game, type GameEvent } from "./engine/game.js";
 import type { DiceSource } from "./engine/dice.js";
+import type { BlockPlugin, MessageRef } from "./plugins/contract.js";
+import { Messages } from "./messages.js";
 
 export interface PlayIO {
   /** Shows a prompt and returns the next line typed by the reader. */
@@ -65,7 +67,9 @@ function sectionText(s: Section): string {
   return out.join("\n\n");
 }
 
-export async function play(book: Book, dice: DiceSource, io: PlayIO): Promise<void> {
+export async function play(book: Book, dice: DiceSource, io: PlayIO, plugins: readonly BlockPlugin[] = []): Promise<void> {
+  const msg = new Messages(book, plugins);
+  const say = (plugin: string, m: MessageRef) => msg.plugin(plugin, m.key, m.vars ?? {});
   const { write } = io;
   const ask = async (q: string) => (await io.ask(q)).trim();
   const labels = new Map(book.state.map((d) => [d.id, d.type === "item" ? d.label : d.type === "stat" ? d.label : d.id]));
@@ -89,9 +93,9 @@ export async function play(book: Book, dice: DiceSource, io: PlayIO): Promise<vo
     }
   }
 
-  const game = new Game(book, dice, { chosen });
+  const game = new Game(book, dice, { chosen, plugins });
   const show = (events: GameEvent[]) => {
-    for (const e of events) write(describe(e, game, labels) );
+    for (const e of events) write(describe(e, game, labels, say));
   };
   show(game.start());
 
@@ -118,15 +122,30 @@ export async function play(book: Book, dice: DiceSource, io: PlayIO): Promise<vo
       show(game.roll());
       continue;
     }
-    if (p === "duel") {
+    if (p === "block" || p === "duel") {
       const exit = game.current.exit;
-      const d = game.state.duel!;
-      if (exit?.type !== "duel") return;
-      const enemy = exit.enemies[d.enemy]!;
-      write(`\n${enemy.name}: ${d.enemyHealth} health. You: ${game.state.numbers[book.meta.duel!.health]} health.\n`);
-      const a = await ask(game.canFlee ? "[Enter] to fight, f to flee, q to quit: " : "[Enter] to fight, q to quit: ");
+      if (exit?.type !== "plugin" && exit?.type !== "duel") return;
+      const plugin = exit.type === "duel" ? "duel" : exit.plugin;
+      const view = game.blockView();
+      if (view.table) {
+        write("\n  " + view.table.headers.map((h) => say(plugin, h)).join(" | ") + "\n");
+        view.table.rows.forEach((r, i) => write(`${i === view.table!.current ? "> " : "  "}${r.join(" | ")}\n`));
+      }
+      for (const l of view.lines ?? []) write(`  ${say(plugin, l)}\n`);
+      const actions = game.blockActions();
+      write(actions.map((a, i) => `  ${i + 1}. ${say(plugin, a.label)}`).join("\n") + "\n");
+      const a = await ask("Your action (s for your sheet, q to quit): ");
       if (a === "q") return;
-      show(a === "f" && game.canFlee ? game.flee() : game.duelRound());
+      if (a === "s") {
+        write(sheet(game, labels));
+        continue;
+      }
+      const pick = actions[Number(a || "1") - 1];
+      if (!pick) {
+        write("Please type the number of an action.\n");
+        continue;
+      }
+      show(game.blockAct(pick.id));
       continue;
     }
     const choices = game.choices().filter((c) => c.available);
@@ -146,7 +165,7 @@ export async function play(book: Book, dice: DiceSource, io: PlayIO): Promise<vo
   }
 }
 
-function describe(e: GameEvent, game: Game, labels: Map<string, string>): string {
+function describe(e: GameEvent, game: Game, labels: Map<string, string>, say: (plugin: string, m: MessageRef) => string): string {
   switch (e.type) {
     case "enter": {
       const s = game.book.sections.find((x) => x.id === e.section)!;
@@ -161,12 +180,8 @@ function describe(e: GameEvent, game: Game, labels: Map<string, string>): string
       return `  (a global rule sends you to ${e.target})\n`;
     case "roll":
       return `  (you roll ${e.faces.join(" + ")} = ${e.total})\n`;
-    case "duel-round":
-      return `  (${e.enemy}: you ${e.playerTotal}, enemy ${e.enemyTotal}: ${e.winner === "tie" ? "tie" : e.winner === "player" ? "you hit" : "you are hit"})\n`;
-    case "duel-won":
-      return `  (${e.enemy} is defeated)\n`;
-    case "flee":
-      return `  (you flee, losing ${e.cost} health)\n`;
+    case "block":
+      return e.log.map((m) => `  (${say(e.plugin, m)})\n`).join("");
     case "inventory-full":
     case "underflow":
       return "";

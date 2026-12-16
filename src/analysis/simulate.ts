@@ -7,8 +7,9 @@ import type { Diagnostics } from "../diagnostics.js";
 import type { Book, Cond, Dice, EndKind, Section } from "../ir.js";
 import { condIds } from "../parser/conditions.js";
 import { seededDice, seededRandom } from "../engine/dice.js";
-import { duel as duelPlugin } from "../plugins/duel.js";
+import { duelMath } from "../plugins/duel.js";
 import { Game, GameError, type GameEvent } from "../engine/game.js";
+import type { BlockPlugin } from "../plugins/contract.js";
 
 export type Policy = "random" | "cautious" | "greedy";
 export const POLICIES: Policy[] = ["random", "cautious", "greedy"];
@@ -18,6 +19,15 @@ export interface SimOptions {
   seed: number;
   /** A game that takes more section entries than this is considered stuck in a loop. */
   maxSteps?: number;
+  /** The block plugins of the book. */
+  plugins?: readonly BlockPlugin[];
+}
+
+/** Exact odds of the exits of a plugin block, for the lowest, average and highest starting stats. */
+export interface BlockReport {
+  section: string;
+  plugin: string;
+  odds: Record<string, { min: number; average: number; max: number }>;
 }
 
 export interface PolicyStats {
@@ -42,6 +52,7 @@ export interface SimReport {
   /** How many games reached each ending section. */
   endings: Record<string, number>;
   duels: DuelReport[];
+  blocks: BlockReport[];
 }
 
 interface Observations {
@@ -69,7 +80,7 @@ export function simulate(book: Book, diags: Diagnostics, options: SimOptions): S
     let totalLength = 0;
     let finished = 0;
     for (let run = 0; run < perPolicy; run++) {
-      const result = playOne(book, sections, policy, random, dice, maxSteps, obs, visits);
+      const result = playOne(book, sections, policy, random, dice, maxSteps, obs, visits, options.plugins ?? []);
       stats.games++;
       if (result.ending !== "stuck") {
         totalLength += result.steps;
@@ -84,7 +95,7 @@ export function simulate(book: Book, diags: Diagnostics, options: SimOptions): S
   }
 
   report(book, sections, obs, diags);
-  return { policies, visits, endings: endingVisits, duels: duelReports(book) };
+  return { policies, visits, endings: endingVisits, duels: duelReports(book), blocks: blockReports(book, options.plugins ?? []) };
 }
 
 // ---------- one game ----------
@@ -98,9 +109,10 @@ function playOne(
   maxSteps: number,
   obs: Observations,
   visits: Record<string, number>,
+  plugins: readonly BlockPlugin[],
 ): { ending: EndKind | "stuck"; steps: number; endSection: string | null } {
   const chosen = book.choose ? pickSome(book.choose.items, book.choose.count, random) : [];
-  const game = new Game(book, dice, { chosen });
+  const game = new Game(book, dice, { chosen, plugins });
   const lostSoFar = new Set<string>();
   const recent: string[] = [];
   const firstSeen = new Map<string, number>();
@@ -147,11 +159,17 @@ function playOne(
         observe(game.roll());
         continue;
       }
-      if (pending === "duel") {
-        const health = book.meta.duel ? (game.state.numbers[book.meta.duel.health] ?? 0) : 0;
-        const max = book.meta.duel ? (game.state.maxima[book.meta.duel.health] ?? health) : health;
-        const flee = game.canFlee && (policy === "cautious" ? health <= max / 3 : policy === "random" && random() < 0.2);
-        observe(flee ? game.flee() : game.duelRound());
+      if (pending === "block" || pending === "duel") {
+        // Random takes any action. Cautious takes the first safe action, or else the first one;
+        // greedy takes the first action that is not marked safe, or else the first one.
+        const actions = game.blockActions();
+        const pick =
+          policy === "random"
+            ? actions[Math.floor(random() * actions.length)]!
+            : policy === "cautious"
+              ? (actions.find((a) => a.cautious) ?? actions[0]!)
+              : (actions.find((a) => !a.cautious) ?? actions[0]!);
+        observe(game.blockAct(pick.id));
         continue;
       }
       const views = game.choices();
@@ -266,8 +284,44 @@ function duelReports(book: Book): DuelReport[] {
   for (const s of book.sections) {
     if (s.exit?.type !== "duel") continue;
     const enemies = s.exit.enemies.map((e) => ({ attack: e.stats[cfg.attack] ?? 0, health: e.stats[cfg.health] ?? 0 }));
-    const odds = (pa: number, ph: number) => duelPlugin.odds({ playerAttack: pa, playerHealth: ph, enemies, damage: cfg.damage, isDead }).win;
+    const odds = (pa: number, ph: number) => duelMath.odds({ playerAttack: pa, playerHealth: ph, enemies, damage: cfg.damage, isDead }).win;
     out.push({ section: s.id, win: { min: odds(a.min, h.min), average: odds(a.average, h.average), max: odds(a.max, h.max) } });
+  }
+  return out;
+}
+
+/** Starting values of every stat at its lowest, average and highest, and of every counter at its start. */
+function startingNumbers(book: Book): { min: Record<string, number>; average: Record<string, number>; max: Record<string, number> } {
+  const out = { min: {} as Record<string, number>, average: {} as Record<string, number>, max: {} as Record<string, number> };
+  for (const d of book.state) {
+    if (d.type === "stat") {
+      const r = range(d.initial);
+      out.min[d.id] = r.min;
+      out.average[d.id] = r.average;
+      out.max[d.id] = r.max;
+    } else if (d.type === "counter") {
+      out.min[d.id] = out.average[d.id] = out.max[d.id] = d.start;
+    }
+  }
+  return out;
+}
+
+function blockReports(book: Book, plugins: readonly BlockPlugin[]): BlockReport[] {
+  const byName = new Map(plugins.map((p) => [p.name, p]));
+  const start = startingNumbers(book);
+  const out: BlockReport[] = [];
+  for (const s of book.sections) {
+    const exit = s.exit;
+    if (exit?.type !== "plugin") continue;
+    const plugin = byName.get(exit.plugin);
+    if (!plugin?.odds) continue;
+    const config = book.meta.pluginSettings?.[plugin.name] as never;
+    const at = (numbers: Record<string, number>) => plugin.odds!(exit.params, config, { ...numbers });
+    const [lo, mid, hi] = [at(start.min), at(start.average), at(start.max)];
+    const odds: BlockReport["odds"] = {};
+    // Only the exits the plugin gives odds for: the others depend on the reader's choices.
+    for (const x of exit.exits) if (x.key in mid) odds[x.key] = { min: lo[x.key] ?? 0, average: mid[x.key] ?? 0, max: hi[x.key] ?? 0 };
+    out.push({ section: s.id, plugin: plugin.name, odds });
   }
   return out;
 }
@@ -309,6 +363,10 @@ export function formatReport(r: SimReport, book: Book): string {
   lines.push(`LEAST ${sorted.slice(-5).reverse().map(([id, n]) => `${id} ${n}`).join(", ")}`);
   for (const d of r.duels) {
     lines.push(`DUEL  ${d.section}: win ${pct(d.win.min)} with the lowest starting stats, ${pct(d.win.average)} average, ${pct(d.win.max)} highest`);
+  }
+  for (const b of r.blocks) {
+    const odds = Object.entries(b.odds).map(([k, o]) => `${k} ${pct(o.min)} / ${pct(o.average)} / ${pct(o.max)}`);
+    lines.push(`BLOCK ${b.section} (${b.plugin}): ${odds.join(", ")} (lowest / average / highest starting stats)`);
   }
   return lines.join("\n");
 }

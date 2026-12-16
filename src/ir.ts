@@ -32,6 +32,8 @@ export interface Meta {
   messages?: Record<string, string>;
   demo?: { ending: string };
   plugins: string[];
+  /** The metadata keys named like a declared plugin: the settings of that plugin, as written. */
+  pluginSettings?: Record<string, unknown>;
 }
 
 export interface DuelConfig {
@@ -187,7 +189,7 @@ export type Inline =
   | { type: "strong"; children: Inline[] }
   | { type: "ref"; target: string; src: SourceLoc };
 
-export type Exit = ChoicesExit | RollExit | DuelExit | EndExit;
+export type Exit = ChoicesExit | RollExit | DuelExit | PluginExit | EndExit;
 
 export interface ChoicesExit {
   type: "choices";
@@ -220,6 +222,18 @@ export interface DuelExit {
   enemies: Enemy[];
   win: string;
   flee: { after: number; target: string } | null;
+  src: SourceLoc;
+}
+
+/** A block of a plugin, `::: NAME ... :::`, that ends its section. */
+export interface PluginExit {
+  type: "plugin";
+  /** The plugin name, which is also the block name. */
+  plugin: string;
+  /** What the plugin's `parse` returned: plain JSON, opaque to the core. */
+  params: unknown;
+  /** Every way out of the block. The plugin refers to them by key; the core keeps the targets. */
+  exits: { key: string; target: string; label: string }[];
   src: SourceLoc;
 }
 

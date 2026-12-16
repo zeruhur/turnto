@@ -42,6 +42,8 @@ export function exitTargets(s: Section): string[] {
       return e.branches.map((b) => b.target);
     case "duel":
       return [e.win, ...(e.flee ? [e.flee.target] : [])];
+    case "plugin":
+      return e.exits.map((x) => x.target);
     case "end":
       return [];
   }

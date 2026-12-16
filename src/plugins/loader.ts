@@ -67,13 +67,25 @@ export function declaredPlugins(source: string): unknown {
  * Module paths and package names resolve from the working directory.
  */
 export async function loadBackend(specifier: string, source: string): Promise<Backend> {
+  declaredBackend(source);
+  const require = createRequire(resolve("turnto-loader.cjs"));
+  const file = require.resolve(specifier);
+  return useBackend((await import(pathToFileURL(file).href)).default, source);
+}
+
+/** The one plugin name a backend book declares (E018 otherwise). Checked before any code is imported. */
+export function declaredBackend(source: string): string {
   const names = declaredPlugins(source);
   if (!Array.isArray(names) || names.length !== 1 || typeof names[0] !== "string")
     throw new Error("E018: the book must declare exactly one plugin in its metadata (plugins: [name])");
-  const require = createRequire(resolve("turnto-loader.cjs"));
-  const file = require.resolve(specifier);
-  const backend = validateBackend((await import(pathToFileURL(file).href)).default);
-  if (backend.name !== names[0]) throw new Error(`E018: the book declares the plugin '${names[0]}', but the module is '${backend.name}'`);
+  return names[0];
+}
+
+/** Checks an imported module as the backend of a book: complete (E017) and with the declared name (E018). */
+export function useBackend(value: unknown, source: string): Backend {
+  const name = declaredBackend(source);
+  const backend = validateBackend(value);
+  if (backend.name !== name) throw new Error(`E018: the book declares the plugin '${name}', but the module is '${backend.name}'`);
   return backend;
 }
 
@@ -82,12 +94,13 @@ export function backendContext(source: string, backend: Backend, draft: boolean)
   const metadata = parseYaml(frontMatter(source)!.yaml);
   const ids = metadata.draft_targets;
   if (!draft) {
-    if (ids !== undefined) throw new Error("Remove draft_targets for release or pass --draft");
+    if (ids !== undefined) throw new Error("E020: the book has draft_targets: remove them for a release, or build with --draft");
     return { metadata, draftTargets: null };
   }
-  if (backend.supportsDraft !== true) throw new Error("This backend does not support --draft");
+  if (backend.supportsDraft !== true) throw new Error(`E020: the backend '${backend.name}' does not support --draft`);
+  // Section ids start with a letter (ID in the grammar of section 15).
   if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
-      ids.some(id => typeof id !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(id)))
-    throw new Error("--draft requires a non-empty draft_targets list of unique section IDs");
+      ids.some((id) => typeof id !== "string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(id)))
+    throw new Error("E020: --draft needs draft_targets, a non-empty list of distinct section ids");
   return { metadata, draftTargets: ids };
 }

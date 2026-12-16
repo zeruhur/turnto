@@ -5,10 +5,13 @@ import { type AnalysisOptions, DEFAULT_OPTIONS, analyze } from "./analysis/stati
 import { parseBook, type ParseResult } from "./parser/parser.js";
 import { parse as parseToml } from "./toml.js";
 import { loadTemplate, type TemplateInfo } from "./templates.js";
+import { PluginRegistry } from "./plugins/registry.js";
 
 export interface Config {
   book?: { entry?: string };
   build?: { seed?: number; out?: string; template?: string; layout?: boolean; layout_iterations?: number };
+  /** Plugin name = module path (relative to the book) or package name. */
+  plugins?: Record<string, unknown>;
   player?: { unavailable_choices?: string; dice?: string; undo?: string };
   validate?: { generic_copies?: number; min_dpi?: number; sim_runs?: number; check_runs?: number };
   [key: string]: unknown;
@@ -34,8 +37,9 @@ export interface CheckResult extends ParseResult {
  * Parses, analyses and simulates a book from disk.
  * `runs` overrides the number of simulated games; by default `validate.check_runs` (1500).
  */
-export function checkBook(entry: string, config: Config = loadConfig(dirname(entry)), runs?: number): CheckResult {
-  const parsed = parseBook(entry, (p) => readFileSync(p, "utf8"));
+/** `plugins` holds the block plugins of the build (see loadPlugins); without it, a book with plugin blocks fails with E018. */
+export function checkBook(entry: string, config: Config = loadConfig(dirname(entry)), runs?: number, plugins: PluginRegistry = new PluginRegistry()): CheckResult {
+  const parsed = parseBook(entry, (p) => readFileSync(p, "utf8"), plugins);
   const result: CheckResult = { ...parsed, sim: null };
   // A syntax error leaves the IR incomplete, so the analysis would only add noise.
   if (result.diagnostics.items.some((d) => d.code === "E000")) return result;
@@ -56,6 +60,7 @@ export function checkBook(entry: string, config: Config = loadConfig(dirname(ent
     result.diagnostics.add("E015", `turnto.toml: ${(e as Error).message}`, { file: join(dirname(entry), "turnto.toml"), line: 1 });
   }
   analyze(result.book, result.diagnostics, {
+    plugins,
     template,
     genericCopies: config.validate?.generic_copies ?? DEFAULT_OPTIONS.genericCopies,
     minDpi: config.validate?.min_dpi ?? DEFAULT_OPTIONS.minDpi,
@@ -64,7 +69,7 @@ export function checkBook(entry: string, config: Config = loadConfig(dirname(ent
   });
   const n = runs ?? config.validate?.check_runs ?? 1500;
   if (n > 0 && !result.diagnostics.hasErrors) {
-    result.sim = simulate(result.book, result.diagnostics, { runs: n, seed: config.build?.seed ?? 1 });
+    result.sim = simulate(result.book, result.diagnostics, { runs: n, seed: config.build?.seed ?? 1, plugins: plugins.loaded.map((l) => l.plugin) });
   }
   return result;
 }

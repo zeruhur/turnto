@@ -1,0 +1,65 @@
+---
+turnto: 0.1
+title: The Hounds of Varrow
+lang: en
+plugins: [chase]
+chase: { speed: AGILITY, stamina: STAMINA }
+---
+
+% An example book for the chase plugin (examples/plugins/chase/chase.mjs).
+% turnto check hounds.turn --plugin ./chase.mjs, or with the turnto.toml next to it.
+
+::: state
+stat      AGILITY  "AGILITY"  1d6+6
+stat      STAMINA  "STAMINA"  2d6+12
+codeword  SEEN
+rule      STAMINA <= 0 -> exhausted
+:::
+
+# gate | The gate
+@start
+The bolt gives way and you are out in the night. Behind you, the kennel doors bang open.
+
+-> fields "If you run across the fields"
+-> road "If you take the road"
+
+# fields | The fields
+The furrows slow you down, but the hounds lose your scent in the mud.
+
+::: chase
+pursuer "The hounds" 6
+lead    2
+escape  4 -> river
+caught  -> taken
+hide    -> barn
+:::
+
+# road | The road
++ SEEN
+The road is fast, and the moon shows you to every hound in the county.
+
+::: chase
+pursuer "The hounds" 8
+lead    1
+escape  3 -> river
+caught  -> taken
+hide    -> barn
+:::
+
+# barn | The barn
+You burrow into the hay and wait. The baying passes and fades.
+
+? SEEN -> taken "If you were seen on the road"
+else -> river "Otherwise, at dawn you slip away to the river"
+
+# river | The river
+@end victory
+The water closes over your tracks. Varrow is behind you.
+
+# taken | Taken
+@end death
+Teeth, torches, and the long walk back to the kennels.
+
+# exhausted | Exhausted
+@end death
+Your legs give out. You hear them coming and cannot rise.

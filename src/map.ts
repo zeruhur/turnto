@@ -32,7 +32,7 @@ export interface MapNode {
   rules: string[];
 }
 
-export type EdgeKind = "choice" | "conditional" | "else" | "roll" | "win" | "flee" | "return" | "reference";
+export type EdgeKind = "choice" | "conditional" | "else" | "roll" | "win" | "flee" | "block" | "return" | "reference";
 
 export interface MapEdge {
   from: string;
@@ -121,6 +121,9 @@ export function bookMap(book: Book, numbering: Numbering, diagnostics: Diagnosti
       case "duel":
         add(e.win, "win", "win");
         if (e.flee) add(e.flee.target, "flee", `flee after ${e.flee.after}`);
+        break;
+      case "plugin":
+        for (const x of e.exits) add(x.target, "block", x.label);
         break;
       case "end":
         break;
@@ -216,7 +219,7 @@ export function toDot(map: BookMap): string {
     const attrs: string[] = [];
     if (e.label) attrs.push(`label=${dotString(e.label)}`);
     if (e.kind === "conditional" || e.kind === "else") attrs.push("style=dashed");
-    if (e.kind === "roll" || e.kind === "win" || e.kind === "flee") attrs.push("style=bold");
+    if (e.kind === "roll" || e.kind === "win" || e.kind === "flee" || e.kind === "block") attrs.push("style=bold");
     if (e.kind === "return" || e.kind === "reference") attrs.push("style=dotted");
     lines.push(`  ${dotString(e.from)} -> ${dotString(e.to)}${attrs.length ? ` [${attrs.join(", ")}]` : ""};`);
   }
@@ -235,7 +238,7 @@ export function toMermaid(map: BookMap): string {
     lines.push(`  ${key.get(n.id)}${shape[0]}${label}${shape[1]}`);
   }
   for (const e of map.edges) {
-    const arrow = e.kind === "conditional" || e.kind === "else" || e.kind === "return" || e.kind === "reference" ? "-.->" : e.kind === "roll" || e.kind === "win" || e.kind === "flee" ? "==>" : "-->";
+    const arrow = e.kind === "conditional" || e.kind === "else" || e.kind === "return" || e.kind === "reference" ? "-.->" : e.kind === "roll" || e.kind === "win" || e.kind === "flee" || e.kind === "block" ? "==>" : "-->";
     lines.push(`  ${key.get(e.from)} ${arrow}${e.label ? `|"${text(e.label)}"|` : ""} ${key.get(e.to)}`);
   }
   const classes: Record<string, string> = {

@@ -1,9 +1,10 @@
 // The shared evaluator: the execution semantics of section 6 of the specification.
 // The web player, the simulations and the terminal player all run games through this class.
 
-import type { Book, Choice, Cond, Effect, EndKind, Operand, Section, StateDecl } from "../ir.js";
+import type { Book, Choice, Cond, Effect, EndKind, Operand, PluginExit, Section, StateDecl } from "../ir.js";
 import { type DiceSource, roll } from "./dice.js";
-import { duel as duelPlugin } from "../plugins/duel.js";
+import { asPluginExit, duelBlock } from "../plugins/duel.js";
+import type { BlockAction, BlockPlugin, BlockView, MessageRef, StateView } from "../plugins/contract.js";
 
 export interface GameState {
   /** Current section id. */
@@ -19,17 +20,12 @@ export interface GameState {
   /** Where `return` leads, set when the reader enters a generic section. */
   returnTo: string | null;
   ended: EndKind | null;
-  duel: DuelProgress | null;
+  /** The run state of the current block (a duel or a plugin block), as the plugin returned it. */
+  block: { run: unknown } | null;
   /** Items the reader gained with a full inventory: the reader must drop something or leave them. */
   pendingItems: string[];
   /** Number of section entries so far. */
   steps: number;
-}
-
-export interface DuelProgress {
-  enemy: number;
-  enemyHealth: number;
-  round: number;
 }
 
 export type GameEvent =
@@ -37,9 +33,8 @@ export type GameEvent =
   | { type: "effect"; effect: Effect; before: number | boolean; after: number | boolean }
   | { type: "rule"; target: string }
   | { type: "roll"; faces: number[]; total: number; target: string }
-  | { type: "duel-round"; enemy: string; playerTotal: number; enemyTotal: number; winner: "player" | "enemy" | "tie"; playerHealth: number; enemyHealth: number }
-  | { type: "duel-won"; enemy: string }
-  | { type: "flee"; cost: number }
+  /** What a block reports after an action, to translate with the plugin's sentences. */
+  | { type: "block"; plugin: string; log: MessageRef[] }
   | { type: "inventory-full"; item: string }
   /** An effect tried to take a stat or counter below its minimum and was stopped there. */
   | { type: "underflow"; effect: Effect; before: number; wanted: number }
@@ -69,8 +64,10 @@ export class Game {
   constructor(
     readonly book: Book,
     private readonly dice: DiceSource,
-    options: { chosen?: string[] } = {},
+    options: { chosen?: string[]; plugins?: readonly BlockPlugin[] } = {},
   ) {
+    this.plugins.set(duelBlock.name, duelBlock as BlockPlugin);
+    for (const p of options.plugins ?? []) this.plugins.set(p.name, p);
     for (const s of book.sections) this.sections.set(s.id, s);
     for (const d of book.state) this.decls.set(d.id, d);
     this.state = this.initialState(options.chosen ?? []);
@@ -107,7 +104,7 @@ export class Game {
       lost: [],
       returnTo: null,
       ended: null,
-      duel: null,
+      block: null,
       pendingItems: [],
       steps: 0,
     };
@@ -125,12 +122,13 @@ export class Game {
   }
 
   /** What the reader must do next. */
-  get pending(): "end" | "inventory" | "roll" | "duel" | "choice" | "stuck" {
+  /** What the game waits for. A duel is a block; it keeps its own name so callers can tell it apart. */
+  get pending(): "end" | "inventory" | "roll" | "duel" | "block" | "choice" | "stuck" {
     if (this.state.ended) return "end";
     if (this.state.pendingItems.length) return "inventory";
     const exit = this.current.exit;
     if (exit?.type === "roll") return "roll";
-    if (exit?.type === "duel") return "duel";
+    if ((exit?.type === "duel" || exit?.type === "plugin") && this.state.block) return this.blockActions().length ? (exit.type === "duel" ? "duel" : "block") : "stuck";
     if (exit?.type === "choices" && this.choices().some((c) => c.available)) return "choice";
     return "stuck";
   }
@@ -196,7 +194,7 @@ export class Game {
     if (s.directives.generic && prev && !prev.directives.generic && this.state.steps > 0) this.state.returnTo = prev.id;
     this.state.section = id;
     this.state.steps++;
-    this.state.duel = null;
+    this.state.block = null;
     this.events.push({ type: "enter", section: id });
 
     for (const e of s.effects) {
@@ -208,10 +206,8 @@ export class Game {
       this.events.push({ type: "end", kind: s.directives.end });
       return;
     }
-    if (s.exit?.type === "duel") {
-      const first = s.exit.enemies[0]!;
-      this.state.duel = { enemy: 0, enemyHealth: first.stats[this.duelConfig().health] ?? 0, round: 0 };
-    }
+    const block = this.blockExit(s);
+    if (block) this.state.block = { run: this.plugin(block.plugin).start(block.params, this.pluginConfig(block.plugin), this.view()) };
   }
 
   /** Checks the global rules after a change of state. Returns true if one fired. */
@@ -356,64 +352,98 @@ export class Game {
     });
   }
 
-  // ---------- duels ----------
+  // ---------- plugin blocks ----------
 
-  private duelConfig() {
-    const cfg = this.book.meta.duel;
-    if (!cfg) throw new GameError("the book has duels but no duel metadata");
-    return cfg;
+  private readonly plugins = new Map<string, BlockPlugin>();
+
+  private plugin(name: string): BlockPlugin {
+    const p = this.plugins.get(name);
+    if (!p) throw new GameError(`the plugin '${name}' is not loaded`);
+    return p;
   }
 
-  get canFlee(): boolean {
-    const exit = this.current.exit;
-    return exit?.type === "duel" && exit.flee !== null && (this.state.duel?.round ?? 0) >= exit.flee.after;
+  private pluginConfig(name: string): never {
+    if (name === "duel") {
+      if (!this.book.meta.duel) throw new GameError("the book has duels but no duel metadata");
+      return this.book.meta.duel as never;
+    }
+    return this.book.meta.pluginSettings?.[name] as never;
   }
 
-  /** Plays one round of the current duel. */
-  duelRound(): GameEvent[] {
-    const exit = this.current.exit;
-    const progress = this.state.duel;
-    if (this.pending !== "duel" || exit?.type !== "duel" || !progress) throw new GameError("there is no duel to fight");
-    const cfg = this.duelConfig();
+  /** The block that ends a section, if any: a plugin block, or a duel seen as the duel plugin. */
+  private blockExit(s: Section): PluginExit | null {
+    if (s.exit?.type === "plugin") return s.exit;
+    if (s.exit?.type === "duel") return asPluginExit(s.exit);
+    return null;
+  }
+
+  /** A copy of the state for a plugin: it can read it, not change it. */
+  view(): StateView {
+    const st = this.state;
+    return { numbers: { ...st.numbers }, maxima: { ...st.maxima }, items: [...st.items], codewords: [...st.codewords] };
+  }
+
+  private currentBlock() {
+    const exit = this.blockExit(this.current);
+    if (!exit || !this.state.block) throw new GameError("there is no block now");
+    return { exit, plugin: this.plugin(exit.plugin), config: this.pluginConfig(exit.plugin), run: this.state.block.run };
+  }
+
+  /** What the reader can do in the current plugin block. */
+  blockActions(): BlockAction[] {
+    const b = this.currentBlock();
+    return b.plugin.actions(b.exit.params, b.config, b.run, this.view());
+  }
+
+  /** What the reader sees of the current plugin block. */
+  blockView(): BlockView {
+    const b = this.currentBlock();
+    return b.plugin.view(b.exit.params, b.config, b.run, this.view());
+  }
+
+  /** Does an action of the current plugin block. */
+  blockAct(action: string): GameEvent[] {
+    if (this.pending !== "block" && this.pending !== "duel") throw new GameError(`cannot act in a block now: the game is waiting for ${this.pending}`);
+    const b = this.currentBlock();
+    if (!this.blockActions().some((a) => a.id === action)) throw new GameError(`'${action}' is not an action of this block now`);
     return this.act(() => {
-      const enemy = exit.enemies[progress.enemy]!;
-      const { playerTotal, enemyTotal, winner } = duelPlugin.round(
-        this.dice, this.state.numbers[cfg.attack] ?? 0, enemy.stats[cfg.attack] ?? 0,
-      );
-      progress.round++;
-      if (winner === "player") progress.enemyHealth -= cfg.damage;
-      if (winner === "enemy") this.state.numbers[cfg.health] = this.clamp(cfg.health, (this.state.numbers[cfg.health] ?? 0) - cfg.damage);
-      this.events.push({
-        type: "duel-round",
-        enemy: enemy.name,
-        playerTotal,
-        enemyTotal,
-        winner,
-        playerHealth: this.state.numbers[cfg.health] ?? 0,
-        enemyHealth: progress.enemyHealth,
+      const step = b.plugin.act(b.exit.params, b.config, b.run, this.view(), action, {
+        roll: (count, sides) => roll({ count, sides, modifier: 0 }, this.dice).faces,
       });
-      if (winner === "enemy" && this.fireRules(0)) return;
-      if (progress.enemyHealth <= 0) {
-        this.events.push({ type: "duel-won", enemy: enemy.name });
-        const next = exit.enemies[progress.enemy + 1];
-        if (next) {
-          progress.enemy++;
-          progress.enemyHealth = next.stats[cfg.health] ?? 0;
-        } else this.enter(exit.win, 0);
+      this.state.block = { run: JSON.parse(JSON.stringify(step.run ?? null)) };
+      if (step.log?.length) this.events.push({ type: "block", plugin: b.plugin.name, log: step.log });
+      let changed = false;
+      for (const c of step.changes ?? []) {
+        const effect: Effect =
+          "add" in c
+            ? { op: c.add >= 0 ? "+" : "-", id: c.id, amount: Math.abs(c.add), lost: false, cond: null, text: null, pos: 0, src: b.exit.src }
+            : { op: c.set ? "+" : "-", id: c.id, amount: null, lost: false, cond: null, text: null, pos: 0, src: b.exit.src };
+        if (this.apply(effect)) changed = true;
+      }
+      if (changed && this.fireRules(0)) return;
+      if (step.exit !== undefined) {
+        const target = b.exit.exits.find((x) => x.key === step.exit)?.target;
+        if (target === undefined) throw new GameError(`plugin '${b.plugin.name}' took an unknown exit '${step.exit}'`);
+        this.enter(target, 0);
       }
     });
   }
 
+  // ---------- duels ----------
+  // Shortcuts for the actions of the built-in duel block.
+
+  get canFlee(): boolean {
+    return this.pending === "duel" && this.blockActions().some((a) => a.id === "flee");
+  }
+
+  /** Plays one round of the current duel. */
+  duelRound(): GameEvent[] {
+    if (this.current.exit?.type !== "duel") throw new GameError("there is no duel to fight");
+    return this.blockAct("fight");
+  }
+
   flee(): GameEvent[] {
-    const exit = this.current.exit;
-    if (!this.canFlee || exit?.type !== "duel" || !exit.flee) throw new GameError("the reader cannot flee now");
-    const cfg = this.duelConfig();
-    const target = exit.flee.target;
-    return this.act(() => {
-      this.state.numbers[cfg.health] = this.clamp(cfg.health, (this.state.numbers[cfg.health] ?? 0) - cfg.flee_cost);
-      this.events.push({ type: "flee", cost: cfg.flee_cost });
-      if (this.fireRules(0)) return;
-      this.enter(target, 0);
-    });
+    if (!this.canFlee) throw new GameError("the reader cannot flee now");
+    return this.blockAct("flee");
   }
 }
