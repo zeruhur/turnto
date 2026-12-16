@@ -54,7 +54,7 @@ The website, **[zeruhur.github.io/turnto](https://zeruhur.github.io/turnto/)**, 
 
 ## Status
 
-Version **0.2.0**, implementing format 0.1. The MVP (0.1.0) met every acceptance criterion: see [section 14 of the specification](docs/spec.md#14-mvp-acceptance-criteria). 0.2.0 adds the map of the book, the layout loop, the `pocket` template and custom templates, publication on npm, and the manual and website in Italian: see the [CHANGELOG](CHANGELOG.md). Plans: external plugins for other combat systems, an editor integration, and more templates.
+Version **0.2.0**, implementing format 0.1. The MVP (0.1.0) met every acceptance criterion: see [section 14 of the specification](docs/spec.md#14-mvp-acceptance-criteria). 0.2.0 adds the map of the book, the layout loop, the `pocket` template and custom templates, publication on npm, and the manual and website in Italian: see the [CHANGELOG](CHANGELOG.md). The next version adds block plugins, for chases, card draws or combat systems of your own: see [section 9 of the specification](docs/spec.md#9-combat-and-plugins). Plans: an editor integration and more templates.
 
 ## Development
 

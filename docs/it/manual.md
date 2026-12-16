@@ -252,6 +252,46 @@ A ogni round il lettore tira due dadi e aggiunge il suo punteggio di attacco, po
 
 Il libro stampato spiega le regole del combattimento una volta sola, nella pagina delle regole, e mostra ogni duello come una tabella con le caselle per spuntare la salute degli avversari. `turnto sim` dà le probabilità esatte di vincere ogni duello, per il lettore iniziale più debole, medio e più forte: usale per bilanciare gli scontri.
 
+### Altre meccaniche: i plugin
+
+Un **plugin a blocchi** aggiunge un altro tipo di blocco, per un inseguimento, una pesca di carte o un sistema di combattimento tuo. Un plugin è un modulo JavaScript; la [specifica](../spec.md#9-combat-and-plugins) descrive cosa deve contenere. In `examples/plugins/chase/` ce n'è uno completo.
+
+Indica nei metadati i plugin che il libro usa, con le loro impostazioni sotto il nome del plugin:
+
+```
+---
+turnto: 0.1
+title: I segugi di Varrow
+lang: it
+plugins: [chase]
+chase: { speed: AGILITA, stamina: RESISTENZA }
+---
+```
+
+Poi scrivi il suo blocco alla fine di una sezione, come un duello:
+
+```
+::: chase
+pursuer "I segugi" 8
+lead    1
+escape  3 -> fiume
+caught  -> preso
+:::
+```
+
+Il libro non dice dove si trova il codice. Il modulo lo indichi a Turnto quando compili, dalla riga di comando oppure una volta sola in `turnto.toml`:
+
+```
+turnto check segugi.turn --plugin ./chase.mjs
+```
+
+```toml
+[plugins]
+chase = "./chase.mjs"
+```
+
+Da quel momento ogni comando usa il plugin: `turnto check` controlla i suoi blocchi e ne riporta le probabilità, `turnto play` e la versione web li giocano, `turnto build pdf` li stampa e aggiunge le loro regole alla pagina delle regole, e `turnto map` disegna le loro uscite. Un plugin gira con tutti i permessi del tuo computer, e la versione web mette il suo codice nella pagina: usa solo plugin di cui ti fidi.
+
 ## 9. Sezioni speciali
 
 Le direttive vanno nelle righe subito dopo l'intestazione della sezione.
@@ -489,7 +529,12 @@ min_dpi = 300              # W111 sotto questa risoluzione
 unavailable_choices = "hidden"   # oppure "disabled"
 dice = "auto"                    # oppure "manual"
 undo = "debug"                   # oppure "always"
+
+[plugins]
+chase = "./plugins/chase.mjs"    # il modulo di ogni plugin a blocchi, relativo al libro
 ```
+
+`--plugin MODULO` sulla riga di comando aggiunge un modulo, oppure sostituisce quello che `turnto.toml` indica per lo stesso plugin.
 
 ## 18. Lingua
 
@@ -516,6 +561,8 @@ Le chiavi e i loro segnaposto sono nella [specifica](../spec.md#7-printed-text-a
 **W103 su una scelta che sai essere possibile.** Gli avvisi probabili vengono dalle simulazioni: un percorso molto raro può non essere mai giocato. Aumenta `check_runs`, oppure controlla che il percorso non sia bloccato da una condizione precedente.
 
 **Il libro stampato mostra un numero senza sezione (W117).** Un `[[rimando]]` punta a una sezione che esiste solo nell'altro output. Sposta il rimando in una sezione con lo stesso `@only`.
+
+**E018 dice che un plugin non ha un modulo.** Il libro dichiara un plugin in `plugins:`, ma non hai indicato il suo modulo. Aggiungi `--plugin ./modulo.mjs`, oppure aggiungi il plugin a `[plugins]` in `turnto.toml`.
 
 **Typst non viene trovato.** Installa Typst, oppure imposta `TURNTO_TYPST` con il suo percorso.
 
