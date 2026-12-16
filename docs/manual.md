@@ -248,6 +248,45 @@ Each round, the reader rolls two dice and adds their attack, then rolls for the 
 
 The printed book explains the combat rules once, in the rules page, and shows each duel as a table with boxes to tick off the enemies' health. `turnto sim` gives the exact odds of winning each duel, for the weakest, average and strongest starting reader: use them to balance your fights.
 
+### Other mechanics: plugins
+
+A **block plugin** adds another kind of block, for a chase, a card draw or a combat system of your own. A plugin is a JavaScript module; the [specification](spec.md#9-combat-and-plugins) describes what it must contain. `examples/plugins/chase/` has a complete one.
+
+Name the plugins your book uses in the metadata, with their settings under the plugin's name:
+
+```
+---
+turnto: 0.1
+title: The Hounds of Varrow
+plugins: [chase]
+chase: { speed: AGILITY, stamina: STAMINA }
+---
+```
+
+Then write its block at the end of a section, like a duel:
+
+```
+::: chase
+pursuer "The hounds" 8
+lead    1
+escape  3 -> river
+caught  -> taken
+:::
+```
+
+The book does not say where the code is. Give the module to Turnto when you build, on the command line or once in `turnto.toml`:
+
+```
+turnto check hounds.turn --plugin ./chase.mjs
+```
+
+```toml
+[plugins]
+chase = "./chase.mjs"
+```
+
+Every command then uses the plugin: `turnto check` checks its blocks and reports their odds, `turnto play` and the web version play them, `turnto build pdf` prints them and adds their rules to the rules page, and `turnto map` draws their exits. A plugin runs with all the rights of your computer, and the web version puts its code in the page: use only plugins you trust.
+
 ## 9. Special sections
 
 Directives go on the lines right after the section header.
@@ -485,7 +524,12 @@ min_dpi = 300              # W111 below this resolution
 unavailable_choices = "hidden"   # or "disabled"
 dice = "auto"                    # or "manual"
 undo = "debug"                   # or "always"
+
+[plugins]
+chase = "./plugins/chase.mjs"    # the module of each block plugin, relative to the book
 ```
+
+`--plugin MODULE` on the command line adds a module, or replaces the one `turnto.toml` gives for the same plugin.
 
 ## 18. Language
 
@@ -514,6 +558,8 @@ The keys and their placeholders are in the [specification](spec.md#7-printed-tex
 **W103 on a choice you know is possible.** Probable warnings come from simulations: a path that is very rare may never be played. Raise `check_runs`, or check that the path is not blocked by an earlier condition.
 
 **The printed book shows a number with no section (W117).** A `[[reference]]` points to a section that exists only in the other output. Move the reference into a section with the same `@only`.
+
+**E018 says a plugin has no module.** The book declares a plugin in `plugins:`, but you did not give its module. Add `--plugin ./module.mjs`, or the plugin to `[plugins]` in `turnto.toml`.
 
 **Typst was not found.** Install Typst, or set `TURNTO_TYPST` to its path.
 

@@ -6,8 +6,18 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 
 ### Added
 
-- **Experimental plugin backends** (API 1): `turnto check --plugin MODULE` and `turnto build html --plugin MODULE` run a trusted module that parses, checks and builds a book instead of the core. The book declares the plugin in `plugins: [name]`; the module must export a complete backend with that name. See section 9 of the specification. The duel moved behind an internal module, with the same behaviour.
+- **Block plugins** (API 1): a JavaScript module can add a block, `::: NAME ... :::`, that ends a section like a duel. The book declares the plugins it uses in `plugins: [...]`, with their settings under the plugin's name; the modules come only from `--plugin` (repeatable, on every command) or from the new `[plugins]` table of `turnto.toml`, never from the book. The parser, the checks, the simulations, `turnto play`, the web version, the PDF and the map all use them. The contract (schema, validator contract, execution, print rendering, sentences) is in section 9 of the specification, and the package exports its types. `examples/plugins/chase/` is a complete plugin with a book.
+- The duel is the first block plugin: it plays, prints and explains its rules through the same contract. Its syntax, its IR, its sentences and its odds do not change.
+- The IR has a `plugin` exit type and `meta.pluginSettings`, also in the JSON Schema. `Game` has `blockActions()`, `blockView()` and `blockAct()`; the game state keeps the run of the current block in `block`.
+- Error codes E019 (a plugin block or its settings do not match the plugin's schemas, or the plugin's checks fail) and W118 (a warning from the plugin's checks). E006, E017 and E018 now cover block plugins.
+- **Experimental plugin backends** (API 1): `turnto check --plugin MODULE` and `turnto build html --plugin MODULE` run a trusted module that parses, checks and builds a book instead of the core, when the module is not a block plugin. The book declares the plugin in `plugins: [name]`; the module must export a complete backend with that name. See section 9 of the specification.
+- **Drafts** for backends: with `--draft`, a backend that supports it builds a book whose `draft_targets` lists sections not written yet, as `NAME.draft.html`. Error code E020.
 - Error codes E017 (the module is not a complete backend) and E018 (the book declares no plugin, several, or another one).
+
+### Changed
+
+- `GameState.duel` is gone: the run of a duel is in `GameState.block`, like any block. The `duel-round`, `duel-won` and `flee` game events became `block` events with the duel's messages. `duelRound()`, `flee()`, `canFlee` and the `duel` pending state still work.
+- Errors from a plugin block's syntax name the plugin and point at the line that caused them.
 
 ### Fixed
 

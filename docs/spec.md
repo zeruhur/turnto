@@ -60,7 +60,7 @@ The MVP compiles a Turnto source into a printable PDF and a playable HTML file, 
 | Parser, IR, complete grammar | Yes | |
 | Static analysis | Yes: all errors (E), plus W101, W102, W105, W106, W107, W109 to W114 | |
 | State analysis | Estimated with simulations: W103, W104, W108, W115 reported as "probable" | Full exploration, with certain warnings |
-| Combat | Duel in the core, built on the plugin contract | External plugins |
+| Combat | Duel in the core, built on the plugin contract | External block plugins (done: see [section 9](#9-combat-and-plugins)) |
 | Numbering | Jukebox shuffle, `@fixed`, number lock file; `turnto build pdf` reports split sections (I202) | Layout loop (I202 to I205) |
 | Full-page plates | Float to the next page with room after the section; with `bleed` the image covers the page | `facing`, guaranteed `near`, filler images |
 | Spot art | `center` and block images | Text that wraps around the image |
@@ -101,7 +101,9 @@ The metadata block is YAML. `turnto` is the version of the format. The compiler 
 | `duel` | If the book has duels | See [section 9](#9-combat-and-plugins) | |
 | `messages` | No | Message overrides, by key (see [section 7](#7-printed-text-and-language)) | |
 | `demo` | No | `{ ending: "text" }`, the ending text of a demo build | Template text |
-| `plugins` | No | List of plugins (after the MVP) | `[]` |
+| `plugins` | No | Names of the block plugins the book uses (see [section 9](#9-combat-and-plugins)) | `[]` |
+| A plugin name | If the plugin has a config schema | The settings of a declared plugin, for example `chase: { speed: AGILITY }` | |
+| `draft_targets` | No | Reserved to whole-book backends with `--draft` (see [section 9](#9-combat-and-plugins)) | |
 
 Unknown keys are an error (E015), so that a typo does not pass silently.
 
@@ -409,7 +411,7 @@ In the MVP a plate is a float: Typst puts it on the next page with room for it, 
 
 ## 9. Combat and plugins
 
-In the MVP, combat is a duel built into the core. It is written against the same contract as plugins, so after the MVP it becomes the first plugin without a change to the book format. Other mechanics will come as plugins, declared in the metadata (`plugins: [...]`).
+A **block plugin** adds a block to the format: `::: NAME ... :::`, at the end of a section, where a roll or a duel would stand. The duel is the first block plugin: it is built into Turnto, and it uses the same contract as the plugins that authors write. Plugins combine with the rest of the book: the core parses the book, checks it, numbers it, prints it and plays it, and calls the plugin only for its blocks.
 
 ```
 ::: duel
@@ -420,20 +422,79 @@ flee   2 -> escape
 :::
 ```
 
+### Declaring and loading a plugin
+
+A book never chooses the code that runs. It only names the plugins it uses; the person who compiles the book says where their modules are.
+
+- **In the book.** The metadata lists the plugins, `plugins: [chase]`. The settings of a plugin go under a metadata key with the plugin's name, for example `chase: { speed: AGILITY, stamina: STAMINA }`. Such a key is allowed only for a declared plugin; any other unknown key is still E015.
+- **On the command line.** `--plugin MODULE` gives a module path or an installed package name, resolved from the working directory as Node's `require.resolve` does. The option can be repeated, and works with every command that reads a book.
+- **In `turnto.toml`.** The `[plugins]` table maps a name to a module, resolved from the folder of the book: `chase = "./plugins/chase.mjs"`. The key must be the name of the plugin the module gives (E018 otherwise).
+- When `--plugin` and `[plugins]` give the same plugin, the module from the command line wins. Two `--plugin` modules that give the same plugin, a module that cannot be found, and a declared plugin with no module are E018. A module for a plugin the book does not declare is E018 too, so that a typo in `plugins:` does not pass silently.
+
+**Only load trusted modules.** The tools run them with all the rights of Node, and the web version includes them in the page.
+
+A module whose default export is not a block plugin (`kind: "block"`) is treated as an experimental whole-book backend (see below).
+
 ### The plugin contract
 
-A plugin must supply four parts. If one is missing, the compiler rejects the plugin (E006).
+The default export of the module is an object with `kind: "block"` and `api: 1`. The TypeScript types are `BlockPlugin` and its companions, exported by the package from `src/plugins/contract.ts`. The object has five parts.
 
-| Part | What it does | Format |
+| Part | Members | What it does |
 | --- | --- | --- |
-| Schema | Accepted parameters and their types | JSON Schema |
-| Print rendering | The block in the book, with the instructions for the reader | Typst function |
-| Execution | How it plays out in the web player, with dice | TypeScript function |
-| Validator contract | All possible exits, the effects on the state, the probabilities (exact or estimated) | Pure TypeScript function |
+| Identity | `name` | The block name and the metadata key of its settings: lowercase letters, digits and hyphens, and not a block of the core (`duel`, `state`) |
+| Schema | `schema.params`, `schema.config` | JSON Schemas (draft 2020-12) for what `parse` returns and for the settings in the metadata. `config` is optional; with it, the settings are required |
+| Validator contract | `parse`, `reads`, `writes`, `check?`, `odds?` | Reads the block, says which state it reads and changes, checks it, and gives the exact odds of its exits |
+| Execution | `start`, `actions`, `act`, `view` | Plays the block in the terminal, in the web version and in the simulations |
+| Print rendering | `typst`, `print`, `rules?` | The block in the printed book and its rules on the rules page |
+| Text | `messages` | Sentences by language: `en` is required, `it` is optional and falls back to `en` |
 
-The validator contract is the critical part. Without it the validator cannot know where a combat leads, and state analysis stops there.
+Without `parse`, `reads` or `writes` the plugin has no validator contract: E006. Any other missing or malformed part is E017. The validator contract is the critical part: without it the checks cannot know where a block leads, and state analysis would stop there.
 
-### The duel in the MVP
+**Pure functions.** The same object runs in the compiler, in the simulations, in the terminal and in the web page. Every function receives data and returns data. A plugin does not change the game state, the page or the files: it returns changes, and the core applies them.
+
+**Exits by key.** A plugin never names section ids while the game runs. `parse` returns each exit with a key that is unique in the block (`escape`, `caught`), its target section and a short label for maps and reports. The core keeps the targets. It renumbers sections, filters demos and draws the map without the plugin, and `act` and `print` refer to exits only by key.
+
+#### Validator contract
+
+- `parse(lines, context)` reads the lines of the block. Each line has its `text`, its position and a `cursor()` that reads the tokens of the line with the rules of the parser: `id`, `int`, `string`, `optString`, `isWord`, `isOp`, `expectWord`, `expectOp`, `target` (an arrow and a section id), `end` and `fail`. `context` gives the section id and the settings. `parse` returns `{ params, exits }`. A cursor error is E000 at the line and column of the token; any other exception is E000 at the first line of the block. A block with no exit, or with two exits with the same key, is E000.
+- `reads(params, config)` and `writes(params, config)` list the state ids that the block reads and changes. Undeclared ids are E003. W105 and W106 count them as checks and effects.
+- `check(params, context)` is optional. `context` gives the settings, the kind of each declared state element and `ruled(id)`, which is true when a global rule watches the id. It returns problems: an `error` is E019, a `warning` is W118.
+- `odds(params, config, numbers)` is optional. It returns the exact probability of each exit key for a reader with the given stats and counters. The report gives these odds for the lowest, average and highest starting stats, as it does for duels. Keys that `odds` does not return are not reported.
+
+The core checks `params` against `schema.params` and the settings against `schema.config` before `check` runs. A mismatch, or missing settings when `schema.config` exists, is E019.
+
+#### Execution
+
+The block starts when the reader enters its section, after the effects and the global rules of the section.
+
+- `start(params, config, state)` returns the run state of the block. It must be plain JSON: the web version saves it with the game.
+- `actions(params, config, run, state)` lists what the reader can do now. Each action has an `id`, a `label` (a message), and optionally `cautious: true` for the safe action and `dice: N` when it rolls N six-sided dice. With no action, the game is stuck.
+- `act(params, config, run, state, action, dice)` plays an action. `dice.roll(count, sides)` returns the faces; the core passes seeded dice to simulations and recorded dice to tests, and the reader's own results with manual dice. It returns the new `run`, a list of `changes` (`{ id, add }` for stats and counters, `{ id, set }` for items and codewords), `log` messages, and the key of an `exit` when the block is over.
+- `view(params, config, run, state)` returns what the reader sees: an optional `table` (headers as messages, rows as text, the current row) and optional `lines` (messages).
+
+The core applies the changes as effects, keeping stats and counters within their limits. Then it runs the global rules, which take precedence: a death rule ends the game even if the action also took an exit. Then it follows the exit, if any.
+
+`state` is a read-only view with `numbers`, `maxima`, `items` and `codewords`. Messages are `{ key, vars }`; the core translates them (see Text below).
+
+**Simulations.** The simulated players act through `actions` and `act`: random picks any action, cautious picks the first action marked `cautious` when there is one, greedy picks the first action that is not.
+
+#### Print rendering
+
+- `typst` holds the Typst definitions of the plugin. The compiler writes them after the template, once per book. Every name defined with `#let` starts with `NAME-`, so that plugins and templates do not clash (E017 otherwise).
+- `print(params, context)` returns the Typst markup of the block. `context` gives the settings and helpers: `n(key)`, the printed number of an exit; `t(key, vars)`, a translated sentence; `label(id)`, the printed name of a state element; `text(sentence)`, a sentence as Typst markup with section numbers in bold; and `str(value)`, a Typst string literal.
+- `rules(context)` is optional. It returns paragraphs for the rules page, printed once under the title `NAME.title` when the book has at least one such block.
+
+#### Text
+
+Plugin sentences use the placeholders of the core catalogue, such as `{n}` and `{STAMINA}`. A message key `k` of plugin `NAME` is looked up as `NAME.k`: in the book's `messages`, then in the plugin's sentences in the book's language, then in English, and then as the core key `k`. Authors override plugin sentences in `messages`, as they do for the core. The key `label:ID` gives the printed name of a state element, for example in table headers.
+
+### The web version
+
+`turnto build html` includes the modules of the plugins the book uses in the page, bundled with esbuild. A module that cannot be bundled for the browser (for example one that imports `node:fs`) stops the build. The page has no external resources, so every plugin adds its own size to it. With manual dice, an action with `dice: N` asks the reader for N results.
+
+### The duel
+
+The duel keeps its syntax and its own exit type in the IR (`duel`), so 0.1 books and tools that read the IR see no change. The core parses it and checks it (E009, E010, E011, E015); everything else goes through the built-in duel plugin. Its settings are the `duel` metadata key, and its sentences are the `duel.*` and `ui.*` keys of the core catalogue.
 
 Stat names are not hard-coded: the metadata says which stats the duel uses.
 
@@ -447,31 +508,38 @@ duel: { attack: SKILL, health: STAMINA, damage: 2, flee_cost: 2 }
 4. The duel ends when the last enemy reaches 0 (exit `win`), or when the reader's health triggers the global death rule.
 5. With `flee N`, after N rounds (counted from the start of the duel, across enemies) the reader can flee. The reader loses `flee_cost` health points and goes to the given section.
 
-**Print:** a table of enemies with names, scores and boxes to track health, followed by the instructions from the catalogue. **Player:** a round-by-round screen, with automatic or manual dice. **Validator:** the probability of winning is computed exactly, with a Markov chain over pairs of (reader health, enemy health). The report gives the probability for each duel at the minimum, average and maximum starting stats. A book with duels must have a global death rule on the health stat (E011).
+**Print:** a table of enemies with names, scores and boxes to track health, followed by the instructions from the catalogue. **Player:** a round-by-round screen, with automatic or manual dice. **Validator:** the probability of winning is computed exactly, with a Markov chain over pairs of (reader health, enemy health). The report gives the probability for each duel at the minimum, average and maximum starting stats. A book with duels must have a global death rule on the health stat (E011). The cautious simulated player flees when health falls to a third.
+
+### A complete plugin
+
+`examples/plugins/chase/` holds a chase plugin, a book that uses it and the `turnto.toml` that loads it. The reader and the pursuer roll each round; the lead moves toward escape or capture, and with a `hide` line the reader can slip away once the lead is 2 or more.
+
+```
+::: chase
+pursuer "The hounds" 8
+lead    1
+escape  3 -> river
+caught  -> taken
+hide    -> barn
+:::
+```
 
 ### Experimental: whole-book backends (API 1)
 
-Turnto has a preview of plugins that is different from the block contract above. A **backend** replaces the core for one book: it parses the source, checks it and builds the web version. It exists to try new game systems before the block contract is ready.
+A **backend** is different from a block plugin: it replaces the core for one book. It parses the source, checks it and builds the web version. It exists to try game systems that do not fit in a block.
 
 ```
 turnto check book.turn --plugin ./index.mjs
 turnto build html book.turn --plugin ./index.mjs
 ```
 
-- `--plugin` names a module path or an installed package, resolved from the working directory as Node's `require.resolve` does. It works only with `turnto check` and `turnto build html`, accepts only the optional `--draft` flag, and finds the book like the other commands (a file, a folder, or `book.entry` of `turnto.toml`).
-- **Only pass trusted modules.** The CLI runs them with all the rights of Node. A book never chooses the code: it only declares which plugin it needs, and the CLI refuses a module with another name.
+- The CLI treats a module as a backend when its default export is not a block plugin. A backend must be the only module: it works only with `turnto check` and `turnto build html`, and accepts only the optional `--draft` flag.
 - The book declares exactly one plugin in its metadata, `plugins: [name]`. The metadata is read with the rules of the parser (blank and comment lines may come first). Without exactly one name: E018, before any code is imported.
 - The module's default export implements `Backend` (exported by `src/plugins/loader.ts`): `api: 1`; `name`, lowercase letters, digits and hyphens; `blocks`, a non-empty list of distinct block names prefixed with the name (`name-...`); `schema`, a non-empty JSON Schema object; `typst`, the source of its Typst functions; and the functions `parse(source, entry, context)`, `check(book)` and `html(book)`. A module without all of them: E017. A name different from the one the book declares: E018.
 - `check` returns a report with `blocked` (a number) and `warnings` (strings), and may add other fields. The CLI prints the report as JSON. A `blocked` other than 0 stops the build. `turnto build html` writes `html(book)` to `build.out` (default `build/`) as `NAME.html`.
-- `schema` and `typst` are declared for the block contract and are not used yet. The preview does not combine plugins, does not extend the core parser, and has no PDF, simulation, map or layout: the backend owns the whole book.
+- `schema` and `typst` are declared but not used. A backend does not combine with other plugins and has no PDF, simulation, map or layout: it owns the whole book.
 
-For partial books, declare e.g. `draft_targets: [next_chapter]` in the YAML and use
-`turnto build html book.turn --plugin ./backend.mjs --draft` or the same flags with
-`check`. The output is `NAME.draft.html`. Release checks reject the declaration.
-The third argument of backend.parse contains parsed YAML in `metadata` and
-`draftTargets` (null in release mode). Backends opting in with `supportsDraft: true`
-must reject stale or unlisted references and visibly mark temporary endpoints.
-This option is limited to API 1 backends.
+**Drafts.** A backend that sets `supportsDraft: true` can build partial books. The book lists the sections that are not written yet in the metadata key `draft_targets` (ids, as a list); the key is reserved to backends. With `--draft`, `turnto check` and `turnto build html` pass the list to `parse` in `context.draftTargets` (null without `--draft`), next to the parsed YAML in `context.metadata`, and the output is `NAME.draft.html`. The backend must reject references to ids that are neither sections nor listed, and mark the temporary endpoints in the page. Without `--draft`, a book that declares `draft_targets` is rejected. Errors of drafts are E020: `--draft` without a backend, a backend without `supportsDraft`, or an invalid `draft_targets`.
 
 ## 10. Validation
 
@@ -485,10 +553,10 @@ The validator works at three levels. An error stops generation. A warning appear
 | E003 | Error | Undeclared state element |
 | E004 | Error | Construct that cannot be printed (for example a `counter` without a range) |
 | E005 | Error | Dice table with gaps or overlaps |
-| E006 | Error | Plugin without a validator contract |
+| E006 | Error | Block plugin without a validator contract (`parse`, `reads`, `writes`) |
 | E007 | Error | The number lock file contains an id that no longer exists |
 | E008 | Error | Missing image file |
-| E009 | Error | Invalid combination of exits: a roll or duel with other choices, an `@end` or `@front` section with exits, `else` not last or not after a conditional choice |
+| E009 | Error | Invalid combination of exits: a roll, duel or plugin block with other choices, an `@end` or `@front` section with exits, `else` not last or not after a conditional choice |
 | E010 | Error | Type error: comparison on an item or codeword, numeric id used on its own, number on an item or codeword effect, missing number on a stat or counter effect, `lost` on something that is not an item, duel stats that do not match the `duel` metadata |
 | E011 | Error | Duels without a global death rule on the health stat |
 | E012 | Error | Format version (`turnto:`) newer than the compiler |
@@ -496,8 +564,10 @@ The validator works at three levels. An error stops generation. A warning appear
 | E014 | Error | Numbering conflict: `@fixed` number out of range or used twice, or in conflict with the number lock file |
 | E015 | Error | Metadata error (unknown key, missing required key, invalid value, unknown page size), or text before the first section |
 | E016 | Error | No `@start` section, or more than one |
-| E017 | Error | A `--plugin` module is not a complete backend of API 1 |
-| E018 | Error | Plugin declaration: the book does not declare exactly one plugin, or it names a plugin other than the module given with `--plugin` |
+| E017 | Error | A plugin module is incomplete: a block plugin missing a part of the contract, with a reserved name or with Typst names without its prefix, or a backend that is not complete |
+| E018 | Error | Plugin loading: a declared plugin with no module, a module for an undeclared plugin, a module that cannot be found, two modules for one plugin, a `[plugins]` key that does not match its module; for backends, a book that does not declare exactly one plugin or declares another one |
+| E019 | Error | Invalid plugin block: parameters or settings that do not match the plugin's schemas, missing settings, or an error from the plugin's `check` |
+| E020 | Error | Drafts: `--draft` without a whole-book backend, a backend that does not support drafts, an invalid `draft_targets`, or `draft_targets` in a release build |
 | W101 | Warning | Section not reachable from the start (`@decoy` sections excluded) |
 | W102 | Warning | Section with no exits and no `@end` |
 | W103 | Warning | Impossible condition: no path reaches this point with the required state |
@@ -515,13 +585,14 @@ The validator works at three levels. An error stops generation. A warning appear
 | W115 | Warning | Effect that takes a `counter` or `stat` below its minimum in a reachable state (elements with a global rule that triggers at or below the minimum are excluded) |
 | W116 | Warning | Condition the printed book cannot state: a conditional effect without text, or a global rule without text whose condition is not a single comparison with a number |
 | W117 | Warning | `[[id]]` reference to a section that exists only in one output, from a section that is in both |
+| W118 | Warning | A warning from a block plugin's `check` |
 | I201 | Info | Reference to a section with an adjacent number |
 | I202 | Info | Section split across two pages |
 | I203 | Info | A choice and its target are visible on the same spread |
 | I204 | Info | Plate farther than `near` from its section, or `facing` not met |
 | I205 | Info | Blank page left without a filler image |
 
-**Static analysis** (all E codes, W101, W102, W105, W106, W107, W109 to W114). W105 and W106 look at every `+` effect, the `choose` list and every condition in the book. W114 follows the section graph, including `return` from generic sections. It needs only the section graph and the declarations, not the state. It is fast and runs on every save.
+**Static analysis** (all E codes, W101, W102, W105, W106, W107, W109 to W114, W118). W105 and W106 look at every `+` effect, the `choose` list and every condition in the book. W114 follows the section graph, including `return` from generic sections. It needs only the section graph and the declarations, not the state. It is fast and runs on every save.
 
 **State exploration** (W103, W104, W108, W115; after the MVP). The validator visits pairs of (section, state) starting from `@start`. Dice become branches with a probability. To avoid a state explosion, `stat` and `counter` values become abstract intervals (for example STAMINA "0", "1 to 4", "5 or more"), defined by the thresholds that the book actually checks. Above a configurable number of states, the validator falls back to simulations and says so in the report.
 
@@ -533,7 +604,7 @@ The validator works at three levels. An error stops generation. A warning appear
 - **cautious:** prefers choices that lead to fewer losses and avoids endings other than victory, flees when health falls to a third, leaves new items when the inventory is full;
 - **greedy:** prefers choices that lead to more gains.
 
-The cautious and greedy policies pick at random one time in five, so they do not loop forever. A game that takes more than 1000 section entries counts as stuck. The report gives, for each policy, the share of victories, deaths, other endings and stuck games, and the average length of the games that ended; then the most frequent endings, the most and least visited sections, and the exact duel odds. In the MVP, simulations also estimate the state warnings, marked as "probable":
+The cautious and greedy policies pick at random one time in five, so they do not loop forever. A game that takes more than 1000 section entries counts as stuck. The report gives, for each policy, the share of victories, deaths, other endings and stuck games, and the average length of the games that ended; then the most frequent endings, the most and least visited sections, and the exact odds of duels and of plugin blocks that give `odds`. In the MVP, simulations also estimate the state warnings, marked as "probable":
 
 - **W103** when a conditional choice was never available in at least 20 visits;
 - **W104** when games got stuck in a loop that no available choice leaves, or in a section with no available exit; it is reported at the section where the reader entered the loop;
@@ -606,10 +677,13 @@ turnto map book.turn [--format html|dot|mermaid]
 turnto sim book.turn --runs 10000
 turnto lock
 turnto lock rename old_id new_id
+turnto check book.turn --plugin ./chase.mjs
 turnto import old.gamebook        # after the MVP
 ```
 
 If a `turnto.toml` file is in the current folder, the source file argument is optional: its `book.entry` is used. An argument on the command line always wins.
+
+`--plugin MODULE` works with every command that reads a book and can be repeated (see [section 9](#9-combat-and-plugins)).
 
 ### The map
 
@@ -622,6 +696,7 @@ If a `turnto.toml` file is in the current folder, the source file argument is op
 | else | `else ->` | dashed line, labelled `else` |
 | roll | a roll branch, labelled `pass`, `fail` or the range | thick line |
 | win, flee | the exits of a duel | thick line |
+| block | the exits of a plugin block, labelled with the plugin's label | thick line |
 | return | `-> return` in a generic section, one edge to each caller | dotted line |
 | reference | a `[[id]]` in the prose | dotted line |
 
@@ -656,6 +731,9 @@ min_dpi = 300
 unavailable_choices = "hidden"   # or "disabled"
 dice = "auto"                    # or "manual"
 undo = "debug"                   # or "always"
+
+[plugins]
+chase = "./plugins/chase.mjs"    # a path relative to the book, or a package name
 ```
 
 ### IR in JSON
@@ -680,7 +758,7 @@ Every node carries its position in the source, for error messages. The JSON Sche
 }
 ```
 
-`exit` has one of four types: `choices` (a list of choices, with `else`), `roll`, `duel`, `end`. It is `null` for a section with no exits and no `@end` (W102) and for `@front` sections. The IR keeps generic sections as they are written, with `return` as a target: the print backend makes the copies. Section numbers are not part of the IR; they come from the numbering step.
+`exit` has one of five types: `choices` (a list of choices, with `else`), `roll`, `duel`, `plugin`, `end`. It is `null` for a section with no exits and no `@end` (W102) and for `@front` sections. A `plugin` exit carries the plugin name, the `params` returned by its `parse`, and its `exits` as `{ key, target, label }`; the settings of plugins are in `meta.pluginSettings`, by name. The IR keeps generic sections as they are written, with `return` as a target: the print backend makes the copies. Section numbers are not part of the IR; they come from the numbering step.
 
 ### Typst template interface
 
@@ -709,6 +787,8 @@ The compiler writes a `.typ` file that calls only these functions, with every se
 | `choice(body)` | A choice |
 | `roll(body)`, `roll-table(rows)` | A roll with a test, or a dice table |
 | `duel(headers, enemies, body)` | Enemy table with boxes to track health, and the exits of the duel |
+
+Plugin blocks are printed with the plugin's own Typst functions, written after the template; a template does not need to know them.
 | `spot(path, width, position, alt)` | Spot art |
 | `plate(path, caption, bleed, ...)` | Full-page plate |
 | `ending(body)` | The closing line of an ending section |
@@ -860,13 +940,15 @@ The lantern cannot be found anywhere, so the cave cannot be reached: the static 
 - **Reader memory** ("if you have been here before"): always through an explicit codeword.
 - **Unavailable choices in the player:** hidden or disabled, set in `turnto.toml`.
 - **Effects and conditions:** no type keyword, one namespace for the state.
-- **Combat in the MVP:** a duel in the core, built on the plugin contract.
+- **Combat in the MVP:** a duel in the core, built on the plugin contract. Since the block contract, the duel runs, prints and explains its rules through a built-in plugin.
+- **External plugins:** code that runs without isolation, like an npm package. The book only names plugins; the modules come from the command line or `turnto.toml`, and the documentation says to load only trusted modules.
 - **`[[id]]` references in the player:** clickable links.
 - **Printed conditions:** a conditional effect carries a text for its condition, and so does a global rule that is not a single comparison with a number (W116 when missing).
 
 ### Open questions (after the MVP)
 
-- **External plugins.** Proposal: a plugin is code that runs without isolation, like an npm package, and the documentation says to install only trusted plugins. A contract can be estimated: in that case the validator marks the warnings that depend on the plugin as "probable".
+- **Estimated plugin contracts.** Proposal: a plugin without `odds` gets its exits estimated by the simulations, and the validator marks the warnings that depend on the plugin as "probable".
+- **Plugins in the state exploration.** Proposal: when full state exploration comes, `reads`, `writes` and `odds` let it branch on a block without playing it.
 - **Convergence of the layout loop.** Proposal: no split sections, except those longer than one page. The loop stops after 200 iterations, or after 20 iterations without improvement. The values will be tuned on the test book.
 
 ### Next steps
@@ -916,7 +998,7 @@ effect      = ( "+" | "-" ) ID [ INT ] [ "lost" ] [ STRING ] ;    (* the text on
 roll        = "!" "roll" DICE [ cmp operand ] NL branch { branch } ;
 branch      = INDENT ( "pass" | "fail" | INT [ "-" INT ] ) "->" ID NL ;
 
-block       = ":::" NAME NL { TEXT NL } ":::" NL ;          (* duel; plugins after the MVP *)
+block       = ":::" NAME NL { TEXT NL } ":::" NL ;          (* duel, or a declared block plugin *)
 duel-line   = "enemy" STRING ID INT ID INT
             | "win" "->" ID
             | "flee" INT "->" ID ;
