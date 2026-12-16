@@ -1,6 +1,7 @@
 // Block plugins (specification, section 9): the contract, loading, and every tool that uses them.
 
 import { execFileSync } from "node:child_process";
+import Ajv2020 from "ajv/dist/2020.js";
 import { mkdtempSync, readFileSync, writeFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -51,7 +52,7 @@ describe("the block plugin contract", () => {
 describe("loading", () => {
   it("takes --plugin from the working folder and turnto.toml from the book's folder", () => {
     const sources = pluginSources(["./a.mjs"], { chase: "./chase.mjs" }, "/books/hounds");
-    expect(sources.map((s) => [s.specifier, s.base])).toEqual([["./a.mjs", process.cwd()], ["./chase.mjs", "/books/hounds"]]);
+    expect(sources).toEqual([{ specifier: "./a.mjs", base: process.cwd() }, { specifier: "./chase.mjs", base: "/books/hounds", name: "chase" }]);
   });
 });
 
@@ -67,6 +68,14 @@ describe("parsing", () => {
       exits: [{ key: "escape", target: "river" }, { key: "caught", target: "taken" }, { key: "hide", target: "barn" }],
     });
     expect(r.book.meta.pluginSettings).toEqual({ chase: { speed: "AGILITY", stamina: "STAMINA" } });
+  });
+
+  it("gives an IR that the JSON Schema of the IR accepts", () => {
+    const ajv = new Ajv2020.default({ allErrors: true, strict: false });
+    const validate = ajv.compile(JSON.parse(readFileSync("schema/ir-0.1.schema.json", "utf8")));
+    const ok = validate(JSON.parse(JSON.stringify(parse(HOUNDS).book)));
+    expect(validate.errors ?? []).toEqual([]);
+    expect(ok).toBe(true);
   });
 
   it("says what is missing: a block nobody declared (E000), a declared plugin with no module (E018)", () => {
@@ -203,6 +212,14 @@ describe("the command line", () => {
     writeFileSync(join(dir, "turnto.toml"), "");
     expect(run(["check", "hounds.turn"], dir).out).toContain("E018");
     expect(run(["check", "hounds.turn", "--plugin", "./chase.mjs"], dir).code).toBe(0);
+  });
+
+  it("lets --plugin replace the module of turnto.toml, and checks the names in turnto.toml", () => {
+    const dir = folder();
+    writeFileSync(join(dir, "other.mjs"), readFileSync(join(dir, "chase.mjs"), "utf8"));
+    expect(run(["check", "hounds.turn", "--plugin", "./other.mjs"], dir).code).toBe(0);
+    writeFileSync(join(dir, "turnto.toml"), '[plugins]\nrun = "./chase.mjs"\n');
+    expect(run(["check", "hounds.turn"], dir).out).toContain("E018");
   });
 
   it("never loads code because the book asks for it", () => {

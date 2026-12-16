@@ -58,6 +58,8 @@ export function validateBlockPlugin(value: unknown, where = "the module"): Block
 export interface PluginSource {
   specifier: string;
   base: string;
+  /** The plugin name, for modules named in [plugins] of turnto.toml. */
+  name?: string;
 }
 
 /** The module sources of a build: --plugin values (from the working directory), then [plugins] of turnto.toml (from the book). */
@@ -65,7 +67,7 @@ export function pluginSources(cli: string[], toml: Record<string, unknown> | und
   const out: PluginSource[] = cli.map((specifier) => ({ specifier, base: process.cwd() }));
   for (const [name, value] of Object.entries(toml ?? {})) {
     if (typeof value !== "string") throw new PluginError("E018", `turnto.toml: [plugins] ${name} must be the path or package name of a module`);
-    out.push({ specifier: value, base: bookDir });
+    out.push({ specifier: value, base: bookDir, name });
   }
   return out;
 }
@@ -76,17 +78,29 @@ export function resolveModule(source: PluginSource): string {
   return require.resolve(source.specifier);
 }
 
-/** Imports the default export of each module. Block plugins are checked; anything else is returned as is, for the caller to judge. */
+/**
+ * Imports the default export of each module. A module from turnto.toml is skipped when a
+ * --plugin module already gives a block plugin with its name: the command line wins.
+ * Block plugins are checked by the caller; anything else is returned as is, for the caller to judge.
+ */
 export async function importPlugins(sources: PluginSource[]): Promise<{ file: string; value: unknown }[]> {
   const out: { file: string; value: unknown }[] = [];
+  const given = new Set<string>();
   for (const source of sources) {
+    if (source.name !== undefined && given.has(source.name)) continue;
     let file: string;
     try {
       file = resolveModule(source);
     } catch {
       throw new PluginError("E018", `cannot find the plugin module '${source.specifier}' from ${source.base}`);
     }
-    out.push({ file, value: ((await import(pathToFileURL(file).href)) as { default?: unknown }).default });
+    const value = ((await import(pathToFileURL(file).href)) as { default?: unknown }).default;
+    const name = isBlockPlugin(value) ? (value as { name?: unknown }).name : undefined;
+    if (source.name !== undefined && isBlockPlugin(value) && name !== source.name) {
+      throw new PluginError("E018", `turnto.toml: [plugins] ${source.name} names a module of the plugin '${String(name)}'`);
+    }
+    if (source.name === undefined && typeof name === "string") given.add(name);
+    out.push({ file, value });
   }
   return out;
 }
