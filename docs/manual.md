@@ -1,6 +1,6 @@
 # Turnto manual
 
-This manual explains how to write, check, play and publish a gamebook with Turnto 0.2. The [specification](spec.md) is the complete reference: this manual is the path through it.
+This manual explains how to write, check, play and publish a gamebook with Turnto 0.3. The [specification](spec.md) is the complete reference: this manual is the path through it.
 
 This manual is licensed under [CC BY-SA 4.0](LICENSE.md). The examples in it are [CC0](../examples/LICENSE.md): copy them freely into your books.
 

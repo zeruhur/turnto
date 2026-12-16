@@ -50,7 +50,17 @@ describe("templates", () => {
     expect(readFileSync(pocket.lib, "utf8")).toContain("#let running-head()");
   });
 
-  it("loads a template from a folder next to the book, and refuses unknown names", () => {
+  it("centres the section number: the sticky block around it takes the whole width", () => {
+    // A block without a width shrinks to its content, so align(center) inside it does nothing (0.2.0, 0.2.1).
+    for (const name of ["classic", "pocket"]) {
+      const lib = readFileSync(loadTemplate(name).lib, "utf8");
+      const sticky = lib.split("\n").find((l) => l.includes("sticky: true"));
+      expect(sticky, name).toContain("width: 100%");
+      expect(sticky, name).toContain("align(center");
+    }
+  });
+
+    it("loads a template from a folder next to the book, and refuses unknown names", () => {
     const dir = mkdtempSync(join(tmpdir(), "turnto-tpl-"));
     writeFileSync(join(dir, "lib.typ"), "// my template\n");
     writeFileSync(join(dir, "template.json"), JSON.stringify({ name: "mine", page: "6x9in", margin: "0.75in" }));
