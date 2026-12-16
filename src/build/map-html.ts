@@ -111,7 +111,7 @@ button[aria-pressed=true] { background: var(--spine); color: var(--card); border
 #map.dragging { cursor: grabbing; }
 .edge path { fill: none; stroke: var(--muted); stroke-width: 1.3; }
 .edge.conditional path, .edge.else path { stroke-dasharray: 5 4; }
-.edge.roll path, .edge.win path, .edge.flee path { stroke-width: 2.2; }
+.edge.roll path, .edge.win path, .edge.flee path, .edge.block path { stroke-width: 2.2; }
 .edge.return path, .edge.reference path { stroke-dasharray: 1.5 4; stroke-linecap: round; opacity: .7; }
 .elabel rect { fill: var(--paper); stroke: var(--rule); }
 .elabel text { font-size: 10px; fill: var(--muted); text-anchor: middle; }
@@ -168,7 +168,7 @@ ${box("lg generic")}<span>Generic section</span>
 ${box("lg unreachable")}<span>Unreachable</span>
 ${line("choice")}<span>Choice</span>
 ${line("conditional")}<span>Choice with a condition</span>
-${line("roll")}<span>Dice or fight</span>
+${line("roll")}<span>Dice, fight or plugin block</span>
 ${line("return")}<span>Return, or a [[reference]] in the text</span>
 </div>
 <style>

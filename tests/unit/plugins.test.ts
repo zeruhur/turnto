@@ -100,9 +100,9 @@ describe("turnto --plugin", () => {
   it("works only with check and build html, and with no other option", () => {
     const dir = workspace();
     mkdirSync(join(dir, "x"));
-    expect(run(["build", "pdf", "book.turn", "--plugin", "./toy.mjs"], dir).out).toContain("--plugin works only with turnto check and turnto build html");
-    expect(run(["sim", "book.turn", "--plugin", "./toy.mjs"], dir).out).toContain("--plugin works only with");
-    expect(run(["check", "book.turn", "--strict", "--plugin", "./toy.mjs"], dir).out).toContain("--plugin takes no other options");
+    expect(run(["build", "pdf", "book.turn", "--plugin", "./toy.mjs"], dir).out).toContain("a whole-book backend works only with turnto check and turnto build html");
+    expect(run(["sim", "book.turn", "--plugin", "./toy.mjs"], dir).out).toContain("a whole-book backend works only with");
+    expect(run(["check", "book.turn", "--strict", "--plugin", "./toy.mjs"], dir).out).toContain("a whole-book backend takes no other options");
     expect(run(["check", "book.turn", "--plugin"], dir).out).toContain("--plugin needs the path or package name of a module");
   }, 60000);
 });

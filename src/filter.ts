@@ -42,6 +42,8 @@ export function filterBook(book: Book, f: FilterOptions, endingText: string): Bo
         return { ...e, branches: e.branches.map((b) => ({ ...b, target: retarget(b.target) })) };
       case "duel":
         return { ...e, win: retarget(e.win), flee: e.flee ? { ...e.flee, target: retarget(e.flee.target) } : null };
+      case "plugin":
+        return { ...e, exits: e.exits.map((x) => ({ ...x, target: retarget(x.target) })) };
       case "end":
         return e;
     }

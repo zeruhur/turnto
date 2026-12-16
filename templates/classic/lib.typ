@@ -93,7 +93,7 @@
     v(1.6em, weak: true)
     if key != none { marker(key, "start") }
     // Sticky: the number never stays alone at the foot of a page.
-    block(sticky: true, below: 0pt, align(center, text(size: 13pt, weight: "bold", str(n))))
+    block(sticky: true, width: 100%, align(center, text(size: 13pt, weight: "bold", str(n))))
     v(0.3em)
     body
   }

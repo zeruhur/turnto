@@ -194,6 +194,7 @@ function exitLine(e: EdgeData, dir: "out" | "in"): string {
   else if (e.kind === "roll") parts.push(`roll: ${esc(e.label ?? "")}`);
   else if (e.kind === "win") parts.push("win the fight");
   else if (e.kind === "flee") parts.push(esc(e.label ?? "flee"));
+  else if (e.kind === "block") parts.push(`block: ${esc(e.label ?? "")}`);
   else if (e.kind === "return") parts.push("return");
   else if (e.kind === "reference") parts.push("reference in the text");
   if (e.text) parts.push(`“${esc(e.text)}”`);

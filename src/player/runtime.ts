@@ -2,6 +2,7 @@
 // It uses the same Game class as the simulations, so the player and the validator agree.
 
 import type { Book, Inline, Section } from "../ir.js";
+import type { BlockPlugin, MessageRef } from "../plugins/contract.js";
 import { type DiceSource, seededDice } from "../engine/dice.js";
 import { Game, GameError, type GameEvent } from "../engine/game.js";
 import { Messages } from "../messages.js";
@@ -25,6 +26,8 @@ interface Saved {
 declare global {
   interface Window {
     TURNTO_DATA: PlayerData;
+    /** The block plugins of the book, bundled into the page by `turnto build html`. */
+    TURNTO_PLUGINS?: BlockPlugin[];
   }
 }
 
@@ -54,6 +57,7 @@ class ManualDice implements DiceSource {
 export class Player {
   private readonly book: Book;
   private readonly msg: Messages;
+  private readonly plugins: BlockPlugin[];
   private readonly sections: Map<string, Section>;
   private readonly storageKey: string;
   private readonly auto: DiceSource;
@@ -69,7 +73,8 @@ export class Player {
     private readonly root: HTMLElement,
   ) {
     this.book = data.book;
-    this.msg = new Messages(this.book);
+    this.plugins = window.TURNTO_PLUGINS ?? [];
+    this.msg = new Messages(this.book, this.plugins);
     this.sections = new Map(this.book.sections.map((s) => [s.id, s]));
     this.storageKey = `turnto:${this.book.meta.title}`;
     this.auto = seededDice(Math.floor(Math.random() * 2 ** 31));
@@ -113,7 +118,7 @@ export class Player {
       const saved = JSON.parse(text) as Saved;
       if (saved.version !== 1) return false;
       this.chosen = saved.chosen;
-      this.game = new Game(this.book, this.dice, { chosen: saved.chosen });
+      this.game = new Game(this.book, this.dice, { chosen: saved.chosen, plugins: this.plugins });
       this.game.restore(saved.snapshot);
       this.events = saved.events;
       this.undoStack = saved.undo ?? [];
@@ -283,7 +288,7 @@ export class Player {
   private begin(chosen: string[], manualInputs: HTMLInputElement[]): void {
     this.manual.queue = manualInputs.map((i) => Number(i.value));
     this.chosen = chosen;
-    this.game = new Game(this.book, this.dice, { chosen });
+    this.game = new Game(this.book, this.dice, { chosen, plugins: this.plugins });
     this.undoStack = [];
     this.events = this.game.start();
     this.save();
@@ -316,16 +321,17 @@ export class Player {
     this.frame(main);
   }
 
+  /** A sentence of a plugin. */
+  private say(plugin: string, m: MessageRef): string {
+    return this.msg.plugin(plugin, m.key, m.vars ?? {});
+  }
+
   /** Roll results, duel rounds and rule jumps from the last action. */
   private notes(): string[] {
     const out: string[] = [];
     for (const e of this.events) {
       if (e.type === "roll") out.push(this.msg.t("ui.rolled", { faces: e.faces.join(" + "), total: e.total }));
-      else if (e.type === "duel-round") {
-        const key = e.winner === "player" ? "ui.youHit" : e.winner === "enemy" ? "ui.youAreHit" : "ui.tie";
-        out.push(this.msg.t(key, { enemy: e.enemy, you: e.playerTotal, them: e.enemyTotal }));
-      } else if (e.type === "duel-won") out.push(this.msg.t("ui.defeated", { enemy: e.enemy }));
-      else if (e.type === "flee") out.push(this.msg.t("ui.fled"));
+      else if (e.type === "block") for (const m of e.log) out.push(this.say(e.plugin, m));
       else if (e.type === "drop") out.push(e.kept ? this.msg.t("item.lose", { item: this.msg.label(e.item) }) : this.msg.t("ui.leave", { item: this.msg.label(e.item) }));
     }
     return out;
@@ -379,19 +385,25 @@ export class Player {
       box.append(this.diceButton(exit.dice.count, this.msg.t("ui.roll"), (x) => x.roll()));
       return box;
     }
-    if (pending === "duel" && s.exit?.type === "duel" && g.state.duel) {
-      const exit = s.exit;
-      const cfg = this.book.meta.duel!;
-      const rows = exit.enemies.map((e, i) => {
-        const health = i < g.state.duel!.enemy ? 0 : i === g.state.duel!.enemy ? g.state.duel!.enemyHealth : (e.stats[cfg.health] ?? 0);
-        return h("tr", { class: i === g.state.duel!.enemy ? "current" : "" }, h("td", {}, e.name), h("td", {}, String(e.stats[cfg.attack] ?? "")), h("td", {}, String(health)));
-      });
-      box.append(
-        h("table", { class: "enemies" }, h("thead", {}, h("tr", {}, h("th", {}, this.msg.t("ui.enemy")), h("th", {}, this.msg.label(cfg.attack)), h("th", {}, this.msg.label(cfg.health)))), h("tbody", {}, ...rows)),
-        h("p", {}, `${this.msg.label(cfg.health)}: ${g.state.numbers[cfg.health]}`),
-      );
-      box.append(this.diceButton(4, this.msg.t("ui.fight"), (x) => x.duelRound()));
-      if (g.canFlee) box.append(h("button", { onclick: () => this.act((x) => x.flee()) }, this.msg.t("ui.flee")));
+    if ((pending === "block" || pending === "duel") && (s.exit?.type === "plugin" || s.exit?.type === "duel")) {
+      const plugin = s.exit.type === "duel" ? "duel" : s.exit.plugin;
+      const view = g.blockView();
+      if (view.table) {
+        const table = view.table;
+        box.append(
+          h(
+            "table",
+            { class: "enemies" },
+            h("thead", {}, h("tr", {}, ...table.headers.map((x) => h("th", {}, this.say(plugin, x))))),
+            h("tbody", {}, ...table.rows.map((r, i) => h("tr", { class: i === table.current ? "current" : "" }, ...r.map((c) => h("td", {}, c))))),
+          ),
+        );
+      }
+      for (const l of view.lines ?? []) box.append(h("p", {}, this.say(plugin, l)));
+      for (const a of g.blockActions()) {
+        const label = this.say(plugin, a.label);
+        box.append(a.dice ? this.diceButton(a.dice, label, (x) => x.blockAct(a.id)) : h("button", { class: "choice", onclick: () => this.act((x) => x.blockAct(a.id)) }, label));
+      }
       return box;
     }
     const choices = g.choices();

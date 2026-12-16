@@ -234,9 +234,19 @@ export class Messages {
   readonly lang: Lang;
   private readonly decls: Map<string, StateDecl>;
 
-  constructor(book: Book) {
+  /**
+   * `plugins` adds the sentences of block plugins, as `NAME.key`: the plugin's English, then its
+   * sentences in the language of the book. The book's `messages` override everything.
+   */
+  constructor(book: Book, plugins: readonly { name: string; messages: { en: Record<string, string> } & Partial<Record<Lang, Record<string, string>>> }[] = []) {
     this.lang = book.meta.lang;
-    this.catalog = { ...CATALOGS[book.meta.lang], ...(book.meta.messages ?? {}) };
+    const fromPlugins: Catalog = {};
+    for (const p of plugins) {
+      for (const lang of ["en", book.meta.lang] as Lang[]) {
+        for (const [k, v] of Object.entries(p.messages[lang] ?? {})) fromPlugins[`${p.name}.${k}`] = v;
+      }
+    }
+    this.catalog = { ...fromPlugins, ...CATALOGS[book.meta.lang], ...(book.meta.messages ?? {}) };
     this.decls = new Map(book.state.map((d) => [d.id, d]));
   }
 
@@ -244,6 +254,15 @@ export class Messages {
     const template = this.catalog[key] ?? key;
     const out = template.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
     return this.lang === "it" ? elideItalian(out) : out;
+  }
+
+  /**
+   * A sentence of a block plugin: `NAME.key` if the plugin or the book defines it, else the core key
+   * (built-in blocks use the core catalogue). `label:ID` is the printed name of a state element.
+   */
+  plugin(name: string, key: string, vars: Record<string, string | number> = {}): string {
+    if (key.startsWith("label:")) return this.label(key.slice(6));
+    return this.catalog[`${name}.${key}`] !== undefined ? this.t(`${name}.${key}`, vars) : this.t(key, vars);
   }
 
   choice(text: string | null, n: number | string): string {

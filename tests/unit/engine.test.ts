@@ -139,7 +139,7 @@ describe("duels", () => {
     // Each round uses four faces: two for the reader, two for the enemy.
     const g = game(text, [6, 6, 1, 1, 3, 3, 3, 3, 1, 1, 6, 6, 6, 6, 1, 1], DUEL_HEAD);
     g.duelRound(); // reader 20 vs 7: Rat down
-    expect(g.state.duel).toMatchObject({ enemy: 1, enemyHealth: 4, round: 1 });
+    expect(g.state.block?.run).toMatchObject({ enemy: 1, enemyHealth: 4, round: 1 });
     g.duelRound(); // 14 vs 12: Big rat 2
     g.duelRound(); // 10 vs 18: reader loses 2
     expect(g.state.numbers.STAMINA).toBe(8);

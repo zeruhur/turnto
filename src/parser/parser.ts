@@ -10,6 +10,7 @@ import {
   type Dice,
   type Directives,
   type DuelExit,
+  type PluginExit,
   type Effect,
   type Enemy,
   type Exit,
@@ -26,6 +27,8 @@ import {
 import { parseCond, parseOperand } from "./conditions.js";
 import { parseInline } from "./inline.js";
 import { Cursor, TokenError, tokenize } from "./tokens.js";
+import type { BlockCursor, BlockLine } from "../plugins/contract.js";
+import type { PluginRegistry } from "../plugins/registry.js";
 
 export interface ParseResult {
   book: Book;
@@ -68,8 +71,8 @@ const HEADER = /^#\s+(\S+)\s*(?:\|\s*(.*?))?\s*$/;
 const IMAGE = /^!\[([^\]]*)\]\(([^)\s]+)\)\s*(?:\{([^}]*)\})?\s*$/;
 
 /** Parses a Turnto book from its entry file. Included files are read through `readFile`. */
-export function parseBook(entry: string, readFile: ReadFile): ParseResult {
-  return new Parser(readFile).parse(entry);
+export function parseBook(entry: string, readFile: ReadFile, plugins?: PluginRegistry): ParseResult {
+  return new Parser(readFile, plugins).parse(entry);
 }
 
 class Parser {
@@ -83,7 +86,20 @@ class Parser {
   private readonly sections: Section[] = [];
   private readonly including = new Set<string>();
 
-  constructor(private readonly readFile: ReadFile) {}
+  constructor(
+    private readonly readFile: ReadFile,
+    readonly plugins?: PluginRegistry,
+  ) {}
+
+  /** The plugin for a block name, if the book declares it and a module gives it. */
+  pluginFor(name: string): { declared: boolean; plugin: ReturnType<PluginRegistry["get"]> } {
+    return { declared: this.meta.plugins.includes(name), plugin: this.plugins?.get(name) };
+  }
+
+  /** The settings of a plugin from the metadata key named like it. */
+  pluginSettings(name: string): unknown {
+    return this.meta.pluginSettings?.[name];
+  }
 
   parse(entry: string): ParseResult {
     const lines = this.load(entry);
@@ -180,8 +196,10 @@ class Parser {
       return;
     }
     const raw = data as Record<string, unknown>;
+    // A key named like a declared plugin holds the settings of that plugin.
+    const declared = Array.isArray(raw.plugins) ? raw.plugins.map(String) : [];
     for (const key of Object.keys(raw)) {
-      if (!META_KEYS.has(key)) this.error("E015", `unknown metadata key '${key}'`, at);
+      if (!META_KEYS.has(key) && !declared.includes(key)) this.error("E015", `unknown metadata key '${key}'`, at);
     }
     const meta = defaultMeta();
 
@@ -253,6 +271,9 @@ class Parser {
       else this.error("E015", "'demo' must be { ending: \"text\" }", at);
     }
 
+    for (const name of declared) {
+      if (raw[name] !== undefined && !META_KEYS.has(name)) (meta.pluginSettings ??= {})[name] = raw[name];
+    }
     if (raw.plugins !== undefined) {
       if (Array.isArray(raw.plugins)) meta.plugins = raw.plugins.map(String);
       else this.error("E015", "'plugins' must be a list", at);
@@ -497,6 +518,7 @@ class SectionBuilder {
   private choiceAfterElse = false;
   private readonly rolls: RollExit[] = [];
   private readonly duels: DuelExit[] = [];
+  private readonly plugins: PluginExit[] = [];
   private directivePhase = true;
   private para: { lines: string[]; src: SourceLoc } | null = null;
   private list: { items: Inline[][]; src: SourceLoc } | null = null;
@@ -892,12 +914,64 @@ class SectionBuilder {
       this.err("E000", "block is not closed with ':::'", l, col);
       return j - 1;
     }
-    if (name !== "duel") {
-      this.err("E000", name ? `unknown block '${name}' (plugins come after the MVP)` : "expected a block name after ':::'", l, col);
+    if (name === "duel") {
+      this.duel(lines.slice(i + 1, j), l, col);
       return j;
     }
-    this.duel(lines.slice(i + 1, j), l, col);
+    if (!name) {
+      this.err("E000", "expected a block name after ':::'", l, col);
+      return j;
+    }
+    const { declared, plugin } = this.p.pluginFor(name);
+    if (!plugin) {
+      this.err(
+        declared ? "E018" : "E000",
+        declared
+          ? `the book declares the plugin '${name}', but no module gives it: pass --plugin or list it in [plugins] of turnto.toml`
+          : `unknown block '${name}': a plugin block needs 'plugins: [${name}]' in the metadata and the plugin module`,
+        l,
+        col,
+      );
+      return j;
+    }
+    if (!declared) {
+      this.err("E018", `the block '${name}' needs 'plugins: [${name}]' in the metadata`, l, col);
+      return j;
+    }
+    this.pluginBlock(plugin, lines.slice(i + 1, j), l, col);
     return j;
+  }
+
+  private pluginBlock(plugin: NonNullable<ReturnType<Parser["pluginFor"]>["plugin"]>, body: Line[], l: Line, col: number): void {
+    const lines: BlockLine[] = body
+      .filter((bl) => bl.text.trim() !== "" && !bl.text.trim().startsWith("%"))
+      .map((bl) => {
+        const bcol = bl.text.length - bl.text.trimStart().length + 1;
+        const text = bl.text.trim();
+        return { text, line: bl.line, col: bcol, cursor: () => blockCursor(text, bl.line, bcol) };
+      });
+    try {
+      const parsed = plugin.parse(lines, { section: this.id, config: this.p.pluginSettings(plugin.name) as never });
+      const exits = Array.isArray(parsed?.exits) ? parsed.exits : [];
+      const keys = new Set<string>();
+      for (const e of exits) {
+        if (typeof e?.key !== "string" || typeof e.target !== "string" || keys.has(e.key)) throw new BlockSyntaxError(`plugin '${plugin.name}' returned an invalid or repeated exit`, l.line, col);
+        keys.add(e.key);
+      }
+      if (exits.length === 0) throw new BlockSyntaxError(`a '${plugin.name}' block needs at least one exit`, l.line, col);
+      this.plugins.push({
+        type: "plugin",
+        plugin: plugin.name,
+        params: JSON.parse(JSON.stringify(parsed.params ?? null)),
+        exits: exits.map((e) => ({ key: e.key, target: e.target, label: typeof e.label === "string" ? e.label : e.key })),
+        src: this.loc(l, col),
+      });
+    } catch (e) {
+      // Errors from the cursor name the plugin; the core's own messages already do.
+      if (e instanceof BlockSyntaxError) this.err("E000", e.message.includes(`'${plugin.name}'`) ? e.message : `${plugin.name}: ${e.message}`, { ...l, line: e.line } as Line, e.col);
+      else if (e instanceof TokenError) this.err("E000", `${plugin.name}: ${e.message}`, l, e.col);
+      else this.err("E000", `${plugin.name}: ${(e as Error).message}`, l, col);
+    }
   }
 
   private duel(body: Line[], l: Line, col: number): void {
@@ -941,12 +1015,13 @@ class SectionBuilder {
     const d = this.directives;
     const at = { file: this.src.file, line: this.src.line, col: 1 };
     const hasChoices = this.choices.length > 0 || this.elseChoice !== null;
-    const kinds = [hasChoices, this.rolls.length > 0, this.duels.length > 0].filter(Boolean).length;
+    const blocks = this.duels.length + this.plugins.length;
+    const kinds = [hasChoices, this.rolls.length > 0, blocks > 0].filter(Boolean).length;
     const report = (msg: string) => this.p.diagnostics.add("E009", msg, at, this.id);
 
     if (this.rolls.length > 1) report("a section can have only one roll");
-    if (this.duels.length > 1) report("a section can have only one duel");
-    if (kinds > 1) report("a roll or a duel must be the only exit of its section");
+    if (blocks > 1) report("a section can have only one duel or plugin block");
+    if (kinds > 1) report("a roll, a duel or a plugin block must be the only exit of its section");
     if (d.end && kinds > 0) report("an ending section cannot have exits");
     if (d.front && (kinds > 0 || this.effects.length > 0)) report("a @front section cannot have exits or effects");
     if (this.elseChoice) {
@@ -958,6 +1033,7 @@ class SectionBuilder {
     if (d.end) exit = { type: "end", kind: d.end };
     else if (this.rolls[0]) exit = this.rolls[0];
     else if (this.duels[0]) exit = this.duels[0];
+    else if (this.plugins[0]) exit = this.plugins[0];
     else if (hasChoices) exit = { type: "choices", choices: this.choices, else: this.elseChoice };
 
     return {
@@ -978,4 +1054,50 @@ function defaultMeta(): Meta {
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+/** A parse error a plugin raises on a given line of its block. */
+class BlockSyntaxError extends Error {
+  constructor(
+    message: string,
+    readonly line: number,
+    readonly col: number,
+  ) {
+    super(message);
+  }
+}
+
+/** The token reader handed to plugins: the parser's cursor, with `target` and `fail`. Errors carry the line they belong to. */
+function blockCursor(text: string, line: number, col: number): BlockCursor {
+  const c = new Cursor(tokenize(text, col), col + text.length);
+  const at = <T>(f: () => T): T => {
+    try {
+      return f();
+    } catch (e) {
+      if (e instanceof TokenError) throw new BlockSyntaxError(e.message, line, e.col);
+      throw e;
+    }
+  };
+  return {
+    get done() {
+      return c.done;
+    },
+    id: (what) => at(() => c.id(what)),
+    int: (what) => at(() => c.int(what)),
+    string: (what) => at(() => c.string(what)),
+    optString: () => at(() => c.optString()),
+    isWord: (v) => c.isWord(v),
+    isOp: (v) => c.isOp(v),
+    expectWord: (v) => at(() => c.expectWord(v)),
+    expectOp: (v) => at(() => c.expectOp(v)),
+    target: () =>
+      at(() => {
+        c.expectOp("->");
+        return c.id("a target section");
+      }),
+    end: () => at(() => c.end()),
+    fail: (message) => {
+      throw new BlockSyntaxError(message, line, c.col);
+    },
+  };
 }

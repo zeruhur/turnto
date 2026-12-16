@@ -9,6 +9,7 @@ import type { Numbering } from "../numbering.js";
 import { forOutput } from "../numbering.js";
 import type { PlayerData } from "../player/runtime.js";
 import { PLAYER_CSS } from "./player-css.js";
+import type { PluginRegistry } from "../plugins/registry.js";
 
 const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 
@@ -41,6 +42,26 @@ export interface HtmlConfig {
   unavailableChoices?: "hidden" | "disabled";
   dice?: "auto" | "manual";
   undo?: "debug" | "always";
+  /** The block plugins of the build: the modules the book uses are bundled into the page. */
+  plugins?: PluginRegistry;
+}
+
+/**
+ * The code of the plugins the book uses, bundled for the browser. It sets window.TURNTO_PLUGINS
+ * before the player starts. A plugin that needs Node (files, network) cannot run in a page:
+ * esbuild then fails, and the error names the module.
+ */
+export function pluginScript(book: Book, plugins: PluginRegistry): string {
+  const used = plugins.loaded.filter((l) => l.file && book.sections.some((s) => s.exit?.type === "plugin" && s.exit.plugin === l.plugin.name));
+  if (!used.length) return "";
+  const contents = used.map((l, i) => `import p${i} from ${JSON.stringify(l.file)};`).join("\n") + `\nwindow.TURNTO_PLUGINS = [${used.map((_, i) => `p${i}`).join(", ")}];\n`;
+  try {
+    const out = buildSync({ stdin: { contents, resolveDir: process.cwd(), loader: "js" }, bundle: true, write: false, format: "iife", platform: "browser", target: "es2020", minify: true, legalComments: "none", logLevel: "silent" });
+    return out.outputFiles[0]!.text;
+  } catch (e) {
+    const first = (e as { errors?: { text: string }[] }).errors?.[0]?.text ?? (e as Error).message;
+    throw new Error(`a plugin cannot run in the web player: ${first}`);
+  }
 }
 
 export function buildHtml(fullBook: Book, numbering: Numbering, config: HtmlConfig = {}): string {
@@ -66,6 +87,7 @@ export function buildHtml(fullBook: Book, numbering: Numbering, config: HtmlConf
 <body>
 <div id="app"><noscript>This gamebook needs JavaScript.</noscript></div>
 <script>window.TURNTO_DATA = ${json};</script>
+${config.plugins ? `<script>${pluginScript(book, config.plugins).replace(/<\/script/gi, "<\\/script")}</script>` : ""}
 <script>${playerScript()}</script>
 </body>
 </html>

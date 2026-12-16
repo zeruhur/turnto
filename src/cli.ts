@@ -24,13 +24,15 @@ import { seededDice } from "./engine/dice.js";
 import { play, streamIO } from "./play.js";
 import { parse as parseToml } from "./toml.js";
 import { versionLine } from "./version.js";
-import { backendContext, loadBackend } from "./plugins/loader.js";
+import { backendContext, useBackend } from "./plugins/loader.js";
+import { importPlugins, isBlockPlugin, pluginSources, PluginRegistry, validateBlockPlugin } from "./plugins/registry.js";
 
 const USAGE = `Usage:
   turnto --version
   turnto check [file] [--format json] [--strict]
-  turnto check|build html [file] --plugin MODULE [--draft]
-                                  experimental: run a trusted plugin backend instead of the core
+  every command: --plugin MODULE   load a trusted plugin module (repeatable); see also [plugins] in turnto.toml
+  turnto check|build html [file] --plugin BACKEND [--draft]
+                                  experimental: a whole-book backend instead of the core
   turnto parse [file]          print the IR as JSON
   turnto sim [file] [--runs N]    simulate games and print the statistics
   turnto build html [file]        build the playable HTML file in build/
@@ -71,25 +73,59 @@ async function main(argv: string[]): Promise<number> {
     console.log(USAGE);
     return cmd ? 0 : 1;
   }
-  if (rest.includes("--draft") && !rest.includes("--plugin")) {
-    console.error("--draft requires --plugin MODULE");
+  // --plugin MODULE can be given several times; its values are never the book.
+  const pluginArgs: string[] = [];
+  const plain: string[] = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] !== "--plugin") {
+      plain.push(rest[i]!);
+      continue;
+    }
+    const value = rest[i + 1];
+    if (!value || value.startsWith("--")) {
+      console.error("--plugin needs the path or package name of a module");
+      return 1;
+    }
+    pluginArgs.push(value);
+    i++;
+  }
+  const entry = entryFrom(plain);
+  if (!entry) {
+    console.error("No source file given, and no turnto.toml with book.entry in this folder.");
     return 1;
   }
-  if (rest.includes("--plugin")) {
+  // Plugin modules: from --plugin (relative to the working directory) and [plugins] of turnto.toml (relative to the book).
+  let plugins = new PluginRegistry();
+  let backendModule: unknown = null;
+  try {
+    const cfg = loadConfig(dirname(entry));
+    const imported = await importPlugins(pluginSources(pluginArgs, cfg.plugins, dirname(resolve(entry))));
+    const blocks = imported.filter((m) => isBlockPlugin(m.value));
+    const others = imported.filter((m) => !isBlockPlugin(m.value));
+    if (others.length) {
+      if (others.length > 1 || blocks.length) throw new Error("E018: a whole-book backend must be the only plugin module of a build");
+      backendModule = others[0]!.value;
+    } else {
+      plugins = new PluginRegistry(blocks.map((m) => ({ plugin: validateBlockPlugin(m.value, m.file), file: m.file })));
+    }
+  } catch (e) {
+    console.error((e as Error).message);
+    return 1;
+  }
+  if (plain.includes("--draft") && backendModule === null) {
+    console.error("E020: --draft works only with a whole-book backend given with --plugin");
+    return 1;
+  }
+  if (backendModule !== null) {
     // Experimental: a trusted whole-book backend replaces the core for check and build html.
     try {
-      const at = rest.indexOf("--plugin");
-      const module = rest[at + 1];
-      const draft = rest.includes("--draft");
-      const others = rest.filter((arg, i) => i !== at && i !== at + 1 && arg !== "--draft");
-      if (!(cmd === "check" || (cmd === "build" && sub === "html"))) throw new Error("--plugin works only with turnto check and turnto build html");
-      if (!module || module.startsWith("--")) throw new Error("--plugin needs the path or package name of a module");
-      if (others.some((a) => a.startsWith("--"))) throw new Error("--plugin takes no other options");
-      if (others.length > 1) throw new Error("--plugin takes one book");
-      const entry = entryFrom(others);
-      if (!entry) throw new Error("No source file given, and no turnto.toml with book.entry in this folder.");
+      const draft = plain.includes("--draft");
+      const others = plain.filter((arg) => arg !== "--draft");
+      if (!(cmd === "check" || (cmd === "build" && sub === "html"))) throw new Error("a whole-book backend works only with turnto check and turnto build html");
+      if (others.some((a) => a.startsWith("--"))) throw new Error("a whole-book backend takes no other options than --draft");
+      if (others.length > 1) throw new Error("a whole-book backend takes one book");
       const source = readFileSync(entry, "utf8");
-      const backend = await loadBackend(module, source);
+      const backend = useBackend(backendModule, source);
       const book = backend.parse(source, resolve(entry), backendContext(source, backend, draft));
       const report = backend.check(book);
       console.log(JSON.stringify(report, null, 2));
@@ -107,13 +143,8 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
   }
-  const entry = entryFrom(rest);
-  if (!entry) {
-    console.error("No source file given, and no turnto.toml with book.entry in this folder.");
-    return 1;
-  }
   if (cmd === "parse") {
-    const { book, diagnostics } = parseBook(entry, (p) => readFileSync(p, "utf8"));
+    const { book, diagnostics } = parseBook(entry, (p) => readFileSync(p, "utf8"), plugins);
     if (diagnostics.hasErrors) {
       printText(diagnostics.items, process.stderr);
       return 1;
@@ -122,7 +153,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (cmd === "play") {
-    const { book, diagnostics } = checkBook(entry);
+    const { book, diagnostics } = checkBook(entry, loadConfig(dirname(entry)), undefined, plugins);
     if (diagnostics.hasErrors) {
       printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
       return 1;
@@ -131,7 +162,7 @@ async function main(argv: string[]): Promise<number> {
     const seed = i >= 0 ? Number(rest[i + 1]) : Math.floor(Math.random() * 2 ** 31);
     const io = streamIO(process.stdin, process.stdout);
     try {
-      await play(book, seededDice(seed), io);
+      await play(book, seededDice(seed), io, plugins.loaded.map((l) => l.plugin));
     } finally {
       io.close();
     }
@@ -147,7 +178,7 @@ async function main(argv: string[]): Promise<number> {
     // --template overrides build.template of turnto.toml for this build.
     const ti = rest.indexOf("--template");
     if (ti >= 0) cfg.build = { ...(cfg.build ?? {}), template: rest[ti + 1] };
-    const { book: full, diagnostics } = checkBook(entry, cfg, 0);
+    const { book: full, diagnostics } = checkBook(entry, cfg, 0, plugins);
     printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
     if (diagnostics.hasErrors) return 1;
     const listArg = (flag: string) => {
@@ -178,7 +209,7 @@ async function main(argv: string[]): Promise<number> {
       if (book.sections.some((s) => s.id === FILTER_END)) numbering.numbers[FILTER_END] = Math.max(...Object.values(numbering.numbers)) + 1;
       // The filtered build is checked as a book of its own.
       const d = new Diagnostics();
-      analyze(book, d, { template, genericCopies: cfg.validate?.generic_copies ?? 5, minDpi: cfg.validate?.min_dpi ?? 300, lock: null, readBinary: (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null) });
+      analyze(book, d, { plugins, template, genericCopies: cfg.validate?.generic_copies ?? 5, minDpi: cfg.validate?.min_dpi ?? 300, lock: null, readBinary: (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null) });
       const errors = d.items.filter((x) => x.level === "error");
       printText(errors, process.stderr);
       if (errors.length) {
@@ -193,7 +224,7 @@ async function main(argv: string[]): Promise<number> {
     const name = basename(entry).replace(/\.turn$/, "") + suffix;
     if (sub === "pdf") {
       try {
-        const compile = (numbers: Record<string, number>) => compilePdf(buildTypst(book, { ...numbering, numbers }, { root, template }), out, name, root, template);
+        const compile = (numbers: Record<string, number>) => compilePdf(buildTypst(book, { ...numbering, numbers }, { root, template, plugins }), out, name, root, template);
         const units = layoutUnits(book, numbering, lock);
         let marks;
         let tall = new Set<number>();
@@ -232,7 +263,7 @@ async function main(argv: string[]): Promise<number> {
       }
     } else {
       const player = (cfg.player ?? {}) as { unavailable_choices?: "hidden" | "disabled"; dice?: "auto" | "manual"; undo?: "debug" | "always" };
-      const html = buildHtml(book, numbering, { unavailableChoices: player.unavailable_choices, dice: player.dice, undo: player.undo });
+      const html = buildHtml(book, numbering, { unavailableChoices: player.unavailable_choices, dice: player.dice, undo: player.undo, plugins });
       writeFileSync(join(out, `${name}.html`), html);
       console.log(`Wrote ${relative(process.cwd(), join(out, name + ".html"))} (${Math.round(html.length / 1024)} KB, ${numbering.printed} numbered sections)`);
     }
@@ -253,7 +284,7 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
     const cfg = loadConfig(dirname(entry));
-    const { book, diagnostics } = checkBook(entry, cfg, 0);
+    const { book, diagnostics } = checkBook(entry, cfg, 0, plugins);
     printText(diagnostics.items.filter((d) => d.level === "error"), process.stderr);
     if (diagnostics.hasErrors) return 1;
     let numbered: ReturnType<typeof bookNumbers>;
@@ -280,7 +311,7 @@ async function main(argv: string[]): Promise<number> {
     const ri = rest.indexOf("--runs");
     // The HTML map shows how often the simulated games entered each section; text formats need no simulation.
     const runs = ri >= 0 ? Number(rest[ri + 1]) : format === "html" ? undefined : 0;
-    const { book, diagnostics, sim } = checkBook(entry, cfg, runs);
+    const { book, diagnostics, sim } = checkBook(entry, cfg, runs, plugins);
     const errors = diagnostics.items.filter((d) => d.level === "error");
     printText(errors, process.stderr);
     if (errors.length) return 1;
@@ -312,13 +343,13 @@ async function main(argv: string[]): Promise<number> {
     const i = rest.indexOf("--runs");
     const cfg = loadConfig(dirname(entry));
     const runs = i >= 0 ? Number(rest[i + 1]) : (cfg.validate?.sim_runs ?? 10000);
-    const { book, diagnostics, sim } = checkBook(entry, cfg, runs);
+    const { book, diagnostics, sim } = checkBook(entry, cfg, runs, plugins);
     printText(diagnostics.items, process.stdout);
     if (sim) console.log(formatReport(sim, book));
     return diagnostics.hasErrors ? 1 : 0;
   }
   if (cmd === "check") {
-    const { book, diagnostics, sim } = checkBook(entry);
+    const { book, diagnostics, sim } = checkBook(entry, loadConfig(dirname(entry)), undefined, plugins);
     if (rest.includes("--format") && rest[rest.indexOf("--format") + 1] === "json") {
       console.log(JSON.stringify(diagnostics.items, null, 2));
     } else {

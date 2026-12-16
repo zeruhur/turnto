@@ -1,6 +1,9 @@
 import { dirname, resolve } from "node:path";
+import Ajv2020 from "ajv/dist/2020.js";
+import type { BlockPlugin } from "../plugins/contract.js";
+import type { PluginRegistry } from "../plugins/registry.js";
 import type { Diagnostics } from "../diagnostics.js";
-import type { Book, Cond, Image, Operand, Section, SourceLoc, StateDecl } from "../ir.js";
+import type { Book, Cond, Image, Operand, PluginExit, Section, SourceLoc, StateDecl } from "../ir.js";
 import { condIds } from "../parser/conditions.js";
 import { imageSize } from "./images.js";
 import { KNOWN_PAGE_SIZES, lengthMm, type PageGeometry, pageGeometry } from "./page.js";
@@ -14,6 +17,8 @@ export interface AnalysisOptions {
   readBinary: (path: string) => Uint8Array | null;
   /** The number lock file, if there is one. */
   lock: { path: string; numbers: Record<string, unknown> } | null;
+  /** The block plugins of the build. */
+  plugins?: PluginRegistry;
   /** Default page size and margin of the print template (classic when missing). */
   template?: { page: string; margin: number };
 }
@@ -51,6 +56,7 @@ class Analyzer {
     this.checkTargets();
     this.checkTypes();
     this.checkDuels();
+    this.checkPlugins();
     this.checkGeneric();
     const callers = this.genericCallers();
     this.checkNumbers(callers);
@@ -92,6 +98,8 @@ class Analyzer {
         return e.branches.map((b) => ({ target: b.target, at: b.src }));
       case "duel":
         return [{ target: e.win, at: e.src }, ...(e.flee ? [{ target: e.flee.target, at: e.src }] : [])];
+      case "plugin":
+        return e.exits.map((x) => ({ target: x.target, at: e.src }));
       case "end":
         return [];
     }
@@ -440,6 +448,71 @@ class Analyzer {
     }
   }
 
+  // ---------- E003, E019, W118: plugin blocks ----------
+
+  /** The plugin blocks of the book, with their plugin; blocks of a missing plugin were reported by the parser. */
+  private pluginBlocks(): { s: Section; e: PluginExit; plugin: BlockPlugin }[] {
+    const out: { s: Section; e: PluginExit; plugin: BlockPlugin }[] = [];
+    for (const s of this.book.sections) {
+      const e = s.exit;
+      const plugin = e?.type === "plugin" ? this.opts.plugins?.get(e.plugin) : undefined;
+      if (e?.type === "plugin" && plugin) out.push({ s, e, plugin });
+    }
+    return out;
+  }
+
+  private checkPlugins(): void {
+    const blocks = this.pluginBlocks();
+    // Every declared plugin must have a module, and every module a declaration.
+    for (const name of this.book.meta.plugins) {
+      const reported = this.diags.items.some((d) => d.code === "E018" && d.message.includes(`'${name}'`));
+      if (!this.opts.plugins?.has(name) && !reported) {
+        this.add("E018", `the book declares the plugin '${name}', but no module gives it: pass --plugin or list it in [plugins] of turnto.toml`, this.metaAt());
+      }
+    }
+    for (const name of this.opts.plugins?.names ?? []) {
+      if (!this.book.meta.plugins.includes(name)) this.add("E018", `a module gives the plugin '${name}', but the book does not declare it in 'plugins'`, this.metaAt());
+    }
+    const ajv = new Ajv2020.default({ allErrors: true, strict: false });
+    const schemaError = (schema: object, value: unknown): string | null => {
+      try {
+        const validate = ajv.compile(schema);
+        return validate(value) ? null : ajv.errorsText(validate.errors, { dataVar: "" });
+      } catch (e) {
+        return `invalid JSON Schema in the plugin: ${(e as Error).message}`;
+      }
+    };
+    const kinds: Record<string, "stat" | "counter" | "item" | "codeword"> = {};
+    for (const d of this.book.state) if (d.type === "stat" || d.type === "counter" || d.type === "item" || d.type === "codeword") kinds[d.id] = d.type;
+    const checkedConfig = new Set<string>();
+    for (const { s, e, plugin } of blocks) {
+      const config = this.book.meta.pluginSettings?.[plugin.name];
+      if (!checkedConfig.has(plugin.name)) {
+        checkedConfig.add(plugin.name);
+        const cs = plugin.schema.config;
+        if (cs) {
+          const err = config === undefined ? `the book uses '${plugin.name}' blocks, so the metadata needs a '${plugin.name}' key` : schemaError(cs, config);
+          if (err) this.add("E019", `${plugin.name} settings: ${err}`, this.metaAt());
+        }
+      }
+      const err = schemaError(plugin.schema.params, e.params);
+      if (err) this.add("E019", `${plugin.name} block: ${err}`, e.src, s.id);
+      try {
+        for (const id of [...plugin.reads(e.params, config as never), ...plugin.writes(e.params, config as never)]) {
+          if (!kinds[id]) this.add("E003", `'${id}', used by the ${plugin.name} block, is not declared in the state block`, e.src, s.id);
+        }
+        const problems = plugin.check?.(e.params, { config: config as never, state: kinds, ruled: (id) => this.book.rules.some((r) => condIds(r.cond).some((c) => c.id === id)) }) ?? [];
+        for (const p of problems) this.add(p.level === "error" ? "E019" : "W118", `${plugin.name}: ${p.message}`, e.src, s.id);
+      } catch (x) {
+        this.add("E019", `plugin '${plugin.name}' failed to check the block: ${(x as Error).message}`, e.src, s.id);
+      }
+    }
+  }
+
+  private metaAt(): SourceLoc {
+    return { file: this.book.sections[0]?.src.file ?? "", line: 1, col: 1 };
+  }
+
   // ---------- W105, W106: items and codewords that are set or checked ----------
 
   private allConds(): { cond: Cond; at: SourceLoc }[] {
@@ -456,6 +529,17 @@ class Analyzer {
     for (const { cond, at } of this.allConds()) for (const { id } of condIds(cond)) if (!checked.has(id)) checked.set(id, at);
     const gained = new Set<string>(this.book.choose?.items ?? []);
     for (const s of this.book.sections) for (const e of s.effects) if (e.op === "+") gained.add(e.id);
+    // Plugin blocks read and change state too.
+    for (const { s, e, plugin } of this.pluginBlocks()) {
+      const config = this.book.meta.pluginSettings?.[plugin.name] as never;
+      try {
+        for (const id of plugin.reads(e.params, config)) if (!checked.has(id)) checked.set(id, e.src);
+        for (const id of plugin.writes(e.params, config)) gained.add(id);
+      } catch {
+        // Reported by checkPlugins.
+      }
+      void s;
+    }
     for (const d of this.book.state) {
       if (d.type !== "item" && d.type !== "codeword") continue;
       const what = d.type === "item" ? "item" : "codeword";
