@@ -129,7 +129,7 @@
     v(1.2em, weak: true)
     if key != none { marker(key, "start") }
     // Sticky: the number never stays alone at the foot of a page.
-    block(sticky: true, below: 0pt, align(center, text(size: 11pt, weight: "bold", [#metadata(n)#number-label#str(n)])))
+    block(sticky: true, width: 100%, align(center, text(size: 11pt, weight: "bold", [#metadata(n)#number-label#str(n)])))
     v(0.2em)
     body
   }
