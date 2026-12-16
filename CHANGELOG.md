@@ -4,6 +4,10 @@ All notable changes to Turnto are listed here. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+Block plugins, with the duel as the first one, and experimental whole-book backends. The format is still 0.1: every 0.1 book builds unchanged.
+
 ### Added
 
 - **Block plugins** (API 1): a JavaScript module can add a block, `::: NAME ... :::`, that ends a section like a duel. The book declares the plugins it uses in `plugins: [...]`, with their settings under the plugin's name; the modules come only from `--plugin` (repeatable, on every command) or from the new `[plugins]` table of `turnto.toml`, never from the book. The parser, the checks, the simulations, `turnto play`, the web version, the PDF and the map all use them. The contract (schema, validator contract, execution, print rendering, sentences) is in section 9 of the specification, and the package exports its types. `examples/plugins/chase/` is a complete plugin with a book.
@@ -83,6 +87,7 @@ The MVP: one Turnto source gives a printable PDF and a playable HTML file, with 
 - **Commands**: `check`, `sim`, `play`, `parse`, `build html`, `build pdf`, `lock`, `lock rename`, `--version`.
 - **Test material**: *The Salt Road* (36 sections, 15 planted warnings), *The Long Road* (400 sections, generated), the gamebookformat examples rewritten in Turnto, one fixture per error code.
 
+[0.3.0]: https://github.com/zeruhur/turnto/releases/tag/v0.3.0
 [0.2.1]: https://github.com/zeruhur/turnto/releases/tag/v0.2.1
 [0.2.0]: https://github.com/zeruhur/turnto/releases/tag/v0.2.0
 [0.1.1]: https://github.com/zeruhur/turnto/releases/tag/v0.1.1

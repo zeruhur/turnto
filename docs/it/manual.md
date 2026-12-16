@@ -1,6 +1,6 @@
 # Manuale di Turnto
 
-Questo manuale spiega come scrivere, controllare, giocare e pubblicare un librogame con Turnto 0.2. La [specifica](../spec.md) (in inglese) è il riferimento completo: questo manuale è il percorso per attraversarla.
+Questo manuale spiega come scrivere, controllare, giocare e pubblicare un librogame con Turnto 0.3. La [specifica](../spec.md) (in inglese) è il riferimento completo: questo manuale è il percorso per attraversarla.
 
 Questo manuale è distribuito con licenza [CC BY-SA 4.0](../LICENSE.md). Gli esempi che contiene sono [CC0](../../examples/LICENSE.md): copiali liberamente nei tuoi libri. È la traduzione del [manuale inglese](../manual.md); se le due versioni non coincidono, vale quella inglese.
 
